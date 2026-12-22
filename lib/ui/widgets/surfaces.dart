@@ -1,0 +1,309 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../icons.dart';
+import '../theme/theme.dart';
+import '../theme/tokens.dart';
+import 'status.dart';
+
+/// A bordered surface: hairline edge, no shadow.
+class Panel extends StatelessWidget {
+  const Panel({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.all(Space.x4),
+    this.onTap,
+    this.onLongPress,
+    this.color,
+  });
+
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Material(
+      color: color ?? p.surface,
+      shape: RoundedRectangleBorder(borderRadius: Radii.cardAll, side: BorderSide(color: p.hairline)),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        onLongPress: onLongPress,
+        child: Padding(padding: padding, child: child),
+      ),
+    );
+  }
+}
+
+/// A heading above a group, with an optional trailing control.
+class SectionHeader extends StatelessWidget {
+  const SectionHeader(this.title, {super.key, this.trailing, this.padding});
+
+  final String title;
+  final Widget? trailing;
+  final EdgeInsetsGeometry? padding;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: padding ?? const EdgeInsets.fromLTRB(Space.x4, Space.x6, Space.x4, Space.x2),
+      child: Row(
+        children: [
+          Expanded(
+            child: Semantics(
+              header: true,
+              child: Text(title, style: context.text.titleSmall!.copyWith(color: context.palette.textSecondary)),
+            ),
+          ),
+          ?trailing,
+        ],
+      ),
+    );
+  }
+}
+
+/// A label and a value on one line. Long values wrap below.
+class KeyValueRow extends StatelessWidget {
+  const KeyValueRow(this.label, this.value, {super.key, this.mono = false, this.copyable = false, this.valueWidget});
+
+  final String label;
+  final String value;
+  final bool mono;
+  final bool copyable;
+  final Widget? valueWidget;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final valueStyle = mono ? monoStyle(context, size: 12.5) : context.text.bodyMedium;
+    return InkWell(
+      onLongPress: copyable ? () => copyToClipboard(context, value, what: label) : null,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: Space.x4, vertical: Space.x3),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: 112,
+              child: Text(label, style: context.text.bodyMedium!.copyWith(color: p.textSecondary)),
+            ),
+            const SizedBox(width: Space.x3),
+            Expanded(
+              child: valueWidget ??
+                  Text(
+                    value.isEmpty ? '–' : value,
+                    style: valueStyle,
+                    textAlign: TextAlign.start,
+                  ),
+            ),
+            if (copyable && value.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(left: Space.x2),
+                child: InkResponse(
+                  radius: 20,
+                  onTap: () => copyToClipboard(context, value, what: label),
+                  child: Icon(Ic.copy, size: 16, color: p.textMuted, semanticLabel: 'Copy $label'),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+TextStyle monoStyle(BuildContext context, {double size = 13, Color? color}) =>
+    mono(context, size: size, color: color);
+
+Future<void> copyToClipboard(BuildContext context, String value, {String what = 'Value'}) async {
+  await Clipboard.setData(ClipboardData(text: value));
+  if (!context.mounted) return;
+  unawaited(HapticFeedback.selectionClick());
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text('$what copied'), duration: const Duration(seconds: 2)));
+}
+
+/// A thin usage bar with its label and figure, coloured only when the
+/// usage is high.
+class MetricBar extends StatelessWidget {
+  const MetricBar({
+    super.key,
+    required this.label,
+    required this.percent,
+    this.detail,
+    this.warnAt = 75,
+    this.dangerAt = 90,
+    this.icon,
+  });
+
+  final String label;
+  final double percent;
+  final String? detail;
+  final double warnAt;
+  final double dangerAt;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final v = percent.isNaN ? 0.0 : percent.clamp(0, 100).toDouble();
+    final tone = v >= dangerAt ? Tone.danger : (v >= warnAt ? Tone.warning : null);
+    final barColor = tone == null ? p.ink : toneColor(context, tone);
+    return Semantics(
+      label: '$label ${v.toStringAsFixed(0)} percent${detail == null ? '' : ', $detail'}',
+      excludeSemantics: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              if (icon != null) ...[
+                Icon(icon, size: 14, color: p.textMuted),
+                const SizedBox(width: Space.x1 + 2),
+              ],
+              Text(label, style: context.text.labelMedium),
+              const Spacer(),
+              if (detail != null)
+                Text(detail!, style: monoStyle(context, size: 11.5, color: p.textMuted)),
+              const SizedBox(width: Space.x2),
+              Text(
+                '${v.toStringAsFixed(0)}%',
+                style: monoStyle(context, size: 12.5, color: tone == null ? p.textPrimary : barColor),
+              ),
+            ],
+          ),
+          const SizedBox(height: Space.x1 + 2),
+          ClipRRect(
+            borderRadius: const BorderRadius.all(Radius.circular(2)),
+            child: SizedBox(
+              height: 4,
+              child: Stack(
+                children: [
+                  Positioned.fill(child: ColoredBox(color: p.surfaceSunken)),
+                  TweenAnimationBuilder<double>(
+                    tween: Tween(begin: 0, end: v / 100),
+                    duration: MediaQuery.of(context).disableAnimations ? Duration.zero : Motion.slow,
+                    curve: Motion.ease,
+                    builder: (context, f, _) => FractionallySizedBox(
+                      widthFactor: f,
+                      child: ColoredBox(color: barColor),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Shown when a list has nothing in it.
+class EmptyState extends StatelessWidget {
+  const EmptyState({super.key, required this.icon, required this.title, this.message, this.action});
+
+  final IconData icon;
+  final String title;
+  final String? message;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(Space.x8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                border: Border.all(color: p.hairlineStrong),
+                borderRadius: Radii.cardAll,
+              ),
+              child: Icon(icon, size: 22, color: p.textSecondary),
+            ),
+            const SizedBox(height: Space.x4),
+            Text(title, style: context.text.titleMedium, textAlign: TextAlign.center),
+            if (message != null) ...[
+              const SizedBox(height: Space.x2),
+              Text(
+                message!,
+                style: context.text.bodyMedium!.copyWith(color: p.textSecondary),
+                textAlign: TextAlign.center,
+              ),
+            ],
+            if (action != null) ...[const SizedBox(height: Space.x5), action!],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Grey placeholder rows while the first load runs.
+class SkeletonList extends StatelessWidget {
+  const SkeletonList({super.key, this.rows = 6});
+
+  final int rows;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    Widget bar(double w, double h) => Container(
+          width: w,
+          height: h,
+          decoration: BoxDecoration(color: p.surfaceSunken, borderRadius: const BorderRadius.all(Radius.circular(4))),
+        );
+    return ListView.separated(
+      physics: const NeverScrollableScrollPhysics(),
+      padding: const EdgeInsets.all(Space.x4),
+      itemCount: rows,
+      separatorBuilder: (_, _) => const SizedBox(height: Space.x2),
+      itemBuilder: (context, i) => Semantics(
+        label: i == 0 ? 'Loading' : null,
+        child: Panel(
+          child: Row(
+            children: [
+              bar(8, 8),
+              const SizedBox(width: Space.x3),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [bar(140.0 + (i % 3) * 30, 12), const SizedBox(height: Space.x2), bar(90, 10)],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The Komodo mark, drawn in the ink colour of the theme.
+class KomodoMark extends StatelessWidget {
+  const KomodoMark({super.key, this.size = 32});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return ExcludeSemantics(
+      child: ColorFiltered(
+        colorFilter: ColorFilter.mode(context.palette.ink, BlendMode.srcIn),
+        child: Image.asset('assets/images/komodo-mark.png', width: size, height: size, filterQuality: FilterQuality.medium),
+      ),
+    );
+  }
+}
