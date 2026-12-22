@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Komodo Core often runs on a home or office network over plain HTTP, at an
+  address nobody can list in advance, so cleartext can't be limited to
+  named domains here. The app itself refuses http:// unless the person turns
+  on "Allow unencrypted HTTP" for that server, after a warning.
+
+  Only the system's certificate authorities are trusted: certificates a user
+  or a device management profile installs are not. A self-signed Komodo
+  certificate is accepted only when the person pins its fingerprint in the
+  app.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+    <debug-overrides>
+        <trust-anchors>
+            <certificates src="user" />
+        </trust-anchors>
+    </debug-overrides>
+</network-security-config>
