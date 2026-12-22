@@ -34,11 +34,11 @@ final class ServerException extends KomodoException {
 
   @override
   String get title => switch (status) {
-        404 => 'Not found',
-        429 => 'Too many requests',
-        >= 500 => 'Komodo Core error',
-        _ => 'Request refused',
-      };
+    404 => 'Not found',
+    429 => 'Too many requests',
+    >= 500 => 'Komodo Core error',
+    _ => 'Request refused',
+  };
 }
 
 /// Core could not be reached: no network, DNS failure, refused connection or

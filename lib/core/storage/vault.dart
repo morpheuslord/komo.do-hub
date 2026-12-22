@@ -19,9 +19,7 @@ abstract class KeyValueStore {
 
 class SecureKeyValueStore implements KeyValueStore {
   SecureKeyValueStore()
-      : _storage = const FlutterSecureStorage(
-          aOptions: AndroidOptions(storageNamespace: 'komodo_hub_vault'),
-        );
+    : _storage = const FlutterSecureStorage(aOptions: AndroidOptions(storageNamespace: 'komodo_hub_vault'));
 
   final FlutterSecureStorage _storage;
 
@@ -92,7 +90,8 @@ class Vault {
   }
 
   Future<void> removeProfile(String id) async {
-    final list = await profiles()..removeWhere((p) => p.id == id);
+    final list = await profiles()
+      ..removeWhere((p) => p.id == id);
     await saveProfiles(list);
     await _store.delete(_credKey(id));
     if (await activeProfileId() == id) await _store.delete(_activeKey);

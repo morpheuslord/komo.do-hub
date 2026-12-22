@@ -83,9 +83,16 @@ Future<void> runExecution(BuildContext context, Execution e) async {
   final messenger = messengerKey.currentState;
   try {
     final res = await client.execute(e.type, e.params);
-    final updates = res is List ? [for (final r in res) if (r is Map) J.of(r)] : [J.of(res)];
+    final updates = res is List
+        ? [
+            for (final r in res)
+              if (r is Map) J.of(r),
+          ]
+        : [J.of(res)];
     // A batch answers with {status, data} items.
-    final first = updates.isEmpty ? const J({}) : (updates.first.has('status') && updates.first.has('data') ? updates.first.obj('data') : updates.first);
+    final first = updates.isEmpty
+        ? const J({})
+        : (updates.first.has('status') && updates.first.has('data') ? updates.first.obj('data') : updates.first);
     final update = UpdateItem(first);
     _show(messenger, '${e.label} started');
     c.invalidate(queryProvider);
@@ -135,9 +142,7 @@ void _report(ScaffoldMessengerState? messenger, Execution e, UpdateItem? u) {
     messenger,
     ok ? '${e.label} finished' : '${e.label} failed',
     error: !ok,
-    action: openUpdate == null
-        ? null
-        : SnackBarAction(label: 'Details', onPressed: () => openUpdate?.call(u.id)),
+    action: openUpdate == null ? null : SnackBarAction(label: 'Details', onPressed: () => openUpdate?.call(u.id)),
   );
   unawaited(ok ? HapticFeedback.lightImpact() : HapticFeedback.heavyImpact());
 }
@@ -146,11 +151,13 @@ void _show(ScaffoldMessengerState? messenger, String text, {bool error = false, 
   if (messenger == null) return;
   messenger
     ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(
-      content: Text(text),
-      action: action,
-      duration: Duration(seconds: action != null ? 6 : 3),
-    ));
+    ..showSnackBar(
+      SnackBar(
+        content: Text(text),
+        action: action,
+        duration: Duration(seconds: action != null ? 6 : 3),
+      ),
+    );
 }
 
 /// Shows an error message through the app messenger.

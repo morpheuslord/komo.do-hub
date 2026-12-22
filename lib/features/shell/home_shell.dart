@@ -52,7 +52,9 @@ class HomeShell extends StatelessWidget {
     return Scaffold(
       body: shell,
       bottomNavigationBar: DecoratedBox(
-        decoration: BoxDecoration(border: Border(top: BorderSide(color: p.hairline))),
+        decoration: BoxDecoration(
+          border: Border(top: BorderSide(color: p.hairline)),
+        ),
         child: NavigationBar(
           selectedIndex: shell.currentIndex,
           onDestinationSelected: _go,

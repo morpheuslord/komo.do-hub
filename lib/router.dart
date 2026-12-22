@@ -61,11 +61,11 @@ abstract final class Routes {
 
   /// The detail screen of any resource.
   static String detail(ResourceKind kind, String id) => switch (kind) {
-        ResourceKind.server => server(id),
-        ResourceKind.stack => stack(id),
-        ResourceKind.deployment => deployment(id),
-        _ => resource(kind, id),
-      };
+    ResourceKind.server => server(id),
+    ResourceKind.stack => stack(id),
+    ResourceKind.deployment => deployment(id),
+    _ => resource(kind, id),
+  };
 }
 
 /// Re-runs the router's redirect when the session changes.
@@ -91,9 +91,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       return switch (session) {
         SessionLoading() => loc == Routes.splash ? null : Routes.splash,
         SignedOut() => atLogin ? null : Routes.login,
-        SignedIn() => (loc == Routes.splash || (atLogin && state.uri.queryParameters['add'] != '1'))
-            ? Routes.overview
-            : null,
+        SignedIn() =>
+          (loc == Routes.splash || (atLogin && state.uri.queryParameters['add'] != '1')) ? Routes.overview : null,
       };
     },
     routes: [
@@ -105,21 +104,21 @@ final routerProvider = Provider<GoRouter>((ref) {
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => HomeShell(shell: shell),
         branches: [
-          StatefulShellBranch(routes: [
-            GoRoute(path: Routes.overview, builder: (_, _) => const OverviewScreen()),
-          ]),
-          StatefulShellBranch(routes: [
-            GoRoute(path: Routes.servers, builder: (_, _) => const ServersScreen()),
-          ]),
-          StatefulShellBranch(routes: [
-            GoRoute(path: Routes.stacks, builder: (_, _) => const StacksScreen()),
-          ]),
-          StatefulShellBranch(routes: [
-            GoRoute(path: Routes.containers, builder: (_, _) => const ContainersScreen()),
-          ]),
-          StatefulShellBranch(routes: [
-            GoRoute(path: Routes.more, builder: (_, _) => const MoreScreen()),
-          ]),
+          StatefulShellBranch(
+            routes: [GoRoute(path: Routes.overview, builder: (_, _) => const OverviewScreen())],
+          ),
+          StatefulShellBranch(
+            routes: [GoRoute(path: Routes.servers, builder: (_, _) => const ServersScreen())],
+          ),
+          StatefulShellBranch(
+            routes: [GoRoute(path: Routes.stacks, builder: (_, _) => const StacksScreen())],
+          ),
+          StatefulShellBranch(
+            routes: [GoRoute(path: Routes.containers, builder: (_, _) => const ContainersScreen())],
+          ),
+          StatefulShellBranch(
+            routes: [GoRoute(path: Routes.more, builder: (_, _) => const MoreScreen())],
+          ),
         ],
       ),
       GoRoute(
@@ -135,16 +134,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         parentNavigatorKey: _rootKey,
         path: '/containers/:server/:name',
-        builder: (_, s) => ContainerDetailScreen(
-          serverId: s.pathParameters['server']!,
-          name: s.pathParameters['name']!,
-        ),
+        builder: (_, s) =>
+            ContainerDetailScreen(serverId: s.pathParameters['server']!, name: s.pathParameters['name']!),
       ),
-      GoRoute(
-        parentNavigatorKey: _rootKey,
-        path: Routes.deployments,
-        builder: (_, _) => const DeploymentsScreen(),
-      ),
+      GoRoute(parentNavigatorKey: _rootKey, path: Routes.deployments, builder: (_, _) => const DeploymentsScreen()),
       GoRoute(
         parentNavigatorKey: _rootKey,
         path: '/deployments/:id',
@@ -169,11 +162,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(parentNavigatorKey: _rootKey, path: Routes.alerts, builder: (_, _) => const AlertsScreen()),
       GoRoute(parentNavigatorKey: _rootKey, path: Routes.search, builder: (_, _) => const SearchScreen()),
       GoRoute(parentNavigatorKey: _rootKey, path: Routes.settings, builder: (_, _) => const SettingsScreen()),
-      GoRoute(
-        parentNavigatorKey: _rootKey,
-        path: Routes.manageServers,
-        builder: (_, _) => const ManageServersScreen(),
-      ),
+      GoRoute(parentNavigatorKey: _rootKey, path: Routes.manageServers, builder: (_, _) => const ManageServersScreen()),
       GoRoute(
         parentNavigatorKey: _rootKey,
         path: Routes.terminal,

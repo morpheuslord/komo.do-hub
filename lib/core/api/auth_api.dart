@@ -35,7 +35,7 @@ final class LoginNeedsPasskey extends LoginResult {
 /// cookie and password are kept in memory only.
 class LocalLogin {
   LocalLogin(this.profile, {HttpClient? httpClient})
-      : _http = httpClient ?? buildHttpClient(pinnedSha256: profile.pinnedCertSha256);
+    : _http = httpClient ?? buildHttpClient(pinnedSha256: profile.pinnedCertSha256);
 
   final ServerProfile profile;
   final HttpClient _http;
@@ -94,7 +94,9 @@ class LocalLogin {
         json = null;
       }
       if (res.statusCode >= 200 && res.statusCode < 300) return json;
-      final msg = json is Map && json['error'] is String ? json['error'] as String : 'Sign-in failed (${res.statusCode})';
+      final msg = json is Map && json['error'] is String
+          ? json['error'] as String
+          : 'Sign-in failed (${res.statusCode})';
       if (res.statusCode == 401 || res.statusCode == 403) {
         throw AuthException(msg, status: res.statusCode);
       }

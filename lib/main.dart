@@ -22,10 +22,7 @@ Future<void> main() async {
     ProviderScope(
       // Errors are shown with a retry button; never retry on their own.
       retry: (_, _) => null,
-      overrides: [
-        vaultProvider.overrideWithValue(vault),
-        initialSettingsProvider.overrideWithValue(settings),
-      ],
+      overrides: [vaultProvider.overrideWithValue(vault), initialSettingsProvider.overrideWithValue(settings)],
       child: const KomodoHubApp(),
     ),
   );

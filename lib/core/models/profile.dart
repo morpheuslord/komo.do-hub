@@ -62,26 +62,26 @@ class ServerProfile {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        'address': address.toString(),
-        'method': method.name,
-        'allowInsecureHttp': allowInsecureHttp,
-        'pinnedCertSha256': pinnedCertSha256,
-        'username': username,
-        'lastVersion': lastVersion,
-      };
+    'id': id,
+    'name': name,
+    'address': address.toString(),
+    'method': method.name,
+    'allowInsecureHttp': allowInsecureHttp,
+    'pinnedCertSha256': pinnedCertSha256,
+    'username': username,
+    'lastVersion': lastVersion,
+  };
 
   static ServerProfile fromJson(Map<String, dynamic> j) => ServerProfile(
-        id: j['id'] as String,
-        name: j['name'] as String? ?? 'Komodo',
-        address: Uri.parse(j['address'] as String),
-        method: AuthMethod.values.firstWhere((m) => m.name == j['method'], orElse: () => AuthMethod.apiKey),
-        allowInsecureHttp: j['allowInsecureHttp'] as bool? ?? false,
-        pinnedCertSha256: j['pinnedCertSha256'] as String?,
-        username: j['username'] as String?,
-        lastVersion: j['lastVersion'] as String?,
-      );
+    id: j['id'] as String,
+    name: j['name'] as String? ?? 'Komodo',
+    address: Uri.parse(j['address'] as String),
+    method: AuthMethod.values.firstWhere((m) => m.name == j['method'], orElse: () => AuthMethod.apiKey),
+    allowInsecureHttp: j['allowInsecureHttp'] as bool? ?? false,
+    pinnedCertSha256: j['pinnedCertSha256'] as String?,
+    username: j['username'] as String?,
+    lastVersion: j['lastVersion'] as String?,
+  );
 }
 
 /// Checks and normalises an address typed by a person.

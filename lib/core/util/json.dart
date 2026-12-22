@@ -71,13 +71,19 @@ extension type const J(Map<String, dynamic> raw) {
   List<J> objs(String key) {
     final v = raw[key];
     if (v is! List) return const [];
-    return [for (final e in v) if (e is Map) J.of(e)];
+    return [
+      for (final e in v)
+        if (e is Map) J.of(e),
+    ];
   }
 
   List<String> strs(String key) {
     final v = raw[key];
     if (v is! List) return const [];
-    return [for (final e in v) if (e != null) '$e'];
+    return [
+      for (final e in v)
+        if (e != null) '$e',
+    ];
   }
 
   Map<String, String> strMap(String key) {
@@ -98,5 +104,8 @@ extension type const J(Map<String, dynamic> raw) {
 /// Reads a list response into [J] items.
 List<J> jList(Object? value) {
   if (value is! List) return const [];
-  return [for (final e in value) if (e is Map) J.of(e)];
+  return [
+    for (final e in value)
+      if (e is Map) J.of(e),
+  ];
 }

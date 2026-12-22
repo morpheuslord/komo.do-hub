@@ -25,9 +25,9 @@ enum ResourceKind {
   final String param;
 
   String get singular => switch (this) {
-        sync => 'Resource sync',
-        _ => type,
-      };
+    sync => 'Resource sync',
+    _ => type,
+  };
 
   String get getRequest => 'Get$type';
 
@@ -41,18 +41,23 @@ enum ResourceKind {
 
 /// A row of a `List*` response: `{id, type, name, template, tags, info}`.
 class ResourceItem {
-  ResourceItem(this.kind, this.json) : info = json.obj('info');
+  ResourceItem(this.kind, this.json, {Map<String, String> tagNames = const {}})
+    : info = json.obj('info'),
+      _tagNames = tagNames;
 
   factory ResourceItem.parse(ResourceKind kind, Object? raw) => ResourceItem(kind, J.of(raw));
 
   final ResourceKind kind;
   final J json;
   final J info;
+  final Map<String, String> _tagNames;
 
   String get id => json.str('id');
   String get name => json.str('name', id);
   bool get template => json.boolean('template');
-  List<String> get tags => json.strs('tags');
+
+  /// Tag names. Komodo sends tag ids; they are named from `ListTags`.
+  List<String> get tags => [for (final t in json.strs('tags')) _tagNames[t] ?? t];
 
   /// The state as Komodo reports it, like `running`, `Ok` or `NotOk`.
   String get state => info.str('state', 'Unknown');
@@ -65,7 +70,10 @@ class ResourceItem {
   String get branch => info.str('branch');
 
   /// Unix ms timestamps of the last run, build, pull or sync.
-  int? get lastRunAt => info.intOrNull('last_run_at') ?? _nonZero(info.intOrNull('last_built_at')) ?? _nonZero(info.intOrNull('last_sync_ts'));
+  int? get lastRunAt =>
+      _nonZero(info.intOrNull('last_run_at')) ??
+      _nonZero(info.intOrNull('last_built_at')) ??
+      _nonZero(info.intOrNull('last_sync_ts'));
   int? get nextScheduledRun => _nonZero(info.intOrNull('next_scheduled_run'));
 
   static int? _nonZero(int? v) => v == null || v == 0 ? null : v;

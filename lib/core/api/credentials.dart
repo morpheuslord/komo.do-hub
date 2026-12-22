@@ -82,8 +82,8 @@ enum AuthMethod {
   final String label;
 
   static AuthMethod of(Credentials c) => switch (c) {
-        ApiKeyCredentials() => apiKey,
-        JwtCredentials() => password,
-        SigningKeyCredentials() => signingKey,
-      };
+    ApiKeyCredentials() => apiKey,
+    JwtCredentials() => password,
+    SigningKeyCredentials() => signingKey,
+  };
 }

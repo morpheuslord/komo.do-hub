@@ -46,9 +46,7 @@ class ServerDetailScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text(name),
-        actions: [
-          if (server != null) _ServerMenu(server: server),
-        ],
+        actions: [if (server != null) _ServerMenu(server: server)],
       ),
       body: RefreshIndicator(
         onRefresh: refresh,
@@ -161,27 +159,29 @@ class _Actions extends ConsumerWidget {
             icon: const Icon(Ic.terminal, size: 16),
             label: Text(creds is SigningKeyCredentials ? 'Run command' : 'Terminal'),
           ),
-        ExecutionBar(items: [
-          ExecutionItem(
-            Execution(
-              type: 'RestartAllContainers',
-              params: p,
-              label: 'Restart all containers',
-              confirm: 'Every container on ${server.name} restarts. Services on it are briefly unavailable',
+        ExecutionBar(
+          items: [
+            ExecutionItem(
+              Execution(
+                type: 'RestartAllContainers',
+                params: p,
+                label: 'Restart all containers',
+                confirm: 'Every container on ${server.name} restarts. Services on it are briefly unavailable',
+              ),
+              Ic.rotateCw,
             ),
-            Ic.rotateCw,
-          ),
-          ExecutionItem(
-            Execution(
-              type: 'StopAllContainers',
-              params: p,
-              label: 'Stop all containers',
-              confirm: 'Every container on ${server.name} stops until you start it again',
-              destructive: true,
+            ExecutionItem(
+              Execution(
+                type: 'StopAllContainers',
+                params: p,
+                label: 'Stop all containers',
+                confirm: 'Every container on ${server.name} stops until you start it again',
+                destructive: true,
+              ),
+              Ic.square,
             ),
-            Ic.square,
-          ),
-        ]),
+          ],
+        ),
       ],
     );
   }
@@ -198,13 +198,26 @@ class _ServerMenu extends ConsumerWidget {
     final p = {'server': server.id};
     final n = server.name;
     final items = <(String, IconData, Execution)>[
-      ('Start all containers', Ic.play, Execution(type: 'StartAllContainers', params: p, label: 'Start all containers')),
+      (
+        'Start all containers',
+        Ic.play,
+        Execution(type: 'StartAllContainers', params: p, label: 'Start all containers'),
+      ),
       (
         'Pause all containers',
         Ic.pause,
-        Execution(type: 'PauseAllContainers', params: p, label: 'Pause all containers', confirm: 'Every container on $n pauses'),
+        Execution(
+          type: 'PauseAllContainers',
+          params: p,
+          label: 'Pause all containers',
+          confirm: 'Every container on $n pauses',
+        ),
       ),
-      ('Unpause all containers', Ic.play, Execution(type: 'UnpauseAllContainers', params: p, label: 'Unpause all containers')),
+      (
+        'Unpause all containers',
+        Ic.play,
+        Execution(type: 'UnpauseAllContainers', params: p, label: 'Unpause all containers'),
+      ),
       (
         'Prune stopped containers',
         Ic.brushCleaning,
@@ -257,7 +270,8 @@ class _ServerMenu extends ConsumerWidget {
           type: 'PruneSystem',
           params: p,
           label: 'Prune system',
-          confirm: 'Runs docker system prune on $n: stopped containers, unused networks, images and build '
+          confirm:
+              'Runs docker system prune on $n: stopped containers, unused networks, images and build '
               'cache are removed. This can’t be undone',
           destructive: true,
           typeToConfirm: n,
@@ -330,13 +344,18 @@ class _LiveStats extends StatelessWidget {
           const SizedBox(height: Space.x3),
           Row(
             children: [
-              Expanded(child: _Figure(label: 'Network in', value: '${Fmt.bytes(s.networkIn)}/s')),
-              Expanded(child: _Figure(label: 'Network out', value: '${Fmt.bytes(s.networkOut)}/s')),
+              Expanded(
+                child: _Figure(label: 'Network in', value: '${Fmt.bytes(s.networkIn)}/s'),
+              ),
+              Expanded(
+                child: _Figure(label: 'Network out', value: '${Fmt.bytes(s.networkOut)}/s'),
+              ),
               if (load.has('one'))
                 Expanded(
                   child: _Figure(
                     label: 'Load 1/5/15',
-                    value: '${load.number('one').toStringAsFixed(2)} ${load.number('five').toStringAsFixed(2)} '
+                    value:
+                        '${load.number('one').toStringAsFixed(2)} ${load.number('five').toStringAsFixed(2)} '
                         '${load.number('fifteen').toStringAsFixed(2)}',
                   ),
                 ),
@@ -405,9 +424,7 @@ class _HistoryState extends ConsumerState<_History> {
         children: [
           SegmentedButton<int>(
             showSelectedIcon: false,
-            segments: [
-              for (final (i, (label, _)) in _ranges.indexed) ButtonSegment(value: i, label: Text(label)),
-            ],
+            segments: [for (final (i, (label, _)) in _ranges.indexed) ButtonSegment(value: i, label: Text(label))],
             selected: {_range},
             onSelectionChanged: (s) => setState(() => _range = s.first),
           ),
@@ -415,7 +432,10 @@ class _HistoryState extends ConsumerState<_History> {
           if (value.isLoading && !value.hasValue)
             const SizedBox(height: 200, child: Center(child: CircularProgressIndicator(strokeWidth: 1.5)))
           else if (value.hasError && !value.hasValue)
-            SizedBox(height: 120, child: Center(child: Text('History isn’t available', style: context.text.bodySmall)))
+            SizedBox(
+              height: 120,
+              child: Center(child: Text('History isn’t available', style: context.text.bodySmall)),
+            )
           else
             UsageChart(series: [UsageSeries('Memory', mem), UsageSeries('CPU', cpu, primary: true)]),
         ],
@@ -476,7 +496,12 @@ class _SystemInfo extends ConsumerWidget {
       ('Kernel', info.str('kernel')),
       ('CPU', info.str('cpu_brand')),
       ('Architecture', info.str('cpu_arch')),
-      ('Cores', info.has('logical_core_count') ? '${info.integer('core_count')} cores, ${info.integer('logical_core_count')} threads' : ''),
+      (
+        'Cores',
+        info.has('logical_core_count')
+            ? '${info.integer('core_count')} cores, ${info.integer('logical_core_count')} threads'
+            : '',
+      ),
     ].where((r) => r.$2.isNotEmpty).toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -543,8 +568,7 @@ class _Containers extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final value = ref.watch(queryProvider(Query('ListContainers', {'server': serverId})));
-    final containers = jList(value.value).map(ContainerItem.new).toList()
-      ..sort((a, b) => a.name.compareTo(b.name));
+    final containers = jList(value.value).map(ContainerItem.new).toList()..sort((a, b) => a.name.compareTo(b.name));
     if (containers.isEmpty) return const SizedBox.shrink();
     final running = containers.where((c) => c.state == 'running').length;
     return Column(
