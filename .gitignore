@@ -1,29 +1,65 @@
-# Logs
-logs
-*.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-lerna-debug.log*
+# Flutter / Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+/build/
+/coverage/
+**/doc/api/
+.widget_preview/
 
-node_modules
-dist
-dist-ssr
-*.local
+# Obfuscation and symbol output (never commit; keep for crash symbolication)
+app.*.symbols
+app.*.map.json
+/symbols/
+*.symbols
 
-# Environment variables
+# Android
+/android/app/debug
+/android/app/profile
+/android/app/release
+/android/.gradle/
+/android/.kotlin/
+/android/local.properties
+/android/key.properties
+/android/app/.cxx/
+*.jks
+*.keystore
+!android/app/debug.keystore.placeholder
+captures/
+*.apk
+*.aab
+
+# Secrets and local env
 .env
-.env.local
-.env.*.local
+.env.*
+*.pem
+*.key
+secrets/
 
-# Editor directories and files
+# Editors and OS
+.idea/
+*.iml
+*.ipr
+*.iws
 .vscode/*
 !.vscode/extensions.json
-.idea
 .DS_Store
-*.suo
-*.ntvs*
-*.njsproj
-*.sln
-*.sw?
+*.swp
+*.log
+
+# Dev-only folders: agent skills, plans, design scratch and tooling
+.claude/
+.agents/
+.superpowers/
+skills/
+plans/
+docs/plans/
+.design/
+unslop/
+unslop-story/
+PRODUCT.md
+DESIGN.md
+.impeccable/
+migrate_working_dir/

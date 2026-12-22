@@ -1,0 +1,30 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  language:
+    strict-casts: true
+    strict-raw-types: true
+  errors:
+    # Flutter 3.47 moved Material to package:material_ui. go_router, fl_chart
+    # and xterm still build on package:flutter/material.dart, and the two
+    # copies don't share a Theme, so the app stays on flutter/material.dart
+    # until its dependencies move.
+    deprecated_member_use: ignore
+  exclude:
+    - build/**
+    - android/**
+
+linter:
+  rules:
+    - always_declare_return_types
+    - avoid_dynamic_calls
+    - avoid_print
+    - avoid_slow_async_io
+    - cancel_subscriptions
+    - close_sinks
+    - directives_ordering
+    - prefer_final_locals
+    - prefer_single_quotes
+    - unawaited_futures
+    - unnecessary_await_in_return
+    - use_build_context_synchronously
