@@ -19,12 +19,12 @@ class MoreScreen extends ConsumerWidget {
     final profile = ref.watch(activeProfileProvider);
     final p = context.palette;
     Widget entry(IconData icon, String label, String route, {String? detail}) => ListTile(
-          leading: Icon(icon, size: 20, color: p.textSecondary),
-          title: Text(label),
-          subtitle: detail == null ? null : Text(detail),
-          trailing: Icon(Ic.chevronRight, size: 18, color: p.textMuted),
-          onTap: () => context.push(route),
-        );
+      leading: Icon(icon, size: 20, color: p.textSecondary),
+      title: Text(label),
+      subtitle: detail == null ? null : Text(detail),
+      trailing: Icon(Ic.chevronRight, size: 18, color: p.textMuted),
+      onTap: () => context.push(route),
+    );
 
     return Scaffold(
       appBar: AppBar(title: const Text('More')),

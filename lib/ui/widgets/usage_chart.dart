@@ -42,22 +42,22 @@ class UsageChart extends StatelessWidget {
     final labelStyle = mono(context, size: 10, color: p.textMuted);
 
     LineChartBarData bar(UsageSeries s) => LineChartBarData(
-          spots: [for (final (t, v) in s.points) FlSpot(t.toDouble(), v.clamp(0, 100))],
-          isCurved: true,
-          curveSmoothness: 0.2,
-          preventCurveOverShooting: true,
-          color: s.primary ? p.ink : p.textMuted.withValues(alpha: 0.7),
-          barWidth: s.primary ? 1.75 : 1.25,
-          dotData: const FlDotData(show: false),
-          belowBarData: BarAreaData(
-            show: s.primary,
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [p.ink.withValues(alpha: 0.12), p.ink.withValues(alpha: 0)],
-            ),
-          ),
-        );
+      spots: [for (final (t, v) in s.points) FlSpot(t.toDouble(), v.clamp(0, 100))],
+      isCurved: true,
+      curveSmoothness: 0.2,
+      preventCurveOverShooting: true,
+      color: s.primary ? p.ink : p.textMuted.withValues(alpha: 0.7),
+      barWidth: s.primary ? 1.75 : 1.25,
+      dotData: const FlDotData(show: false),
+      belowBarData: BarAreaData(
+        show: s.primary,
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [p.ink.withValues(alpha: 0.12), p.ink.withValues(alpha: 0)],
+        ),
+      ),
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -69,11 +69,7 @@ class UsageChart extends StatelessWidget {
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Container(
-                    width: 10,
-                    height: 2,
-                    color: s.primary ? p.ink : p.textMuted,
-                  ),
+                  Container(width: 10, height: 2, color: s.primary ? p.ink : p.textMuted),
                   const SizedBox(width: Space.x1 + 2),
                   Text(s.label, style: context.text.labelSmall),
                 ],
@@ -92,7 +88,10 @@ class UsageChart extends StatelessWidget {
                 minY: 0,
                 maxY: 100,
                 clipData: const FlClipData.all(),
-                lineBarsData: [for (final s in series.where((s) => !s.primary)) bar(s), for (final s in series.where((s) => s.primary)) bar(s)],
+                lineBarsData: [
+                  for (final s in series.where((s) => !s.primary)) bar(s),
+                  for (final s in series.where((s) => s.primary)) bar(s),
+                ],
                 gridData: FlGridData(
                   drawVerticalLine: false,
                   horizontalInterval: 25,

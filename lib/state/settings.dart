@@ -42,33 +42,32 @@ class AppSettings {
     int? lockAfterSeconds,
     bool? screenPrivacy,
     bool? liveUpdates,
-  }) =>
-      AppSettings(
-        themeMode: themeMode ?? this.themeMode,
-        refreshSeconds: refreshSeconds ?? this.refreshSeconds,
-        appLock: appLock ?? this.appLock,
-        lockAfterSeconds: lockAfterSeconds ?? this.lockAfterSeconds,
-        screenPrivacy: screenPrivacy ?? this.screenPrivacy,
-        liveUpdates: liveUpdates ?? this.liveUpdates,
-      );
+  }) => AppSettings(
+    themeMode: themeMode ?? this.themeMode,
+    refreshSeconds: refreshSeconds ?? this.refreshSeconds,
+    appLock: appLock ?? this.appLock,
+    lockAfterSeconds: lockAfterSeconds ?? this.lockAfterSeconds,
+    screenPrivacy: screenPrivacy ?? this.screenPrivacy,
+    liveUpdates: liveUpdates ?? this.liveUpdates,
+  );
 
   Map<String, dynamic> toJson() => {
-        'themeMode': themeMode.name,
-        'refreshSeconds': refreshSeconds,
-        'appLock': appLock,
-        'lockAfterSeconds': lockAfterSeconds,
-        'screenPrivacy': screenPrivacy,
-        'liveUpdates': liveUpdates,
-      };
+    'themeMode': themeMode.name,
+    'refreshSeconds': refreshSeconds,
+    'appLock': appLock,
+    'lockAfterSeconds': lockAfterSeconds,
+    'screenPrivacy': screenPrivacy,
+    'liveUpdates': liveUpdates,
+  };
 
   static AppSettings fromJson(Map<String, dynamic> j) => AppSettings(
-        themeMode: ThemeMode.values.firstWhere((m) => m.name == j['themeMode'], orElse: () => ThemeMode.system),
-        refreshSeconds: (j['refreshSeconds'] as num?)?.toInt() ?? 10,
-        appLock: j['appLock'] as bool? ?? false,
-        lockAfterSeconds: (j['lockAfterSeconds'] as num?)?.toInt() ?? 60,
-        screenPrivacy: j['screenPrivacy'] as bool? ?? true,
-        liveUpdates: j['liveUpdates'] as bool? ?? true,
-      );
+    themeMode: ThemeMode.values.firstWhere((m) => m.name == j['themeMode'], orElse: () => ThemeMode.system),
+    refreshSeconds: (j['refreshSeconds'] as num?)?.toInt() ?? 10,
+    appLock: j['appLock'] as bool? ?? false,
+    lockAfterSeconds: (j['lockAfterSeconds'] as num?)?.toInt() ?? 60,
+    screenPrivacy: j['screenPrivacy'] as bool? ?? true,
+    liveUpdates: j['liveUpdates'] as bool? ?? true,
+  );
 }
 
 /// Settings, loaded from the vault before the first frame (see main.dart).

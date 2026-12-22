@@ -13,19 +13,19 @@ class AppLockAuth {
       return await _auth.isDeviceSupported();
     } on PlatformException {
       return false;
+    } on MissingPluginException {
+      return false;
     }
   }
 
   Future<bool> unlock({String reason = 'Unlock Komodo Hub'}) async {
     try {
-      return await _auth.authenticate(
-        localizedReason: reason,
-        biometricOnly: false,
-        persistAcrossBackgrounding: true,
-      );
+      return await _auth.authenticate(localizedReason: reason, biometricOnly: false, persistAcrossBackgrounding: true);
     } on LocalAuthException {
       return false;
     } on PlatformException {
+      return false;
+    } on MissingPluginException {
       return false;
     }
   }

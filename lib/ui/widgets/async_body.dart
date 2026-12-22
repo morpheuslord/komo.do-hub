@@ -13,13 +13,7 @@ import 'surfaces.dart';
 /// While older data is on screen, a failed refresh shows as a one line
 /// notice above it instead of replacing it.
 class AsyncBody<T> extends ConsumerWidget {
-  const AsyncBody({
-    super.key,
-    required this.value,
-    required this.builder,
-    this.onRetry,
-    this.loading,
-  });
+  const AsyncBody({super.key, required this.value, required this.builder, this.onRetry, this.loading});
 
   final AsyncValue<T> value;
   final Widget Function(BuildContext context, T data, Widget? staleNotice) builder;

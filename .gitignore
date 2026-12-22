@@ -63,3 +63,4 @@ PRODUCT.md
 DESIGN.md
 .impeccable/
 migrate_working_dir/
+/test/goldens/

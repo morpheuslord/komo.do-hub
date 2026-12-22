@@ -98,7 +98,9 @@ class InlineNotice extends StatelessWidget {
         children: [
           Icon(icon, size: 16, color: color),
           const SizedBox(width: Space.x2),
-          Expanded(child: Text(message, style: context.text.bodySmall!.copyWith(color: p.textPrimary))),
+          Expanded(
+            child: Text(message, style: context.text.bodySmall!.copyWith(color: p.textPrimary)),
+          ),
           ?action,
         ],
       ),
@@ -182,11 +184,16 @@ class _ConfirmSheetState extends State<_ConfirmSheet> {
           if (widget.typeToConfirm != null) ...[
             const SizedBox(height: Space.x4),
             Text.rich(
-              TextSpan(children: [
-                const TextSpan(text: 'Type '),
-                TextSpan(text: widget.typeToConfirm, style: mono(context, size: 13.5, weight: FontWeight.w700)),
-                const TextSpan(text: ' to confirm'),
-              ]),
+              TextSpan(
+                children: [
+                  const TextSpan(text: 'Type '),
+                  TextSpan(
+                    text: widget.typeToConfirm,
+                    style: mono(context, size: 13.5, weight: FontWeight.w700),
+                  ),
+                  const TextSpan(text: ' to confirm'),
+                ],
+              ),
               style: context.text.bodySmall,
             ),
             const SizedBox(height: Space.x2),

@@ -98,10 +98,10 @@ KomodoException mapIoError(Object error, Uri uri) {
     KomodoException() => error,
     TimeoutException() => const NetworkException('Komodo Core took too long to answer', timedOut: true),
     HandshakeException(:final message) when _isTrustFailure(message) => UntrustedCertificateException(
-        "Android doesn't trust the certificate of ${uri.host}",
-        host: uri.host,
-        port: uri.hasPort ? uri.port : 443,
-      ),
+      "Android doesn't trust the certificate of ${uri.host}",
+      host: uri.host,
+      port: uri.hasPort ? uri.port : 443,
+    ),
     HandshakeException(:final message) => NetworkException('TLS handshake failed: $message'),
     TlsException(:final message) => NetworkException('TLS error: $message'),
     SocketException(:final message, :final osError) => NetworkException(_socketMessage(message, osError, uri)),
@@ -121,7 +121,9 @@ String _socketMessage(String message, OSError? os, Uri uri) {
   if (text.contains('failed host lookup') || text.contains('no address associated')) {
     return "Couldn't find ${uri.host}. Check the address and your network";
   }
-  if (code == 111 || text.contains('refused')) return '${uri.host} refused the connection. Is Komodo Core running on this port?';
+  if (code == 111 || text.contains('refused')) {
+    return '${uri.host} refused the connection. Is Komodo Core running on this port?';
+  }
   if (code == 101 || text.contains('unreachable')) return 'No route to ${uri.host}. Check your network or VPN';
   if (text.contains('timed out')) return 'Connecting to ${uri.host} timed out';
   return message.isEmpty ? 'Connection to ${uri.host} failed' : message;

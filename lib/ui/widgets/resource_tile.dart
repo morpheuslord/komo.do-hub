@@ -80,7 +80,9 @@ class ResourceTile extends StatelessWidget {
               padding: const EdgeInsets.only(left: Space.x2),
               child: Text(meta!, style: monoStyle(context, size: 12, color: p.textSecondary)),
             ),
-          if (trailing != null) trailing! else if (onTap != null)
+          if (trailing != null)
+            trailing!
+          else if (onTap != null)
             Padding(
               padding: const EdgeInsets.only(left: Space.x1, right: Space.x2),
               child: Icon(Ic.chevronRight, size: 18, color: p.textMuted),
@@ -149,9 +151,7 @@ class ExecutionBar extends ConsumerWidget {
       onPressed: busy ? null : run,
       icon: icon,
       label: label,
-      style: item.execution.destructive
-          ? OutlinedButton.styleFrom(foregroundColor: p.tones.danger)
-          : null,
+      style: item.execution.destructive ? OutlinedButton.styleFrom(foregroundColor: p.tones.danger) : null,
     );
   }
 }

@@ -146,13 +146,13 @@ ThemeData buildTheme(Palette p) {
   );
 
   TextStyle t(double size, FontWeight w, Color c, {double height = 1.35, double tracking = 0}) => TextStyle(
-        fontFamily: Fonts.sans,
-        fontSize: size,
-        fontWeight: w,
-        height: height,
-        letterSpacing: tracking,
-        color: c,
-      );
+    fontFamily: Fonts.sans,
+    fontSize: size,
+    fontWeight: w,
+    height: height,
+    letterSpacing: tracking,
+    color: c,
+  );
 
   final textTheme = TextTheme(
     displaySmall: t(32, FontWeight.w500, p.textPrimary, height: 1.15, tracking: -0.6),
@@ -218,13 +218,12 @@ ThemeData buildTheme(Palette p) {
       height: 64,
       elevation: 0,
       labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-      labelTextStyle: WidgetStateProperty.resolveWith((s) => textTheme.labelMedium!.copyWith(
-            color: s.contains(WidgetState.selected) ? p.textPrimary : p.textMuted,
-          )),
-      iconTheme: WidgetStateProperty.resolveWith((s) => IconThemeData(
-            size: 20,
-            color: s.contains(WidgetState.selected) ? p.textPrimary : p.textMuted,
-          )),
+      labelTextStyle: WidgetStateProperty.resolveWith(
+        (s) => textTheme.labelMedium!.copyWith(color: s.contains(WidgetState.selected) ? p.textPrimary : p.textMuted),
+      ),
+      iconTheme: WidgetStateProperty.resolveWith(
+        (s) => IconThemeData(size: 20, color: s.contains(WidgetState.selected) ? p.textPrimary : p.textMuted),
+      ),
     ),
     navigationRailTheme: NavigationRailThemeData(
       backgroundColor: p.surface,
@@ -251,10 +250,12 @@ ThemeData buildTheme(Palette p) {
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: ButtonStyle(
-        backgroundColor: WidgetStateProperty.resolveWith((s) =>
-            s.contains(WidgetState.disabled) ? p.textPrimary.withValues(alpha: 0.12) : p.ink),
-        foregroundColor: WidgetStateProperty.resolveWith((s) =>
-            s.contains(WidgetState.disabled) ? p.textMuted : p.onInk),
+        backgroundColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.disabled) ? p.textPrimary.withValues(alpha: 0.12) : p.ink,
+        ),
+        foregroundColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.disabled) ? p.textMuted : p.onInk,
+        ),
         overlayColor: WidgetStateProperty.all(p.onInk.withValues(alpha: 0.08)),
         minimumSize: WidgetStateProperty.all(const Size(64, 48)),
         padding: WidgetStateProperty.all(const EdgeInsets.symmetric(horizontal: Space.x5)),
@@ -265,8 +266,9 @@ ThemeData buildTheme(Palette p) {
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: ButtonStyle(
-        foregroundColor: WidgetStateProperty.resolveWith((s) =>
-            s.contains(WidgetState.disabled) ? p.textMuted : p.textPrimary),
+        foregroundColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.disabled) ? p.textMuted : p.textPrimary,
+        ),
         overlayColor: overlay,
         side: WidgetStateProperty.all(BorderSide(color: p.hairlineStrong)),
         minimumSize: WidgetStateProperty.all(const Size(64, 48)),
@@ -286,8 +288,9 @@ ThemeData buildTheme(Palette p) {
     ),
     iconButtonTheme: IconButtonThemeData(
       style: ButtonStyle(
-        foregroundColor: WidgetStateProperty.resolveWith((s) =>
-            s.contains(WidgetState.disabled) ? p.textMuted.withValues(alpha: 0.5) : p.textPrimary),
+        foregroundColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.disabled) ? p.textMuted.withValues(alpha: 0.5) : p.textPrimary,
+        ),
         overlayColor: overlay,
         minimumSize: WidgetStateProperty.all(const Size(48, 48)),
         shape: WidgetStateProperty.all(const RoundedRectangleBorder(borderRadius: Radii.controlAll)),
@@ -305,18 +308,33 @@ ThemeData buildTheme(Palette p) {
       errorStyle: textTheme.bodySmall!.copyWith(color: p.tones.danger),
       prefixIconColor: p.textMuted,
       suffixIconColor: p.textMuted,
-      border: OutlineInputBorder(borderRadius: Radii.controlAll, borderSide: BorderSide(color: p.hairlineStrong)),
-      enabledBorder: OutlineInputBorder(borderRadius: Radii.controlAll, borderSide: BorderSide(color: p.hairlineStrong)),
-      focusedBorder: OutlineInputBorder(borderRadius: Radii.controlAll, borderSide: BorderSide(color: p.ink, width: 1.5)),
-      errorBorder: OutlineInputBorder(borderRadius: Radii.controlAll, borderSide: BorderSide(color: p.tones.danger)),
-      focusedErrorBorder:
-          OutlineInputBorder(borderRadius: Radii.controlAll, borderSide: BorderSide(color: p.tones.danger, width: 1.5)),
+      border: OutlineInputBorder(
+        borderRadius: Radii.controlAll,
+        borderSide: BorderSide(color: p.hairlineStrong),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: Radii.controlAll,
+        borderSide: BorderSide(color: p.hairlineStrong),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: Radii.controlAll,
+        borderSide: BorderSide(color: p.ink, width: 1.5),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: Radii.controlAll,
+        borderSide: BorderSide(color: p.tones.danger),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: Radii.controlAll,
+        borderSide: BorderSide(color: p.tones.danger, width: 1.5),
+      ),
     ),
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: ButtonStyle(
         backgroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? p.ink : p.surface),
-        foregroundColor:
-            WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? p.onInk : p.textSecondary),
+        foregroundColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected) ? p.onInk : p.textSecondary,
+        ),
         side: WidgetStateProperty.all(BorderSide(color: p.hairlineStrong)),
         shape: WidgetStateProperty.all(const RoundedRectangleBorder(borderRadius: Radii.controlAll)),
         textStyle: WidgetStateProperty.all(textTheme.labelMedium),
@@ -338,7 +356,8 @@ ThemeData buildTheme(Palette p) {
       thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? p.onInk : p.textMuted),
       trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? p.ink : p.surfaceSunken),
       trackOutlineColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected) ? p.ink : p.hairlineStrong),
+        (s) => s.contains(WidgetState.selected) ? p.ink : p.hairlineStrong,
+      ),
     ),
     radioTheme: RadioThemeData(fillColor: WidgetStateProperty.all(p.ink)),
     checkboxTheme: CheckboxThemeData(
@@ -369,9 +388,7 @@ ThemeData buildTheme(Palette p) {
       modalElevation: 0,
       showDragHandle: true,
       dragHandleColor: p.hairlineStrong,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(Radii.sheet)),
-      ),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(Radii.sheet))),
     ),
     dialogTheme: DialogThemeData(
       backgroundColor: p.surface,
@@ -414,9 +431,7 @@ ThemeData buildTheme(Palette p) {
       thickness: WidgetStateProperty.all(4),
     ),
     pageTransitionsTheme: const PageTransitionsTheme(
-      builders: {
-        TargetPlatform.android: PredictiveBackPageTransitionsBuilder(),
-      },
+      builders: {TargetPlatform.android: PredictiveBackPageTransitionsBuilder()},
     ),
   );
 }

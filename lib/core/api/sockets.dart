@@ -11,24 +11,20 @@ import 'transport.dart';
 /// The login message Komodo's websockets expect first, or null for a signing
 /// key, which can't log a websocket in from here.
 Map<String, dynamic>? wsLogin(Credentials c) => switch (c) {
-      ApiKeyCredentials() => {
-          'type': 'ApiKeys',
-          'params': {'key': c.key, 'secret': c.secret},
-        },
-      JwtCredentials() => {
-          'type': 'Jwt',
-          'params': {'jwt': c.jwt},
-        },
-      SigningKeyCredentials() => null,
-    };
+  ApiKeyCredentials() => {
+    'type': 'ApiKeys',
+    'params': {'key': c.key, 'secret': c.secret},
+  },
+  JwtCredentials() => {
+    'type': 'Jwt',
+    'params': {'jwt': c.jwt},
+  },
+  SigningKeyCredentials() => null,
+};
 
 Uri wsUri(ServerProfile p, String path, [String? query]) {
   final base = p.address;
-  return base.replace(
-    scheme: base.scheme == 'https' ? 'wss' : 'ws',
-    path: '${base.path}$path',
-    query: query,
-  );
+  return base.replace(scheme: base.scheme == 'https' ? 'wss' : 'ws', path: '${base.path}$path', query: query);
 }
 
 Future<WebSocket> _connect(ServerProfile p, Uri uri) async {
@@ -153,9 +149,9 @@ final class ServerTerminal extends TerminalTarget {
 
   @override
   Map<String, dynamic> toJson() => {
-        'type': 'Server',
-        'params': {'server': server},
-      };
+    'type': 'Server',
+    'params': {'server': server},
+  };
 
   @override
   String get query => 'target[type]=Server&target[params][server]=${Uri.encodeQueryComponent(server)}';
@@ -171,12 +167,13 @@ final class ContainerTerminal extends TerminalTarget {
 
   @override
   Map<String, dynamic> toJson() => {
-        'type': 'Container',
-        'params': {'server': server, 'container': container},
-      };
+    'type': 'Container',
+    'params': {'server': server, 'container': container},
+  };
 
   @override
-  String get query => 'target[type]=Container&target[params][server]=${Uri.encodeQueryComponent(server)}'
+  String get query =>
+      'target[type]=Container&target[params][server]=${Uri.encodeQueryComponent(server)}'
       '&target[params][container]=${Uri.encodeQueryComponent(container)}';
 
   @override
@@ -190,12 +187,13 @@ final class StackTerminal extends TerminalTarget {
 
   @override
   Map<String, dynamic> toJson() => {
-        'type': 'Stack',
-        'params': {'stack': stack, 'service': service},
-      };
+    'type': 'Stack',
+    'params': {'stack': stack, 'service': service},
+  };
 
   @override
-  String get query => 'target[type]=Stack&target[params][stack]=${Uri.encodeQueryComponent(stack)}'
+  String get query =>
+      'target[type]=Stack&target[params][stack]=${Uri.encodeQueryComponent(stack)}'
       '&target[params][service]=${Uri.encodeQueryComponent(service)}';
 
   @override
@@ -209,9 +207,9 @@ final class DeploymentTerminal extends TerminalTarget {
 
   @override
   Map<String, dynamic> toJson() => {
-        'type': 'Deployment',
-        'params': {'deployment': deployment},
-      };
+    'type': 'Deployment',
+    'params': {'deployment': deployment},
+  };
 
   @override
   String get query => 'target[type]=Deployment&target[params][deployment]=${Uri.encodeQueryComponent(deployment)}';
@@ -276,7 +274,13 @@ class TerminalSocket {
         out.close();
       },
     );
-    await ready.future.timeout(const Duration(seconds: 15));
+    try {
+      await ready.future.timeout(const Duration(seconds: 15));
+    } catch (e) {
+      await ws.close();
+      if (e is TimeoutException) throw const NetworkException('The terminal didn’t start in time', timedOut: true);
+      rethrow;
+    }
     return TerminalSocket._(ws, out);
   }
 

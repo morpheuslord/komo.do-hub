@@ -42,10 +42,7 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
               slivers: [
                 if (notice != null) SliverToBoxAdapter(child: notice),
                 SliverToBoxAdapter(
-                  child: ListFilterField(
-                    hint: 'Filter ${all.length} servers',
-                    onChanged: (v) => setState(() => _filter = v),
-                  ),
+                  child: ListFilterField(hint: 'Filter servers', onChanged: (v) => setState(() => _filter = v)),
                 ),
                 if (all.isEmpty)
                   const SliverFillRemaining(
@@ -113,11 +110,17 @@ class ServerTile extends StatelessWidget {
             const SizedBox(height: Space.x3),
             Row(
               children: [
-                Expanded(child: _Mini(label: 'CPU', percent: stats.cpu)),
+                Expanded(
+                  child: _Mini(label: 'CPU', percent: stats.cpu),
+                ),
                 const SizedBox(width: Space.x3),
-                Expanded(child: _Mini(label: 'Mem', percent: stats.memPercent)),
+                Expanded(
+                  child: _Mini(label: 'Mem', percent: stats.memPercent),
+                ),
                 const SizedBox(width: Space.x3),
-                Expanded(child: _Mini(label: 'Disk', percent: stats.diskPercent)),
+                Expanded(
+                  child: _Mini(label: 'Disk', percent: stats.diskPercent),
+                ),
               ],
             ),
           ],
@@ -155,7 +158,12 @@ class _Mini extends StatelessWidget {
           const SizedBox(height: Space.x1),
           ClipRRect(
             borderRadius: const BorderRadius.all(Radius.circular(2)),
-            child: LinearProgressIndicator(value: v / 100, minHeight: 3, color: color, backgroundColor: p.surfaceSunken),
+            child: LinearProgressIndicator(
+              value: v / 100,
+              minHeight: 3,
+              color: color,
+              backgroundColor: p.surfaceSunken,
+            ),
           ),
         ],
       ),

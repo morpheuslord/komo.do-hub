@@ -244,11 +244,16 @@ class _Stat extends StatelessWidget {
           Text(label, style: context.text.labelMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
           const SizedBox(height: Space.x2),
           Text.rich(
-            TextSpan(children: [
-              TextSpan(text: '$value', style: monoStyle(context, size: 24).copyWith(height: 1.1)),
-              if (total != null)
-                TextSpan(text: ' / $total', style: monoStyle(context, size: 14, color: p.textMuted)),
-            ]),
+            TextSpan(
+              children: [
+                TextSpan(text: '$value', style: monoStyle(context, size: 24).copyWith(height: 1.1)),
+                if (total != null)
+                  TextSpan(
+                    text: ' / $total',
+                    style: monoStyle(context, size: 14, color: p.textMuted),
+                  ),
+              ],
+            ),
           ),
           const SizedBox(height: Space.x1),
           Text(
@@ -383,7 +388,12 @@ class _RecentUpdates extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final updates = J.of(ref.watch(queryProvider(_recentUpdates)).value).objs('updates').map(UpdateItem.new).take(8).toList();
+    final updates = J
+        .of(ref.watch(queryProvider(_recentUpdates)).value)
+        .objs('updates')
+        .map(UpdateItem.new)
+        .take(8)
+        .toList();
     if (updates.isEmpty) return const SizedBox.shrink();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

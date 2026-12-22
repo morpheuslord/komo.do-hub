@@ -20,8 +20,8 @@ class KomodoClient {
     HttpClient? httpClient,
     RequestSigner? signer,
     this.timeout = const Duration(seconds: 20),
-  })  : _http = httpClient ?? buildHttpClient(pinnedSha256: profile.pinnedCertSha256),
-        _signer = signer;
+  }) : _http = httpClient ?? buildHttpClient(pinnedSha256: profile.pinnedCertSha256),
+       _signer = signer;
 
   final ServerProfile profile;
   final Credentials credentials;
@@ -116,8 +116,10 @@ class KomodoClient {
 
   dynamic _decode(int status, String text, Uri uri) {
     if (status >= 300 && status < 400) {
-      throw ProtocolException('Komodo Core answered with a redirect ($status). Check the address, '
-          'for example http:// versus https://');
+      throw ProtocolException(
+        'Komodo Core answered with a redirect ($status). Check the address, '
+        'for example http:// versus https://',
+      );
     }
     dynamic json;
     if (text.isNotEmpty) {

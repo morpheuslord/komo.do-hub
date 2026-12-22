@@ -1,0 +1,63 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:komodo_hub/core/models/resources.dart';
+import 'package:komodo_hub/features/alerts/alerts_screen.dart';
+import 'package:komodo_hub/features/auth/login_screen.dart';
+import 'package:komodo_hub/features/containers/container_detail_screen.dart';
+import 'package:komodo_hub/features/containers/containers_screen.dart';
+import 'package:komodo_hub/features/deployments/deployments_screen.dart';
+import 'package:komodo_hub/features/overview/overview_screen.dart';
+import 'package:komodo_hub/features/resources/resource_list_screen.dart';
+import 'package:komodo_hub/features/servers/server_detail_screen.dart';
+import 'package:komodo_hub/features/servers/servers_screen.dart';
+import 'package:komodo_hub/features/settings/settings_screen.dart';
+import 'package:komodo_hub/features/shell/more_screen.dart';
+import 'package:komodo_hub/features/stacks/stack_detail_screen.dart';
+import 'package:komodo_hub/features/stacks/stacks_screen.dart';
+import 'package:komodo_hub/features/updates/updates_screen.dart';
+
+import '../support/harness.dart';
+
+/// Renders every main screen in both themes against a fake Komodo and fails
+/// on any exception or overflow. With SCREENSHOTS=1 it also writes PNGs to
+/// test/goldens for reviewing the design.
+void main() {
+  final screenshots = Platform.environment['SCREENSHOTS'] == '1';
+
+  setUpAll(loadFonts);
+
+  final screens = <String, Widget Function()>{
+    'login': () => const LoginScreen(),
+    'overview': () => const OverviewScreen(),
+    'servers': () => const ServersScreen(),
+    'server_detail': () => const ServerDetailScreen(id: 's1'),
+    'stacks': () => const StacksScreen(),
+    'stack_detail': () => const StackDetailScreen(id: 'st1'),
+    'containers': () => const ContainersScreen(),
+    'container_detail': () => const ContainerDetailScreen(serverId: 's1', name: 'immich_server'),
+    'deployments': () => const DeploymentsScreen(),
+    'builds': () => const ResourceListScreen(kind: ResourceKind.build),
+    'updates': () => const UpdatesScreen(),
+    'alerts': () => const AlertsScreen(),
+    'more': () => const MoreScreen(),
+    'settings': () => const SettingsScreen(),
+  };
+
+  for (final dark in [false, true]) {
+    for (final entry in screens.entries) {
+      final name = '${entry.key}_${dark ? 'dark' : 'light'}';
+      testWidgets(name, (tester) async {
+        await pumpScreen(tester, entry.value(), dark: dark);
+        expect(tester.takeException(), isNull);
+        if (screenshots) {
+          await expectLater(find.byType(MaterialApp), matchesGoldenFile('../goldens/$name.png'));
+        }
+        // Let pending animations and timers finish before teardown.
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 2));
+      });
+    }
+  }
+}

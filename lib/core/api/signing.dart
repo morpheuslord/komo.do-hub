@@ -100,11 +100,7 @@ Uint8List parsePrivateKey(String input) {
     if (text.contains('ENCRYPTED')) {
       throw const FormatException('Encrypted keys are not supported, export it without a passphrase');
     }
-    text = text
-        .split('\n')
-        .where((l) => !l.startsWith('-----'))
-        .join()
-        .replaceAll(RegExp(r'\s'), '');
+    text = text.split('\n').where((l) => !l.startsWith('-----')).join().replaceAll(RegExp(r'\s'), '');
   } else {
     text = text.replaceAll(RegExp(r'\s'), '');
   }
@@ -120,7 +116,11 @@ Uint8List parsePrivateKey(String input) {
   }
   // PKCS#8 v2 with the public key attached: find the OCTET STRING of the seed.
   for (var i = 0; i + 34 <= bytes.length; i++) {
-    if (bytes[i] == 0x04 && bytes[i + 1] == 0x22 && bytes[i + 2] == 0x04 && bytes[i + 3] == 0x20 && i + 36 <= bytes.length) {
+    if (bytes[i] == 0x04 &&
+        bytes[i + 1] == 0x22 &&
+        bytes[i + 2] == 0x04 &&
+        bytes[i + 3] == 0x20 &&
+        i + 36 <= bytes.length) {
       return Uint8List.fromList(bytes.sublist(i + 4, i + 36));
     }
   }

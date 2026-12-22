@@ -116,9 +116,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     } on FormatException catch (e) {
       setState(() => _error = e.message);
     } on KomodoException catch (e) {
-      setState(() => _error = e is AuthException
-          ? 'Komodo Core refused these credentials: ${e.message}'
-          : '${e.title}: ${e.message}');
+      setState(
+        () => _error = e is AuthException
+            ? 'Komodo Core refused these credentials: ${e.message}'
+            : '${e.title}: ${e.message}',
+      );
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -268,11 +270,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     onSelectionChanged: _busy
                         ? null
                         : (s) => setState(() {
-                              _method = s.first;
-                              _error = null;
-                              _pendingLogin?.dispose();
-                              _pendingLogin = null;
-                            }),
+                            _method = s.first;
+                            _error = null;
+                            _pendingLogin?.dispose();
+                            _pendingLogin = null;
+                          }),
                   ),
                   const SizedBox(height: Space.x4),
                   ..._methodFields(context),
@@ -342,10 +344,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             mono: true,
           ),
           const SizedBox(height: Space.x2),
-          Text(
-            'Create one in Komodo under your profile, then Api keys',
-            style: context.text.bodySmall,
-          ),
+          Text('Create one in Komodo under your profile, then Api keys', style: context.text.bodySmall),
         ];
       case AuthMethod.password:
         if (_pendingLogin != null) {

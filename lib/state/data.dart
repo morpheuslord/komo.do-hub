@@ -135,17 +135,24 @@ final queryProvider = AsyncNotifierProvider.autoDispose.family<QueryNotifier, dy
 /// The list of one resource type.
 final resourcesProvider = Provider.autoDispose.family<AsyncValue<List<ResourceItem>>, ResourceKind>((ref, kind) {
   final v = ref.watch(queryProvider(Query(kind.listRequest)));
+  final tags = ref.watch(tagNamesProvider);
   return v.whenData((raw) {
-    final items = [for (final r in jList(raw)) ResourceItem(kind, r)]
+    final items = [for (final r in jList(raw)) ResourceItem(kind, r, tagNames: tags)]
       ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
     return items;
   });
 });
 
+/// Tag names by id, from `ListTags`.
+final tagNamesProvider = Provider.autoDispose<Map<String, String>>((ref) {
+  final raw = ref.watch(queryProvider(const Query('ListTags'))).value;
+  return {for (final t in jList(raw)) t.oid(): t.str('name')};
+});
+
 /// Name lookup for resource ids, for showing a target's name.
 final resourceNamesProvider = Provider.autoDispose<Map<String, String>>((ref) {
   final names = <String, String>{};
-  for (final k in [ResourceKind.server, ResourceKind.stack, ResourceKind.deployment, ResourceKind.build, ResourceKind.repo]) {
+  for (final k in ResourceKind.values) {
     final v = ref.watch(resourcesProvider(k)).value;
     if (v == null) continue;
     for (final r in v) {

@@ -26,9 +26,9 @@ final class ContainerLog extends LogSource {
 
   @override
   (String, Map<String, dynamic>)? search(List<String> terms, {bool invert = false}) => (
-        'SearchContainerLog',
-        {'server': server, 'container': container, 'terms': terms, 'combinator': 'And', 'invert': invert},
-      );
+    'SearchContainerLog',
+    {'server': server, 'container': container, 'terms': terms, 'combinator': 'And', 'invert': invert},
+  );
 }
 
 final class StackLog extends LogSource {
@@ -47,10 +47,8 @@ final class StackLog extends LogSource {
       ('GetStackLog', {'stack': stack, 'services': services, 'tail': tail, 'timestamps': timestamps});
 
   @override
-  (String, Map<String, dynamic>)? search(List<String> terms, {bool invert = false}) => (
-        'SearchStackLog',
-        {'stack': stack, 'services': services, 'terms': terms, 'combinator': 'And', 'invert': invert},
-      );
+  (String, Map<String, dynamic>)? search(List<String> terms, {bool invert = false}) =>
+      ('SearchStackLog', {'stack': stack, 'services': services, 'terms': terms, 'combinator': 'And', 'invert': invert});
 }
 
 final class DeploymentLog extends LogSource {
@@ -66,8 +64,6 @@ final class DeploymentLog extends LogSource {
       ('GetDeploymentLog', {'deployment': deployment, 'tail': tail, 'timestamps': timestamps});
 
   @override
-  (String, Map<String, dynamic>)? search(List<String> terms, {bool invert = false}) => (
-        'SearchDeploymentLog',
-        {'deployment': deployment, 'terms': terms, 'combinator': 'And', 'invert': invert},
-      );
+  (String, Map<String, dynamic>)? search(List<String> terms, {bool invert = false}) =>
+      ('SearchDeploymentLog', {'deployment': deployment, 'terms': terms, 'combinator': 'And', 'invert': invert});
 }

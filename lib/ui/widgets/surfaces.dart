@@ -30,7 +30,10 @@ class Panel extends StatelessWidget {
     final p = context.palette;
     return Material(
       color: color ?? p.surface,
-      shape: RoundedRectangleBorder(borderRadius: Radii.cardAll, side: BorderSide(color: p.hairline)),
+      shape: RoundedRectangleBorder(
+        borderRadius: Radii.cardAll,
+        side: BorderSide(color: p.hairline),
+      ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
@@ -95,12 +98,7 @@ class KeyValueRow extends StatelessWidget {
             ),
             const SizedBox(width: Space.x3),
             Expanded(
-              child: valueWidget ??
-                  Text(
-                    value.isEmpty ? '–' : value,
-                    style: valueStyle,
-                    textAlign: TextAlign.start,
-                  ),
+              child: valueWidget ?? Text(value.isEmpty ? '–' : value, style: valueStyle, textAlign: TextAlign.start),
             ),
             if (copyable && value.isNotEmpty)
               Padding(
@@ -118,8 +116,7 @@ class KeyValueRow extends StatelessWidget {
   }
 }
 
-TextStyle monoStyle(BuildContext context, {double size = 13, Color? color}) =>
-    mono(context, size: size, color: color);
+TextStyle monoStyle(BuildContext context, {double size = 13, Color? color}) => mono(context, size: size, color: color);
 
 Future<void> copyToClipboard(BuildContext context, String value, {String what = 'Value'}) async {
   await Clipboard.setData(ClipboardData(text: value));
@@ -164,14 +161,23 @@ class MetricBar extends StatelessWidget {
         children: [
           Row(
             children: [
-              if (icon != null) ...[
-                Icon(icon, size: 14, color: p.textMuted),
-                const SizedBox(width: Space.x1 + 2),
-              ],
-              Text(label, style: context.text.labelMedium),
-              const Spacer(),
-              if (detail != null)
-                Text(detail!, style: monoStyle(context, size: 11.5, color: p.textMuted)),
+              if (icon != null) ...[Icon(icon, size: 14, color: p.textMuted), const SizedBox(width: Space.x1 + 2)],
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 160),
+                child: Text(label, style: context.text.labelMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
+              ),
+              const SizedBox(width: Space.x2),
+              Expanded(
+                child: detail == null
+                    ? const SizedBox.shrink()
+                    : Text(
+                        detail!,
+                        style: monoStyle(context, size: 11.5, color: p.textMuted),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.end,
+                      ),
+              ),
               const SizedBox(width: Space.x2),
               Text(
                 '${v.toStringAsFixed(0)}%',
@@ -261,10 +267,10 @@ class SkeletonList extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     Widget bar(double w, double h) => Container(
-          width: w,
-          height: h,
-          decoration: BoxDecoration(color: p.surfaceSunken, borderRadius: const BorderRadius.all(Radius.circular(4))),
-        );
+      width: w,
+      height: h,
+      decoration: BoxDecoration(color: p.surfaceSunken, borderRadius: const BorderRadius.all(Radius.circular(4))),
+    );
     return ListView.separated(
       physics: const NeverScrollableScrollPhysics(),
       padding: const EdgeInsets.all(Space.x4),
@@ -280,7 +286,11 @@ class SkeletonList extends StatelessWidget {
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [bar(140.0 + (i % 3) * 30, 12), const SizedBox(height: Space.x2), bar(90, 10)],
+                  children: [
+                    bar(140.0 + (i % 3) * 30, 12),
+                    const SizedBox(height: Space.x2),
+                    bar(90, 10),
+                  ],
                 ),
               ),
             ],
@@ -302,7 +312,12 @@ class KomodoMark extends StatelessWidget {
     return ExcludeSemantics(
       child: ColorFiltered(
         colorFilter: ColorFilter.mode(context.palette.ink, BlendMode.srcIn),
-        child: Image.asset('assets/images/komodo-mark.png', width: size, height: size, filterQuality: FilterQuality.medium),
+        child: Image.asset(
+          'assets/images/komodo-mark.png',
+          width: size,
+          height: size,
+          filterQuality: FilterQuality.medium,
+        ),
       ),
     );
   }
