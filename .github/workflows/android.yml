@@ -1,0 +1,127 @@
+name: Android
+
+on:
+  push:
+    branches: [main, flutter-android]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: 3.50.4
+
+jobs:
+  check:
+    name: Analyze and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      # Flutter straight from its own repository at a fixed tag, without a
+      # third-party setup action.
+      - name: Install Flutter
+        run: |
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+
+      - name: Dependencies
+        run: |
+          flutter --disable-analytics
+          flutter pub get --enforce-lockfile
+
+      - name: Format
+        run: dart format --output=none --set-exit-if-changed lib test
+
+      - name: Analyze
+        run: flutter analyze --fatal-infos
+
+      - name: Test
+        run: flutter test
+
+  build:
+    name: Release build
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Flutter
+        run: |
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+
+      - name: Dependencies
+        run: |
+          flutter --disable-analytics
+          flutter pub get --enforce-lockfile
+
+      # With the four ANDROID_* secrets set, the release is signed with the
+      # upload key. Without them it is signed with a throwaway debug key and
+      # is only for testing.
+      - name: Release signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+            {
+              echo "storeFile=$RUNNER_TEMP/upload.jks"
+              echo "storePassword=$KEYSTORE_PASSWORD"
+              echo "keyAlias=$KEY_ALIAS"
+              echo "keyPassword=$KEY_PASSWORD"
+            } > android/key.properties
+            echo "Signing with the upload key"
+          else
+            echo "::warning::No signing secrets: the APK is signed with a debug key and is for testing only"
+          fi
+
+      - name: Build APKs and bundle (obfuscated)
+        run: |
+          flutter build apk --release --obfuscate --split-debug-info=build/symbols --split-per-abi
+          flutter build appbundle --release --obfuscate --split-debug-info=build/symbols
+
+      - name: Remove signing material
+        if: always()
+        run: rm -f android/key.properties "$RUNNER_TEMP/upload.jks"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: komodo-hub-apk
+          path: build/app/outputs/flutter-apk/*-release.apk
+          retention-days: 14
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: komodo-hub-aab
+          path: build/app/outputs/bundle/release/app-release.aab
+          retention-days: 14
+
+      # Needed to read obfuscated stack traces. Kept private to the repo's
+      # Actions, never in a release.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: komodo-hub-symbols
+          path: |
+            build/symbols
+            build/app/outputs/mapping/release/mapping.txt
+          retention-days: 30
