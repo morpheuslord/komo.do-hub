@@ -61,6 +61,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          # Keeps Gradle's downloads between runs, so a build asks Maven
+          # Central for far less and is less likely to be rate limited.
+          cache: gradle
 
       - name: Install Flutter
         run: |
