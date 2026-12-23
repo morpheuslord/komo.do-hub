@@ -6,7 +6,6 @@ import 'package:flutter/services.dart';
 import '../icons.dart';
 import '../theme/theme.dart';
 import '../theme/tokens.dart';
-import 'status.dart';
 
 /// A bordered surface: hairline edge, no shadow.
 class Panel extends StatelessWidget {
@@ -127,8 +126,9 @@ Future<void> copyToClipboard(BuildContext context, String value, {String what = 
     ..showSnackBar(SnackBar(content: Text('$what copied'), duration: const Duration(seconds: 2)));
 }
 
-/// A thin usage bar with its label and figure, coloured only when the
-/// usage is high.
+/// A thin usage bar with its label and figure. The bar and icon take the
+/// [metric]'s series colour, and turn amber past [warnAt] and red past
+/// [dangerAt] so high usage stands out from the series hue.
 class MetricBar extends StatelessWidget {
   const MetricBar({
     super.key,
@@ -138,6 +138,7 @@ class MetricBar extends StatelessWidget {
     this.warnAt = 75,
     this.dangerAt = 90,
     this.icon,
+    this.metric,
   });
 
   final String label;
@@ -147,12 +148,17 @@ class MetricBar extends StatelessWidget {
   final double dangerAt;
   final IconData? icon;
 
+  /// What the bar measures, which picks its colour. Without one the bar is
+  /// drawn in ink.
+  final Metric? metric;
+
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
     final v = percent.isNaN ? 0.0 : percent.clamp(0, 100).toDouble();
-    final tone = v >= dangerAt ? Tone.danger : (v >= warnAt ? Tone.warning : null);
-    final barColor = tone == null ? p.ink : toneColor(context, tone);
+    final high = v >= warnAt;
+    final seriesColor = metric == null ? p.ink : p.series.of(metric!);
+    final barColor = p.usage(v, seriesColor, warnAt: warnAt, dangerAt: dangerAt);
     return Semantics(
       label: '$label ${v.toStringAsFixed(0)} percent${detail == null ? '' : ', $detail'}',
       excludeSemantics: true,
@@ -161,7 +167,10 @@ class MetricBar extends StatelessWidget {
         children: [
           Row(
             children: [
-              if (icon != null) ...[Icon(icon, size: 14, color: p.textMuted), const SizedBox(width: Space.x1 + 2)],
+              if (icon != null) ...[
+                Icon(icon, size: 14, color: metric == null ? p.textMuted : barColor),
+                const SizedBox(width: Space.x1 + 2),
+              ],
               ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 160),
                 child: Text(label, style: context.text.labelMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -181,7 +190,7 @@ class MetricBar extends StatelessWidget {
               const SizedBox(width: Space.x2),
               Text(
                 '${v.toStringAsFixed(0)}%',
-                style: monoStyle(context, size: 12.5, color: tone == null ? p.textPrimary : barColor),
+                style: monoStyle(context, size: 12.5, color: high ? barColor : p.textPrimary),
               ),
             ],
           ),
@@ -191,13 +200,17 @@ class MetricBar extends StatelessWidget {
             child: SizedBox(
               height: 4,
               child: Stack(
+                // Expand so the fill gets the track's full height; a loose
+                // child would size the empty ColoredBox to nothing.
+                fit: StackFit.expand,
                 children: [
-                  Positioned.fill(child: ColoredBox(color: p.surfaceSunken)),
+                  ColoredBox(color: p.surfaceSunken),
                   TweenAnimationBuilder<double>(
                     tween: Tween(begin: 0, end: v / 100),
                     duration: MediaQuery.of(context).disableAnimations ? Duration.zero : Motion.slow,
                     curve: Motion.ease,
                     builder: (context, f, _) => FractionallySizedBox(
+                      alignment: AlignmentDirectional.centerStart,
                       widthFactor: f,
                       child: ColoredBox(color: barColor),
                     ),
