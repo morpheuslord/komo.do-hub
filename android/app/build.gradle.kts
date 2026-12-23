@@ -11,8 +11,9 @@ plugins {
 //   storePassword=...
 //   keyAlias=...
 //   keyPassword=...
-// CI writes the same file from repository secrets. Without it, a release
-// build is signed with the debug key and must not be published.
+// The Release workflow writes the same file from the release environment's
+// secrets. Without it, a release build is signed with the debug key and must
+// not be published.
 val keystoreProperties = Properties().apply {
     val file = rootProject.file("key.properties")
     if (file.exists()) file.inputStream().use { load(it) }
