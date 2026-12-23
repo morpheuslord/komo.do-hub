@@ -18,15 +18,17 @@ You’re welcome to contribute in the following ways:
 1. Fork the repository
 2. Create a new branch from `main`
 
-   ```
+   ```bash
    git checkout -b feature/your-feature-name
    ```
+
 3. Make your changes
 4. Commit with a clear message
 
-   ```
+   ```bash
    git commit -m "Brief description of the change"
    ```
+
 5. Push your branch and open a Pull Request
 
 ## Contribution Guidelines
@@ -61,4 +63,3 @@ Special thanks to the following contributors for helping with bug discovery, tes
 * @phil9309 — logic/state issues and functional testing
 
 Your feedback and testing efforts helped improve the stability and usability of this project.
-
