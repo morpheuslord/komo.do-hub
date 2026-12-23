@@ -141,6 +141,12 @@ class MetricBar extends StatelessWidget {
     this.metric,
   });
 
+  /// Marks the coloured fill, so tests can measure it.
+  static const fillKey = ValueKey('metric-bar-fill');
+
+  /// Marks the track the fill runs along.
+  static const trackKey = ValueKey('metric-bar-track');
+
   final String label;
   final double percent;
   final String? detail;
@@ -198,10 +204,15 @@ class MetricBar extends StatelessWidget {
           ClipRRect(
             borderRadius: const BorderRadius.all(Radius.circular(2)),
             child: SizedBox(
+              key: MetricBar.trackKey,
               height: 4,
               child: Stack(
                 // Expand so the fill gets the track's full height; a loose
-                // child would size the empty ColoredBox to nothing.
+                // child would size the empty ColoredBox to nothing. The
+                // FractionallySizedBox itself fills the track, but it lays its
+                // child out at widthFactor x the track width and aligns it to
+                // the start, so the fill stays percent wide (see
+                // test/widgets/metric_bar_test.dart).
                 fit: StackFit.expand,
                 children: [
                   ColoredBox(color: p.surfaceSunken),
@@ -212,7 +223,7 @@ class MetricBar extends StatelessWidget {
                     builder: (context, f, _) => FractionallySizedBox(
                       alignment: AlignmentDirectional.centerStart,
                       widthFactor: f,
-                      child: ColoredBox(color: barColor),
+                      child: ColoredBox(key: MetricBar.fillKey, color: barColor),
                     ),
                   ),
                 ],
