@@ -40,4 +40,3 @@ This helps keep things clear and avoids breaking stuff later.
 ## Be cool about it
 
 Please act responsibly and don’t abuse or publicly disclose issues before they’re fixed.
-

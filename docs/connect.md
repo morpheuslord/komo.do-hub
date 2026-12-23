@@ -77,12 +77,14 @@ There are two ways to set one up.
 
 The app reads a private key as one line of base64 (the way Komodo shows it), as a PEM file without a passphrase, or as a bare base64 32 byte seed. You can also make a key with OpenSSL (`openssl genpkey -algorithm ed25519`) and give Komodo its public key.
 
+<!-- markdownlint-disable MD046 -- MkDocs admonition bodies are indented, not code -->
 !!! warning "Post-quantum signatures"
     Komodo can require each request to carry a second, post-quantum (ML-DSA-65) signature as well as the Ed25519 one. The app signs with Ed25519 only. So:
 
     - A key that is enrolled for post-quantum signatures does not work in the app. A key Komodo makes with **Post-quantum enrolled** on is enrolled from the start.
     - A public key pasted into Komodo without a post-quantum fingerprint, like the one the app shows, is not enrolled.
     - If Core's `signed_request_post_quantum_signatures` is `required`, no signing key works in the app. The default, `enrolled`, works with keys that are not enrolled.
+<!-- markdownlint-enable MD046 -->
 
 !!! tip "Keep the phone's clock right"
     A signed request carries the time it was signed. Komodo accepts it for 10 seconds by default (`signed_request_timestamp_tolerance_ms`). If the phone's clock is off, requests are refused. Leave automatic date and time on.
