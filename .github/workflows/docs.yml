@@ -36,7 +36,7 @@ jobs:
           cache-dependency-path: docs/requirements.txt
 
       - name: Install MkDocs
-        run: pip install -r docs/requirements.txt
+        run: pip install --require-hashes -r docs/requirements.txt
 
       - name: Build
         env:

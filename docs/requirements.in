@@ -1,0 +1,4 @@
+# Direct dependency of the docs site. docs/requirements.txt is generated from this file with
+# every package pinned by hash:
+#   pip-compile --generate-hashes --allow-unsafe docs/requirements.in -o docs/requirements.txt
+mkdocs-material==9.8.3

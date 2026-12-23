@@ -7,12 +7,18 @@ Only the latest code on the `main` branch is considered supported.
 
 If you think you’ve found a security problem, please **don’t open a public issue**.
 
-Instead:
+Instead, report the vulnerability privately:
 
-* Use GitHub Security Advisories, or
-* Reach out to the maintainer directly on GitHub
+* Through GitHub's private vulnerability reporting: <https://github.com/morpheuslord/komo.do-hub/security/advisories/new>
+* Or by email to <chiranjeevi.naidu@protonmail.com>
 
 A short explanation of what’s wrong and how you found it is more than enough.
+
+## What happens next
+
+* I aim to acknowledge a report within 7 days.
+* I aim to fix a confirmed vulnerability, or agree a plan with you, within 90 days.
+* Disclosure is coordinated: please keep the details private until a fix is released or 90 days have passed, whichever is first. You're credited in the advisory unless you'd rather not be.
 
 ## About fixes & contributions
 
