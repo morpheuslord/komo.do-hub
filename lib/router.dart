@@ -9,6 +9,7 @@ import 'features/auth/login_screen.dart';
 import 'features/containers/container_detail_screen.dart';
 import 'features/containers/containers_screen.dart';
 import 'features/deployments/deployment_detail_screen.dart';
+import 'features/deployments/deployment_editor_screen.dart';
 import 'features/deployments/deployments_screen.dart';
 import 'features/logs/log_screen.dart';
 import 'features/overview/overview_screen.dart';
@@ -23,6 +24,7 @@ import 'features/shell/home_shell.dart';
 import 'features/shell/more_screen.dart';
 import 'features/shell/splash_screen.dart';
 import 'features/stacks/stack_detail_screen.dart';
+import 'features/stacks/stack_editor_screen.dart';
 import 'features/stacks/stacks_screen.dart';
 import 'features/terminal/terminal_screen.dart';
 import 'features/updates/update_detail_screen.dart';
@@ -50,7 +52,12 @@ abstract final class Routes {
   static const terminal = '/terminal';
   static const logs = '/logs';
 
+  static const newStack = '/stacks/new';
+  static const newDeployment = '/deployments/new';
+
   static String server(String id) => '/servers/${Uri.encodeComponent(id)}';
+  static String editStack(String id) => '/stacks/${Uri.encodeComponent(id)}/edit';
+  static String editDeployment(String id) => '/deployments/${Uri.encodeComponent(id)}/edit';
   static String stack(String id) => '/stacks/${Uri.encodeComponent(id)}';
   static String deployment(String id) => '/deployments/${Uri.encodeComponent(id)}';
   static String container(String serverId, String name) =>
@@ -126,10 +133,17 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/servers/:id',
         builder: (_, s) => ServerDetailScreen(id: s.pathParameters['id']!),
       ),
+      // Before /stacks/:id, so "new" isn't read as an id.
+      GoRoute(parentNavigatorKey: _rootKey, path: Routes.newStack, builder: (_, _) => const StackCreateScreen()),
       GoRoute(
         parentNavigatorKey: _rootKey,
         path: '/stacks/:id',
         builder: (_, s) => StackDetailScreen(id: s.pathParameters['id']!),
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootKey,
+        path: '/stacks/:id/edit',
+        builder: (_, s) => StackEditScreen(id: s.pathParameters['id']!),
       ),
       GoRoute(
         parentNavigatorKey: _rootKey,
@@ -140,8 +154,18 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(parentNavigatorKey: _rootKey, path: Routes.deployments, builder: (_, _) => const DeploymentsScreen()),
       GoRoute(
         parentNavigatorKey: _rootKey,
+        path: Routes.newDeployment,
+        builder: (_, _) => const DeploymentEditorScreen(),
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootKey,
         path: '/deployments/:id',
         builder: (_, s) => DeploymentDetailScreen(id: s.pathParameters['id']!),
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootKey,
+        path: '/deployments/:id/edit',
+        builder: (_, s) => DeploymentEditorScreen(id: s.pathParameters['id']!),
       ),
       GoRoute(
         parentNavigatorKey: _rootKey,

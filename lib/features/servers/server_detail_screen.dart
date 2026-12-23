@@ -264,6 +264,28 @@ class _ServerMenu extends ConsumerWidget {
         ),
       ),
       (
+        'Prune build cache',
+        Ic.hammer,
+        Execution(
+          type: 'PruneDockerBuilders',
+          params: p,
+          label: 'Prune build cache',
+          confirm: 'Runs docker builder prune on $n: the build cache is removed, so the next builds start cold',
+          destructive: true,
+        ),
+      ),
+      (
+        'Prune buildx cache',
+        Ic.boxes,
+        Execution(
+          type: 'PruneBuildx',
+          params: p,
+          label: 'Prune buildx cache',
+          confirm: 'Runs docker buildx prune on $n: the buildx cache is removed, so the next builds start cold',
+          destructive: true,
+        ),
+      ),
+      (
         'Prune system',
         Ic.trash2,
         Execution(
@@ -271,8 +293,8 @@ class _ServerMenu extends ConsumerWidget {
           params: p,
           label: 'Prune system',
           confirm:
-              'Runs docker system prune on $n: stopped containers, unused networks, images and build '
-              'cache are removed. This can’t be undone',
+              'Runs docker system prune --volumes on $n: stopped containers, unused networks, images, build '
+              'cache and unused volumes with their data are removed. This can’t be undone',
           destructive: true,
           typeToConfirm: n,
         ),
