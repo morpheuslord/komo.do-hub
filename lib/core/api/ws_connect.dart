@@ -323,3 +323,13 @@ class _HandshakeSocket extends Stream<Uint8List> implements Socket {
   @override
   void setRawOption(RawSocketOption option) => _inner.setRawOption(option);
 }
+
+/// What the app makes of a websocket upgrade answer: null for a valid 101
+/// for [key], otherwise the error it reports. [head] is the status line and
+/// headers, [body] what followed them. Top level so the fuzz tests can call
+/// it with any answer.
+KomodoException? checkUpgradeAnswer(String head, String key, List<int> body) {
+  final response = _Response.parse(head);
+  if (response.status != 101) return response.refusal(body);
+  return response.checkUpgrade(key);
+}

@@ -58,9 +58,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
-      contents: read
-      pages: write
-      id-token: write
+      contents: read   # check that this is main's newest commit
+      pages: write     # publish the site to GitHub Pages
+      id-token: write  # prove to Pages that this run is the deploy
     concurrency:
       group: docs-pages
       cancel-in-progress: false

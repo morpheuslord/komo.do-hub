@@ -28,6 +28,12 @@ flutter test
 
 The tests include unit tests for the API client, the models and request signing, and screen tests against a fake Komodo, so you don't need a running Komodo Core for them.
 
+They also include fuzz tests in `test/fuzz`. They feed random and mutated input to the code that reads what the app doesn't control: Komodo Core's answers and websocket handshakes, terminal lists, pasted keys, typed addresses and compose files. Each target has to give a sane result or the app's own error, never a crash. `flutter test` runs 400 inputs per target with a fixed seed. For a longer run, or to replay a failure, set the seed and the count:
+
+```bash
+FUZZ_SEED=12345 FUZZ_RUNS=50000 flutter test test/fuzz
+```
+
 ## Run it
 
 With a phone connected over USB debugging, or an emulator running:
@@ -96,9 +102,20 @@ The workflows write `android/key.properties` from these secrets for the build an
 
 `.github/workflows/android.yml` runs on pushes to `main`, on pull requests and by hand. It formats, analyzes and tests the code, then builds the obfuscated APKs and the bundle, and keeps them as workflow artifacts for 14 days. The symbol files and the R8 mapping are kept as a separate artifact for 30 days.
 
-With the four signing secrets set, the CI build is signed with the release key. Without them it is signed with a debug key that CI makes on each run, and a warning says so. Those builds are for testing: a phone can't update from one to the next, or to a release.
+This build reads no signing secrets: it is signed with a debug key that CI makes on each run. Those builds are for testing: a phone can't update from one to the next, or to a release. Only the Release workflow signs with the release key (see [Releasing](releasing.md)).
 
 Flutter is installed in CI by cloning the Flutter repository at the pinned tag, not through a third-party setup action.
+
+## Security scans
+
+| Workflow | What it does |
+| --- | --- |
+| `codeql.yml` | CodeQL for the workflows and the Kotlin code |
+| `codacy.yml` | Codacy's detekt, Opengrep, Markdownlint and Dart Analyzer, uploaded to code scanning |
+| `fuzz.yml` | the fuzz tests with a fresh seed and 100,000 inputs per target, daily and on pushes to `main` |
+| `scorecard.yml` | OpenSSF Scorecard, published for the badge and uploaded to code scanning |
+
+Codacy's own Dart Analyzer can't resolve Flutter's packages, so `codacy.yml` runs `dart analyze` with the project's Flutter SDK and turns its output into SARIF the same way Codacy does. With `CODACY_PROJECT_TOKEN` set, it also sends the results to Codacy, which takes them once client-side tools are turned on for Dart Analyzer in the repository's Codacy settings.
 
 ## Project layout
 

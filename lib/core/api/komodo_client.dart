@@ -114,38 +114,7 @@ class KomodoClient {
     return utf8.decode(chunks, allowMalformed: true);
   }
 
-  dynamic _decode(int status, String text, Uri uri) {
-    if (status >= 300 && status < 400) {
-      throw ProtocolException(
-        'Komodo Core answered with a redirect ($status). Check the address, '
-        'for example http:// versus https://',
-      );
-    }
-    dynamic json;
-    if (text.isNotEmpty) {
-      try {
-        json = jsonDecode(text);
-      } on FormatException {
-        if (status >= 200 && status < 300) {
-          throw const ProtocolException("The answer wasn't JSON. Is this the address of Komodo Core?");
-        }
-      }
-    }
-    if (status >= 200 && status < 300) return json;
-
-    var message = 'Request failed ($status)';
-    var trace = const <String>[];
-    if (json is Map) {
-      if (json['error'] is String) message = json['error'] as String;
-      if (json['trace'] is List) trace = [for (final t in json['trace'] as List) '$t'];
-    } else if (text.isNotEmpty && text.length < 300 && !text.trimLeft().startsWith('<')) {
-      message = text.trim();
-    }
-    if (status == 401 || status == 403) {
-      throw AuthException(message, trace: trace, status: status);
-    }
-    throw ServerException(message, trace: trace, status: status);
-  }
+  dynamic _decode(int status, String text, Uri uri) => decodeCoreAnswer(status, text);
 
   /// Runs a command in a terminal over HTTP and streams its output lines.
   ///
@@ -186,4 +155,41 @@ class KomodoClient {
   }
 
   void close() => _http.close(force: true);
+}
+
+/// Reads one HTTP answer of Komodo Core: the decoded JSON for a 2xx, and a
+/// [KomodoException] for anything else. Top level so the fuzz tests can
+/// call it with any status and body.
+dynamic decodeCoreAnswer(int status, String text) {
+  if (status >= 300 && status < 400) {
+    throw ProtocolException(
+      'Komodo Core answered with a redirect ($status). Check the address, '
+      'for example http:// versus https://',
+    );
+  }
+  dynamic json;
+  if (text.isNotEmpty) {
+    try {
+      json = jsonDecode(text);
+    } on FormatException {
+      if (status >= 200 && status < 300) {
+        throw const ProtocolException("The answer wasn't JSON. Is this the address of Komodo Core?");
+      }
+    }
+  }
+  if (status >= 200 && status < 300) return json;
+
+  var message = 'Request failed ($status)';
+  var trace = const <String>[];
+  if (json is Map) {
+    final error = json['error'];
+    if (error is String && error.trim().isNotEmpty) message = error.trim();
+    if (json['trace'] is List) trace = [for (final t in json['trace'] as List) '$t'];
+  } else if (text.trim().isNotEmpty && text.length < 300 && !text.trimLeft().startsWith('<')) {
+    message = text.trim();
+  }
+  if (status == 401 || status == 403) {
+    throw AuthException(message, trace: trace, status: status);
+  }
+  throw ServerException(message, trace: trace, status: status);
 }

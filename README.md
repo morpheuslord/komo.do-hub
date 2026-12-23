@@ -16,6 +16,8 @@
   <a href="https://github.com/morpheuslord/komo.do-hub/actions/workflows/codeql.yml"><img src="https://img.shields.io/github/actions/workflow/status/morpheuslord/komo.do-hub/codeql.yml?branch=main&amp;style=flat-square&amp;label=CodeQL&amp;labelColor=000&amp;logo=github" alt="CodeQL"></a>
   <a href="https://github.com/morpheuslord/komo.do-hub/actions/workflows/codacy.yml"><img src="https://img.shields.io/github/actions/workflow/status/morpheuslord/komo.do-hub/codacy.yml?branch=main&amp;style=flat-square&amp;label=Codacy%20scan&amp;labelColor=000&amp;logo=codacy" alt="Codacy scan"></a>
   <a href="https://github.com/morpheuslord/komo.do-hub/actions/workflows/docs.yml"><img src="https://img.shields.io/github/actions/workflow/status/morpheuslord/komo.do-hub/docs.yml?branch=main&amp;style=flat-square&amp;label=Docs&amp;labelColor=000&amp;logo=materialformkdocs" alt="Docs build"></a>
+  <a href="https://github.com/morpheuslord/komo.do-hub/actions/workflows/fuzz.yml"><img src="https://img.shields.io/github/actions/workflow/status/morpheuslord/komo.do-hub/fuzz.yml?branch=main&amp;style=flat-square&amp;label=Fuzz&amp;labelColor=000&amp;logo=github" alt="Fuzz tests"></a>
+  <a href="https://scorecard.dev/viewer/?uri=github.com/morpheuslord/komo.do-hub"><img src="https://img.shields.io/ossf-scorecard/github.com/morpheuslord/komo.do-hub?style=flat-square&amp;label=OpenSSF%20Scorecard&amp;labelColor=000" alt="OpenSSF Scorecard"></a>
 </p>
 
 <p align="center">
