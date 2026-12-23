@@ -93,6 +93,8 @@ A shell on a server, a container, a stack service or a deployment.
 - With an API key or a password sign-in, it is a live, interactive terminal over Komodo's websocket. A row above the keyboard has keys a phone keyboard lacks: Esc, Tab, Ctrl, Alt, the arrow keys, and `|`, `~`, `/` and `-`. Ctrl and Alt apply to the next key you press.
 - With a signing key, it runs one command at a time and shows its output. Tap a past command to put it back in the input field.
 
+Komodo attaches only to a terminal that already runs on the server, so the app looks first. One terminal opens straight away. With several, you pick one. With none yet, the app asks you to create one: give it a name and, if you like, a shell command, or leave the command empty for the server's default shell. The terminal button in the top bar goes back to the list.
+
 Container terminals open only for running containers, and only where the server allows them in Komodo. Nothing typed into the terminal or shown in it is logged by the app.
 
 ## Other resources

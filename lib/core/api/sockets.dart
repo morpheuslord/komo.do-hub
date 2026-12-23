@@ -242,6 +242,7 @@ class TerminalSocket {
     // ignore: close_sinks
     final out = StreamController<Uint8List>();
     final ready = Completer<void>();
+    var first = true;
     ws.add(jsonEncode(login));
     ws.listen(
       (msg) {
@@ -252,6 +253,20 @@ class TerminalSocket {
             ready.completeError(AuthException(msg is String ? msg : 'Terminal login refused', status: 401));
           }
           return;
+        }
+        // Core answers a failed setup with one "ERROR: ..." text frame, then
+        // closes. Only the first frame after the login can be that.
+        if (first) {
+          first = false;
+          if (msg is String && msg.startsWith('ERROR: ')) {
+            final reason = msg.substring(7);
+            out.addError(
+              reason.contains('No terminal for')
+                  ? TerminalMissingException(reason)
+                  : ServerException(reason, status: 502),
+            );
+            return;
+          }
         }
         if (msg is String) {
           out.add(Uint8List.fromList(utf8.encode(msg)));
