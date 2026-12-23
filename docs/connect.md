@@ -1,0 +1,133 @@
+# Connect to Komodo
+
+The connect screen asks for three things: the address of Komodo Core, an optional name, and how to sign in.
+
+## The address
+
+Enter the address you open Komodo's web interface at, for example `https://komodo.example.com` or `https://example.com/komodo`.
+
+- With no `http://` or `https://` in front, the app uses `https://`.
+- A port and a path are kept, so Komodo behind a reverse proxy on a sub-path works.
+- A username or password inside the address is refused.
+
+The name is only a label in the app. Without one, the app uses the host name.
+
+## Sign-in methods
+
+Pick one of three methods. Each one is set up in Komodo first.
+
+| Method | What the phone keeps | Live updates and live terminal |
+| --- | --- | --- |
+| API key | The key and its secret | Yes |
+| Username and password | The session token and the username | Yes |
+| Signing key | The Ed25519 private key | No: the app refreshes on a timer and runs terminal commands one at a time |
+
+Whatever you pick, it is stored encrypted on the phone (see [Security model](security.md)) and sent only to that Komodo Core.
+
+### API key
+
+An API key is a key and a secret. The app sends both with every request.
+
+In Komodo's web interface:
+
+1. Open your profile page.
+2. Under **API Keys**, choose **New API Key**.
+3. Give it a name, such as `Komodo Hub on my phone`, and pick when it expires.
+4. Optional: fill in **Source IP whitelist** to accept the key only from certain addresses or networks. Leave it empty to accept it from anywhere. A phone moves between networks, so a whitelist fits best if you always reach Komodo over a VPN.
+5. Create it, and copy the **API key** and **API secret**.
+
+In the app, choose **API key**, paste the key and the secret, and tap **Connect**.
+
+The key acts as your user, with your permissions. To stop the phone from using it, disable or delete the key in Komodo.
+
+### Username and password
+
+This signs in the way the web interface does, with a Komodo local user.
+
+- Komodo Core must have local login turned on (`local_auth = true` in the Core config, or `KOMODO_LOCAL_AUTH=true`). It is off by default.
+- If the account has a TOTP second factor, the app asks for the six digit code from your authenticator app after the password.
+- If the account confirms sign-ins with a passkey, the app can't complete the sign-in. Use an API key or a signing key for that account.
+- Sign-ins through OIDC or GitHub are not supported. Use an API key for those accounts.
+
+The password is never saved. The app keeps the session token that Komodo returns, and the username with the saved server. When the session ends (Komodo's `jwt_ttl`, one day by default), you sign in again.
+
+!!! note
+    TOTP recovery codes can't be entered in the app. If you have lost your authenticator, sign in on the web interface with a recovery code first.
+
+### Signing key
+
+A signing key is an Ed25519 key pair. The app signs every request with the private key, and Komodo checks the signature with the public key. The private key is never sent to Komodo. This needs Komodo Core v2.4 or later.
+
+There are two ways to set one up.
+
+**Create the key on the phone** (the private key never leaves the phone):
+
+1. In the app, choose **Signing key**, then **Create on this phone**, then **Create a key pair**.
+2. Tap the public key the app shows to copy it.
+3. In Komodo's web interface, open your profile page. Under **Signing Keys**, choose **New Signing Key**.
+4. Paste the public key into **Public key**. Pick an expiry, and optionally a **Source IP whitelist**.
+5. Create it, go back to the app and tap **Connect**.
+
+**Create the key in Komodo** and paste it into the app:
+
+1. In Komodo, choose **New Signing Key** and leave **Public key** empty.
+2. Turn off **Post-quantum enrolled**. This matters: see the warning below.
+3. Create it, and copy the private key Komodo shows. It is shown only once.
+4. In the app, choose **Signing key**, then **Paste a key**, paste it, and tap **Connect**.
+
+The app reads a private key as one line of base64 (the way Komodo shows it), as a PEM file without a passphrase, or as a bare base64 32 byte seed. You can also make a key with OpenSSL (`openssl genpkey -algorithm ed25519`) and give Komodo its public key.
+
+!!! warning "Post-quantum signatures"
+    Komodo can require each request to carry a second, post-quantum (ML-DSA-65) signature as well as the Ed25519 one. The app signs with Ed25519 only. So:
+
+    - A key that is enrolled for post-quantum signatures does not work in the app. A key Komodo makes with **Post-quantum enrolled** on is enrolled from the start.
+    - A public key pasted into Komodo without a post-quantum fingerprint, like the one the app shows, is not enrolled.
+    - If Core's `signed_request_post_quantum_signatures` is `required`, no signing key works in the app. The default, `enrolled`, works with keys that are not enrolled.
+
+!!! tip "Keep the phone's clock right"
+    A signed request carries the time it was signed. Komodo accepts it for 10 seconds by default (`signed_request_timestamp_tolerance_ms`). If the phone's clock is off, requests are refused. Leave automatic date and time on.
+
+What a signing key can't do: Komodo's websockets can't be signed in with a signing key from the app. With a signing key, screens refresh on the timer set in **Settings** instead of live, and the terminal runs one command at a time instead of an interactive shell.
+
+#### Back up a signing key
+
+A key created on the phone exists only on the phone. To keep a copy, open **Settings**, then **Servers**, open the server's menu and choose **Export signing key**. The app asks for your fingerprint, face or device PIN, then shows the key as PEM. If you copy it, the app clears the clipboard again after a minute, unless something else was copied since.
+
+Removing a server that uses a signing key asks you to type its name, because the key is gone for good unless you exported it.
+
+## Plain HTTP on a local network
+
+The app refuses `http://` addresses unless you allow it for that server. When you type an `http://` address, an **Allow unencrypted HTTP** box appears, with a warning: anyone on the network can read your credentials. Tick it only for a network you trust, such as your home network or a VPN.
+
+The choice is kept per server. To change it later, open **Settings**, then **Servers**, and use the server's menu. Live updates and terminals to that server then use unencrypted websockets too.
+
+## Self-signed certificates
+
+The app trusts only the certificate authorities that come with Android. A certificate from a public authority, such as Let's Encrypt, works with no extra step.
+
+For a self-signed certificate, or one from your own authority:
+
+1. Tap **Connect**. Android does not trust the certificate, so the app connects once more to read it, without sending anything.
+2. The app shows the certificate's SHA-256 fingerprint, subject, issuer and expiry date, and warns if it has expired.
+3. Compare the fingerprint with the one on your server, for example with:
+
+    ```bash
+    openssl x509 -in cert.pem -noout -fingerprint -sha256
+    ```
+
+4. If they match, tap **Trust this certificate**.
+
+From then on the app accepts that one certificate for that server. This is trust on first use: the app pins the certificate you approved.
+
+When the server's certificate changes, for example after a renewal, Android still does not trust it and it no longer matches the pin, so requests fail. Screens then show **Review certificate**, which shows the new certificate so you can check and trust it.
+
+To drop a pin, open **Settings**, then **Servers**, and choose **Forget pinned certificate** in the server's menu.
+
+!!! note
+    The pin is checked only for certificates that Android does not trust. If the server later presents a certificate from an authority Android trusts, the app accepts it as it would for any other server.
+
+Certificate authorities you install on the phone yourself, or that a device management profile installs, are not trusted by release builds. Pin the certificate instead.
+
+## Several servers
+
+You can add more than one Komodo Core. Open **More**, tap the server card at the top, and choose **Add a server**. Saved servers also appear on the connect screen, so you can pick one again after signing out.
