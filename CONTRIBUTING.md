@@ -1,7 +1,7 @@
 # Contributing to komo.do-hub
 
 Thanks for your interest in contributing to **komo.do-hub**!
-This repository is a learning-driven project focused on experimenting with Android app development, UI flows, and video-coding workflows.
+Komodo Hub is a Flutter app for Android. See the README for how to build it.
 
 ## How You Can Contribute
 
@@ -34,7 +34,9 @@ You’re welcome to contribute in the following ways:
 * Keep changes focused and minimal
 * Follow existing project structure and naming conventions
 * Avoid introducing breaking changes without discussion
-* Make sure the app builds and runs before submitting
+* Run `dart format lib test`, `flutter analyze` and `flutter test` before submitting; CI runs the same
+* Keep the interface black and white: colour only for state (healthy, busy, warning, failed)
+* Never log credentials, tokens or terminal contents
 
 ## Pull Requests
 
