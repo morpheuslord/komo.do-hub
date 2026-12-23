@@ -6,12 +6,18 @@ For how the app protects your credentials, see [Security model](security.md).
 
 ## Report a security issue
 
-Please don't open a public issue for a security problem. Instead:
+Please don't open a public issue for a security problem. Report it privately instead:
 
-- Report it through GitHub Security Advisories, from the repository's [Security tab](https://github.com/morpheuslord/komo.do-hub/security), or
-- Reach out to the maintainer directly on GitHub.
+- Through GitHub's [private vulnerability reporting](https://github.com/morpheuslord/komo.do-hub/security/advisories/new), or
+- By email to <chiranjeevi.naidu@protonmail.com>.
 
 A short explanation of what is wrong and how you found it is enough.
+
+## What happens next
+
+- The maintainer aims to acknowledge a report within 7 days.
+- A confirmed vulnerability is fixed, or a plan agreed with you, within 90 days where possible.
+- Disclosure is coordinated: please keep the details private until a fix is released or 90 days have passed, whichever is first. You're credited in the advisory unless you'd rather not be.
 
 ## What it covers
 

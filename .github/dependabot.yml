@@ -1,0 +1,57 @@
+# Weekly dependency updates, one grouped pull request per ecosystem, so pinned actions, pub
+# packages, Gradle plugins and the docs toolchain don't fall behind on security fixes.
+# Workflow actions stay pinned to commit SHAs; Dependabot updates the SHA and the version
+# comment together.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    # A new release waits a week first, so a compromised or broken one is usually pulled
+    # before it reaches a pull request here.
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]
+    open-pull-requests-limit: 2
+
+  - package-ecosystem: pub
+    directory: /
+    schedule:
+      interval: weekly
+    # A new release waits a week first, so a compromised or broken one is usually pulled
+    # before it reaches a pull request here.
+    cooldown:
+      default-days: 7
+    groups:
+      pub:
+        patterns: ["*"]
+    open-pull-requests-limit: 2
+
+  - package-ecosystem: gradle
+    directory: /android
+    schedule:
+      interval: weekly
+    # A new release waits a week first, so a compromised or broken one is usually pulled
+    # before it reaches a pull request here.
+    cooldown:
+      default-days: 7
+    groups:
+      gradle:
+        patterns: ["*"]
+    open-pull-requests-limit: 2
+
+  - package-ecosystem: pip
+    directory: /docs
+    schedule:
+      interval: weekly
+    # A new release waits a week first, so a compromised or broken one is usually pulled
+    # before it reaches a pull request here.
+    cooldown:
+      default-days: 7
+    groups:
+      docs:
+        patterns: ["*"]
+    open-pull-requests-limit: 2
