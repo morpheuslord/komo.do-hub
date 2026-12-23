@@ -51,6 +51,9 @@ plugins:
 
 markdown_extensions:
   - admonition
+  # Pulls CHANGELOG.md into docs/changelog.md, so the changelog lives in one file.
+  - pymdownx.snippets:
+      check_paths: true
   - attr_list
   - md_in_html
   - tables
@@ -78,3 +81,4 @@ nav:
   - Releasing: releasing.md
   - Contributing: contributing.md
   - Security policy: security-policy.md
+  - Changelog: changelog.md

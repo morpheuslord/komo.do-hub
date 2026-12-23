@@ -34,6 +34,8 @@
   &nbsp;·&nbsp;
   <a href="https://morpheuslord.github.io/komo.do-hub/"><strong>Documentation</strong></a>
   &nbsp;·&nbsp;
+  <a href="CHANGELOG.md"><strong>Changelog</strong></a>
+  &nbsp;·&nbsp;
   <a href="SECURITY.md"><strong>Security policy</strong></a>
   &nbsp;·&nbsp;
   <a href="CONTRIBUTING.md"><strong>Contributing</strong></a>
