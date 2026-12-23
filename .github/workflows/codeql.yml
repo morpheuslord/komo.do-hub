@@ -56,7 +56,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-          cache: gradle
+          # No Gradle cache here: a restored cache can hold a stale "not
+          # found" for a plugin, which failed this build with the Android
+          # Gradle plugin missing. CodeQL needs a full compile anyway.
 
       # Flutter straight from its own repository at a fixed tag, without a third-party setup
       # action, the same way android.yml does it.
