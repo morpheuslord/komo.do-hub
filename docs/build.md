@@ -125,4 +125,4 @@ python3 -m venv ~/.venvs/komodo-hub-docs
 
 Then open `http://127.0.0.1:8000`. `mkdocs build --strict` writes the site to `site/`, which is ignored by git.
 
-`.github/workflows/docs.yml` builds the site with `mkdocs build --strict` on pull requests that change it, and publishes it to GitHub Pages from `main`.
+`.github/workflows/docs.yml` builds the site with `mkdocs build --strict` on every pull request, and publishes it to GitHub Pages from `main`.
