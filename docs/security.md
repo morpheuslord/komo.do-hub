@@ -40,7 +40,7 @@ The pin is checked only when Android does not trust the certificate. A certifica
 
 ### Plain HTTP
 
-Android's network config permits cleartext traffic, because Komodo often runs on a home or office network at an address nobody can list in advance. The app itself refuses `http://` and `ws://` for a server unless you turn on **Allow unencrypted HTTP** for that server, after a warning. The check runs before every API request, sign-in request, terminal command and websocket.
+Android's network config permits cleartext traffic, because Komodo often runs on a home or office network at an address nobody can list in advance. The app itself refuses plain HTTP and unencrypted websockets for a server unless you turn on **Allow unencrypted HTTP** for that server, after a warning. The check runs before every API request, sign-in request, terminal command and websocket.
 
 ### Requests
 
