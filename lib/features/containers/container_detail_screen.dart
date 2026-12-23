@@ -63,12 +63,13 @@ class ContainerStatsPanel extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                MetricBar(label: 'CPU', percent: parsePercent(stats.str('cpu_perc')), icon: Ic.cpu),
+                MetricBar(label: 'CPU', percent: parsePercent(stats.str('cpu_perc')), icon: Ic.cpu, metric: Metric.cpu),
                 const SizedBox(height: Space.x3),
                 MetricBar(
                   label: 'Memory',
                   percent: parsePercent(stats.str('mem_perc')),
                   icon: Ic.memoryStick,
+                  metric: Metric.memory,
                   detail: mem.isEmpty ? null : mem,
                 ),
               ],
