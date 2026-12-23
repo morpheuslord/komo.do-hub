@@ -1,20 +1,13 @@
 name: Docs
 
-# Builds the MkDocs site on pull requests that change it, and builds and
-# publishes it to GitHub Pages from main. Pages must be set to deploy from
+# Builds the MkDocs site on every pull request, and builds and publishes it
+# to GitHub Pages from main. No path filters: GitHub only checks them against
+# the first 300 changed files, which could skip the build on large changes. Pages must be set to deploy from
 # GitHub Actions in the repository settings.
 on:
   pull_request:
-    paths:
-      - docs/**
-      - mkdocs.yml
-      - .github/workflows/docs.yml
   push:
     branches: [main]
-    paths:
-      - docs/**
-      - mkdocs.yml
-      - .github/workflows/docs.yml
   workflow_dispatch:
 
 permissions:

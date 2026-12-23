@@ -13,7 +13,7 @@ What each sign-in method stores:
 | Method | Stored |
 | --- | --- |
 | API key | The key and the secret |
-| Username and password | The session token Komodo returns. The password is never stored. During a TOTP sign-in, Komodo's login cookie is held in memory only. |
+| Username and password | The session token Komodo returns, and the username with the saved server so the sign-in form can be filled next time. The password is never stored. During a TOTP sign-in, Komodo's login cookie is held in memory only. |
 | Signing key | The 32 byte Ed25519 private key. Komodo has only the public key. |
 
 **Settings**, then **Erase everything on this device** deletes all of it.

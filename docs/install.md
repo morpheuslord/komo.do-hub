@@ -33,10 +33,10 @@ If you are not sure which CPU your phone has, try `arm64-v8a` first. Android ref
 `SHA256SUMS` lists the SHA-256 of every file in the release. On a computer, in the folder with the downloads:
 
 ```bash
-sha256sum --check --ignore-missing SHA256SUMS
+grep arm64-v8a.apk SHA256SUMS | sha256sum --check
 ```
 
-The line for your APK must end in `OK`. On macOS use `shasum -a 256 --check --ignore-missing SHA256SUMS`.
+Put the name of the APK you downloaded in place of `arm64-v8a.apk`. The line must end in `OK`. On macOS use `shasum -a 256 --check` in place of `sha256sum --check`.
 
 The checksum file shows the download is complete and matches what the release workflow built. It comes from the same release page as the APK, so it does not protect against someone who can change the release itself.
 

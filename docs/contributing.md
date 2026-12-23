@@ -24,7 +24,7 @@ Contributions are welcome: bug fixes, code improvements and refactors, interface
 
     ```bash
     dart format lib test
-    flutter analyze
+    flutter analyze --fatal-infos
     flutter test
     ```
 

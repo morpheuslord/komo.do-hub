@@ -18,7 +18,7 @@ flutter pub get
 
 ## Check it
 
-The same checks run in CI on every push and pull request:
+The same checks run in CI on every pull request and on pushes to `main`:
 
 ```bash
 dart format --output=none --set-exit-if-changed lib test
@@ -85,7 +85,7 @@ Add four repository secrets under **Settings**, **Secrets and variables**, **Act
 
 | Secret | Value |
 | --- | --- |
-| `ANDROID_KEYSTORE_BASE64` | The keystore file, base64 encoded: `base64 -w0 upload.jks` |
+| `ANDROID_KEYSTORE_BASE64` | The keystore file, base64 encoded on one line: `openssl base64 -A -in upload.jks` (works on Linux, macOS and Windows with OpenSSL) |
 | `ANDROID_KEYSTORE_PASSWORD` | The keystore password |
 | `ANDROID_KEY_ALIAS` | The key alias, for example `upload` |
 | `ANDROID_KEY_PASSWORD` | The key password |

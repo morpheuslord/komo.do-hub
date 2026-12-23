@@ -49,7 +49,7 @@ This signs in the way the web interface does, with a Komodo local user.
 - If the account confirms sign-ins with a passkey, the app can't complete the sign-in. Use an API key or a signing key for that account.
 - Sign-ins through OIDC or GitHub are not supported. Use an API key for those accounts.
 
-The password is never saved. The app keeps only the session token that Komodo returns. When the session ends (Komodo's `jwt_ttl`, one day by default), you sign in again.
+The password is never saved. The app keeps the session token that Komodo returns, and the username with the saved server. When the session ends (Komodo's `jwt_ttl`, one day by default), you sign in again.
 
 !!! note
     TOTP recovery codes can't be entered in the app. If you have lost your authenticator, sign in on the web interface with a recovery code first.
