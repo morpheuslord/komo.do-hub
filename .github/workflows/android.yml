@@ -85,8 +85,8 @@ jobs:
       # are for testing and can't be installed over a release.
       - name: Build APKs and bundle (obfuscated)
         run: |
-          flutter build apk --release --obfuscate --split-debug-info=build/symbols --split-per-abi
-          flutter build appbundle --release --obfuscate --split-debug-info=build/symbols
+          .github/scripts/gradle-retry.sh flutter build apk --release --obfuscate --split-debug-info=build/symbols --split-per-abi
+          .github/scripts/gradle-retry.sh flutter build appbundle --release --obfuscate --split-debug-info=build/symbols
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
