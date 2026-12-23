@@ -111,15 +111,15 @@ class ServerTile extends StatelessWidget {
             Row(
               children: [
                 Expanded(
-                  child: _Mini(label: 'CPU', percent: stats.cpu),
+                  child: _Mini(label: 'CPU', metric: Metric.cpu, percent: stats.cpu),
                 ),
                 const SizedBox(width: Space.x3),
                 Expanded(
-                  child: _Mini(label: 'Mem', percent: stats.memPercent),
+                  child: _Mini(label: 'Mem', metric: Metric.memory, percent: stats.memPercent),
                 ),
                 const SizedBox(width: Space.x3),
                 Expanded(
-                  child: _Mini(label: 'Disk', percent: stats.diskPercent),
+                  child: _Mini(label: 'Disk', metric: Metric.disk, percent: stats.diskPercent),
                 ),
               ],
             ),
@@ -131,17 +131,21 @@ class ServerTile extends StatelessWidget {
 }
 
 class _Mini extends StatelessWidget {
-  const _Mini({required this.label, required this.percent});
+  const _Mini({required this.label, required this.metric, required this.percent});
 
   final String label;
+
+  /// What the bar measures, which picks its series colour.
+  final Metric metric;
   final double percent;
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final v = percent.clamp(0, 100).toDouble();
-    final tone = v >= 90 ? Tone.danger : (v >= 75 ? Tone.warning : null);
-    final color = tone == null ? p.ink : toneColor(context, tone);
+    final v = percent.isNaN ? 0.0 : percent.clamp(0, 100).toDouble();
+    // Same rule as MetricBar: the metric's hue, amber past 75, red past 90.
+    final color = p.usage(v, p.series.of(metric));
+    final high = v >= 75;
     return Semantics(
       label: '$label ${v.toStringAsFixed(0)} percent',
       excludeSemantics: true,
@@ -152,7 +156,7 @@ class _Mini extends StatelessWidget {
             children: [
               Text(label, style: context.text.labelSmall),
               const Spacer(),
-              Text(Fmt.percent(v), style: monoStyle(context, size: 11, color: tone == null ? p.textSecondary : color)),
+              Text(Fmt.percent(v), style: monoStyle(context, size: 11, color: high ? color : p.textSecondary)),
             ],
           ),
           const SizedBox(height: Space.x1),
