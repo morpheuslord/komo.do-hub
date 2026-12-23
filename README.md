@@ -1,14 +1,53 @@
-# Komodo Hub
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/brand/logo-mark-white.svg">
+    <img src="assets/brand/logo-mark.svg" alt="Komodo Hub logo" width="112" height="112">
+  </picture>
+</p>
 
-An Android console for [Komodo](https://komo.do): watch and control the servers, stacks, deployments, containers and builds of your Komodo Core from your phone.
+<h1 align="center">Komodo Hub</h1>
 
-**API by the Komodo team · App by Chiranjeevi G (Morpheuslord)**
+<p align="center">
+  <strong>An Android console for <a href="https://komo.do">Komodo</a>: watch and control your servers, stacks, deployments, containers and builds from your phone.</strong>
+</p>
 
-Komodo Hub 2 is a rewrite in Flutter, built for Android only, for Komodo Core v2 (tested against the v2.4 API).
+<p align="center">
+  <a href="https://github.com/morpheuslord/komo.do-hub/actions/workflows/android.yml"><img src="https://img.shields.io/github/actions/workflow/status/morpheuslord/komo.do-hub/android.yml?branch=main&amp;style=flat-square&amp;label=Android%20CI&amp;labelColor=000&amp;logo=github" alt="Android CI"></a>
+  <a href="https://github.com/morpheuslord/komo.do-hub/actions/workflows/codeql.yml"><img src="https://img.shields.io/github/actions/workflow/status/morpheuslord/komo.do-hub/codeql.yml?branch=main&amp;style=flat-square&amp;label=CodeQL&amp;labelColor=000&amp;logo=github" alt="CodeQL"></a>
+  <a href="https://github.com/morpheuslord/komo.do-hub/actions/workflows/codacy.yml"><img src="https://img.shields.io/github/actions/workflow/status/morpheuslord/komo.do-hub/codacy.yml?branch=main&amp;style=flat-square&amp;label=Codacy%20scan&amp;labelColor=000&amp;logo=codacy" alt="Codacy scan"></a>
+  <a href="https://github.com/morpheuslord/komo.do-hub/actions/workflows/docs.yml"><img src="https://img.shields.io/github/actions/workflow/status/morpheuslord/komo.do-hub/docs.yml?branch=main&amp;style=flat-square&amp;label=Docs&amp;labelColor=000&amp;logo=materialformkdocs" alt="Docs build"></a>
+</p>
 
-**Documentation:** [morpheuslord.github.io/komo.do-hub](https://morpheuslord.github.io/komo.do-hub/)
+<p align="center">
+  <a href="https://github.com/morpheuslord/komo.do-hub/releases"><img src="https://img.shields.io/github/v/release/morpheuslord/komo.do-hub?include_prereleases&amp;sort=semver&amp;style=flat-square&amp;label=release&amp;labelColor=000&amp;color=333" alt="Latest release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-333?style=flat-square&amp;labelColor=000" alt="License: Apache-2.0"></a>
+  <a href="https://flutter.dev"><img src="https://img.shields.io/badge/Flutter-3.50-333?style=flat-square&amp;labelColor=000&amp;logo=flutter&amp;logoColor=fff" alt="Flutter 3.50"></a>
+  <a href="docs/install.md"><img src="https://img.shields.io/badge/Android-8.0%2B%20(API%2026)-333?style=flat-square&amp;labelColor=000&amp;logo=android&amp;logoColor=fff" alt="Android 8.0+ (API 26)"></a>
+  <img src="https://img.shields.io/badge/platform-Android-333?style=flat-square&amp;labelColor=000" alt="Platform: Android">
+  <a href="https://morpheuslord.github.io/komo.do-hub/"><img src="https://img.shields.io/badge/docs-online-333?style=flat-square&amp;labelColor=000&amp;logo=materialformkdocs&amp;logoColor=fff" alt="Documentation"></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/morpheuslord/komo.do-hub/releases/latest"><strong>Download</strong></a>
+  &nbsp;·&nbsp;
+  <a href="https://morpheuslord.github.io/komo.do-hub/"><strong>Documentation</strong></a>
+  &nbsp;·&nbsp;
+  <a href="SECURITY.md"><strong>Security policy</strong></a>
+  &nbsp;·&nbsp;
+  <a href="CONTRIBUTING.md"><strong>Contributing</strong></a>
+</p>
+
+<p align="center">
+  <sub>API by the Komodo team · App by Chiranjeevi G (Morpheuslord)</sub>
+</p>
 
 ---
+
+## Why
+
+Komodo runs your Docker servers, stacks, deployments and builds, and its web UI works best at a desk. When a deploy fails or a server fills its disk, you want to see it and act on it from wherever you are. Komodo Hub puts your Komodo Core in your pocket: what needs attention, the logs behind it, and the steps to fix it, with credentials kept encrypted on the phone and nothing sent anywhere but your own Core.
+
+Komodo Hub 2 is a rewrite in Flutter, built for Android only, for Komodo Core v2 (tested against the v2.4 API). Full guides are on the [documentation site](https://morpheuslord.github.io/komo.do-hub/).
 
 ## Screenshots
 
@@ -24,8 +63,6 @@ Komodo Hub 2 is a rewrite in Flutter, built for Android only, for Komodo Core v2
   <img src="docs/screenshots/container_detail_dark.png" alt="Container, dark" width="200"/>
   <img src="docs/screenshots/server_detail_dark.png" alt="Server, dark" width="200"/>
 </p>
-
----
 
 ## What it does
 
@@ -115,7 +152,7 @@ Publishing a GitHub release or pre-release runs `.github/workflows/release.yml`.
 
 ## Project structure
 
-```
+```text
 lib/
   core/        API client, signing, websockets, models, encrypted storage, app lock
   state/       Riverpod state: session, data queries with auto refresh, running steps, settings
@@ -129,11 +166,15 @@ test/          unit tests and screen tests against a fake Komodo
 
 Version 2 is a new app with a new package name (`com.morpheuslord.komodohub`), so it installs next to the old one. Add your server again, then uninstall the old app.
 
+## Documentation
+
+The [documentation site](https://morpheuslord.github.io/komo.do-hub/) covers installing the APK, connecting to Komodo, every feature, the security model, building from source and releasing. Its source is in [`docs/`](docs/) and it is built with MkDocs.
+
 ## License
 
 Apache License 2.0, see [LICENSE](LICENSE).
 
-The fonts Space Grotesk and Space Mono are under the SIL Open Font License (`assets/fonts/OFL.txt`). Icons are [Lucide](https://lucide.dev) (ISC).
+The fonts Space Grotesk and Space Mono are under the SIL Open Font License (`assets/fonts/OFL.txt`). Icons are [Lucide](https://lucide.dev) (ISC). The Komodo Hub logo in `assets/brand/` is this project's own mark, not the Komodo project's logo.
 
 ## Credits
 

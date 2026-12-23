@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Komodo Hub">
+  <title>Komodo Hub</title>
+  <g fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M32 4.5 55.8 18.25v27.5L32 59.5 8.2 45.75v-27.5z"/>
+    <path d="M25 19v26M25 32 41.5 19M25 32 41.5 45"/>
+  </g>
+  <g fill="#fff">
+    <circle cx="25" cy="19" r="4"/><circle cx="25" cy="45" r="4"/><circle cx="41.5" cy="19" r="4"/><circle cx="41.5" cy="45" r="4"/>
+    <circle cx="25" cy="32" r="5.5"/>
+  </g>
+</svg>
