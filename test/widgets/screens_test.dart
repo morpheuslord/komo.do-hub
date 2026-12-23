@@ -7,6 +7,8 @@ import 'package:komodo_hub/features/alerts/alerts_screen.dart';
 import 'package:komodo_hub/features/auth/login_screen.dart';
 import 'package:komodo_hub/features/containers/container_detail_screen.dart';
 import 'package:komodo_hub/features/containers/containers_screen.dart';
+import 'package:komodo_hub/features/deployments/deployment_detail_screen.dart';
+import 'package:komodo_hub/features/deployments/deployment_editor_screen.dart';
 import 'package:komodo_hub/features/deployments/deployments_screen.dart';
 import 'package:komodo_hub/features/overview/overview_screen.dart';
 import 'package:komodo_hub/features/resources/resource_list_screen.dart';
@@ -15,6 +17,7 @@ import 'package:komodo_hub/features/servers/servers_screen.dart';
 import 'package:komodo_hub/features/settings/settings_screen.dart';
 import 'package:komodo_hub/features/shell/more_screen.dart';
 import 'package:komodo_hub/features/stacks/stack_detail_screen.dart';
+import 'package:komodo_hub/features/stacks/stack_editor_screen.dart';
 import 'package:komodo_hub/features/stacks/stacks_screen.dart';
 import 'package:komodo_hub/features/updates/updates_screen.dart';
 
@@ -38,6 +41,12 @@ void main() {
     'containers': () => const ContainersScreen(),
     'container_detail': () => const ContainerDetailScreen(serverId: 's1', name: 'immich_server'),
     'deployments': () => const DeploymentsScreen(),
+    'deployment_detail': () => const DeploymentDetailScreen(id: 'd1'),
+    'stack_create': () => const StackCreateScreen(),
+    'stack_edit': () => const StackEditScreen(id: 'st2'),
+    'stack_edit_repo': () => const StackEditScreen(id: 'st1'),
+    'deployment_create': () => const DeploymentEditorScreen(),
+    'deployment_edit': () => const DeploymentEditorScreen(id: 'd1'),
     'builds': () => const ResourceListScreen(kind: ResourceKind.build),
     'updates': () => const UpdatesScreen(),
     'alerts': () => const AlertsScreen(),
@@ -58,6 +67,26 @@ void main() {
         await tester.pumpWidget(const SizedBox());
         await tester.pump(const Duration(seconds: 2));
       });
+    }
+
+    // The other tabs of the stack editor, for both kinds of stack.
+    for (final id in ['st1', 'st2']) {
+      for (final tab in ['Environment', 'Settings']) {
+        final name = 'stack_edit_${id}_${tab.toLowerCase()}_${dark ? 'dark' : 'light'}';
+        testWidgets(name, (tester) async {
+          await pumpScreen(tester, StackEditScreen(id: id), dark: dark);
+          await tester.tap(find.text(tab));
+          for (var i = 0; i < 6; i++) {
+            await tester.pump(const Duration(milliseconds: 100));
+          }
+          expect(tester.takeException(), isNull);
+          if (screenshots) {
+            await expectLater(find.byType(MaterialApp), matchesGoldenFile('../goldens/$name.png'));
+          }
+          await tester.pumpWidget(const SizedBox());
+          await tester.pump(const Duration(seconds: 2));
+        });
+      }
     }
   }
 }

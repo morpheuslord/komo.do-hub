@@ -9,6 +9,7 @@ import '../../ui/icons.dart';
 import '../../ui/theme/theme.dart';
 import '../../ui/theme/tokens.dart';
 import '../../ui/widgets/async_body.dart';
+import '../../ui/widgets/forms.dart';
 import '../../ui/widgets/list_tools.dart';
 import '../../ui/widgets/status.dart';
 import '../../ui/widgets/surfaces.dart';
@@ -41,6 +42,7 @@ class _DeploymentsScreenState extends ConsumerState<DeploymentsScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Deployments')),
+      floatingActionButton: CreateButton(label: 'New deployment', onPressed: () => context.push(Routes.newDeployment)),
       body: RefreshIndicator(
         onRefresh: refresh,
         child: AsyncBody(
@@ -60,14 +62,14 @@ class _DeploymentsScreenState extends ConsumerState<DeploymentsScreen> {
                     child: EmptyState(
                       icon: Ic.rocket,
                       title: 'No deployments yet',
-                      message: 'Single container deployments you create in Komodo show up here',
+                      message: 'Create a single container deployment here or in Komodo, and it shows up here',
                     ),
                   )
                 else if (list.isEmpty)
                   const SliverFillRemaining(hasScrollBody: false, child: NoMatches())
                 else
                   SliverPadding(
-                    padding: listPadding,
+                    padding: listPadding.copyWith(bottom: 96),
                     sliver: SliverList.separated(
                       itemCount: list.length,
                       separatorBuilder: (_, _) => const SizedBox(height: Space.x2),
