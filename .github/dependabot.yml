@@ -38,6 +38,11 @@ updates:
     # before it reaches a pull request here.
     cooldown:
       default-days: 7
+    # CodeQL's Kotlin extractor supports Kotlin below 2.4.30; a newer compiler fails the
+    # java-kotlin analysis in codeql.yml. Lift this once CodeQL supports it.
+    ignore:
+      - dependency-name: org.jetbrains.kotlin.android
+        versions: [">= 2.4.30"]
     groups:
       gradle:
         patterns: ["*"]
