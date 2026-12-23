@@ -25,34 +25,54 @@ import 'stacks_screen.dart';
 // Pieces shared by the stack, deployment and container screens.
 // ---------------------------------------------------------------------------
 
-/// The secondary steps of a detail screen, in the app bar's overflow menu.
+/// The secondary steps of a detail screen, in the app bar's overflow menu:
+/// executions first, then [more] steps like editing or deleting.
 class StepsMenu extends StatelessWidget {
-  const StepsMenu({super.key, required this.items});
+  const StepsMenu({super.key, required this.items, this.more = const []});
 
   final List<(String, IconData, Execution)> items;
+  final List<SheetStep> more;
 
   @override
   Widget build(BuildContext context) {
     final danger = context.palette.tones.danger;
+    PopupMenuItem<int> entry(int i, String label, IconData icon, bool destructive) => PopupMenuItem(
+      value: i,
+      child: Row(
+        children: [
+          Icon(icon, size: 16, color: destructive ? danger : null),
+          const SizedBox(width: Space.x3),
+          Text(label, style: destructive ? TextStyle(color: danger) : null),
+        ],
+      ),
+    );
     return PopupMenuButton<int>(
       tooltip: 'More steps',
       icon: const Icon(Ic.ellipsisVertical, size: 20),
-      onSelected: (i) => runExecution(context, items[i].$3),
+      onSelected: (i) => i < items.length ? runExecution(context, items[i].$3) : more[i - items.length].onTap(),
       itemBuilder: (context) => [
-        for (final (i, (label, icon, e)) in items.indexed)
-          PopupMenuItem(
-            value: i,
-            child: Row(
-              children: [
-                Icon(icon, size: 16, color: e.destructive ? danger : null),
-                const SizedBox(width: Space.x3),
-                Text(label, style: e.destructive ? TextStyle(color: danger) : null),
-              ],
-            ),
-          ),
+        for (final (i, (label, icon, e)) in items.indexed) entry(i, label, icon, e.destructive),
+        if (items.isNotEmpty && more.isNotEmpty) const PopupMenuDivider(),
+        for (final (i, s) in more.indexed) entry(items.length + i, s.label, s.icon, s.destructive),
       ],
     );
   }
+}
+
+/// Deletes [item] from Komodo with `Delete{Type} {id}` after the person types
+/// its name, then leaves its screen.
+Future<void> deleteResource(BuildContext context, ResourceItem item, {required String message}) async {
+  final n = item.name;
+  final res = await runWrite<dynamic>(
+    context,
+    label: 'Delete $n',
+    confirm: message,
+    destructive: true,
+    typeToConfirm: n,
+    run: (c) async => (await c.write(item.kind.deleteRequest, {'id': item.id})) ?? true,
+    done: 'Deleted $n',
+  );
+  if (res != null && context.mounted) await Navigator.of(context).maybePop();
 }
 
 /// One choice of a [showStepsSheet].
@@ -237,6 +257,7 @@ class StackDetailScreen extends ConsumerWidget {
                       const SizedBox(height: Space.x2),
                       ToolButtons(
                         items: [
+                          ('Edit', Ic.squarePen, () => context.push(Routes.editStack(id))),
                           (
                             'Logs',
                             Ic.scrollText,
@@ -377,7 +398,34 @@ class _StackMenu extends StatelessWidget {
     final p = {'stack': stack.id};
     final n = stack.name;
     return StepsMenu(
+      more: [
+        SheetStep('Edit', Ic.squarePen, () => context.push(Routes.editStack(stack.id))),
+        SheetStep(
+          'Delete',
+          Ic.trash2,
+          () => deleteResource(
+            context,
+            stack,
+            message:
+                'Komodo takes $n down on its server (compose down) and deletes the stack. Volumes and files on '
+                'the server stay. This can’t be undone',
+          ),
+          destructive: true,
+        ),
+      ],
       items: [
+        if (stack.state == 'deploying')
+          (
+            'Cancel deploy',
+            Ic.circleStop,
+            Execution(
+              type: 'CancelStackDeploy',
+              params: p,
+              label: 'Cancel deploy of $n',
+              confirm: 'The running deploy of $n stops where it is. Some services may be left down',
+              destructive: true,
+            ),
+          ),
         ('Start', Ic.play, Execution(type: 'StartStack', params: p, label: 'Start $n')),
         (
           'Pause',
@@ -663,6 +711,12 @@ class _ServiceTile extends StatelessWidget {
             Ic.play,
             Execution(type: 'StartStack', params: params, label: 'Start $s'),
           ),
+        SheetStep.run(
+          context,
+          'Pull image',
+          Ic.cloudDownload,
+          Execution(type: 'PullStack', params: params, label: 'Pull image of $s'),
+        ),
         if (running)
           SheetStep.run(
             context,
@@ -673,6 +727,21 @@ class _ServiceTile extends StatelessWidget {
               params: params,
               label: 'Stop $s',
               confirm: '$s of ${stack.name} stops until you start or deploy it again',
+              destructive: true,
+            ),
+          ),
+        if (service.container != null)
+          SheetStep.run(
+            context,
+            'Destroy service',
+            Ic.trash2,
+            Execution(
+              type: 'DestroyStack',
+              params: params,
+              label: 'Destroy $s',
+              confirm:
+                  'Removes the container of $s. Anything written inside it is lost; volumes stay. '
+                  'Deploy the service to create it again',
               destructive: true,
             ),
           ),

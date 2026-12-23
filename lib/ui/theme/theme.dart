@@ -19,6 +19,7 @@ class Palette extends ThemeExtension<Palette> {
     required this.ink,
     required this.onInk,
     required this.tones,
+    required this.series,
     required this.isDark,
   });
 
@@ -36,7 +37,18 @@ class Palette extends ThemeExtension<Palette> {
   final Color ink;
   final Color onInk;
   final Tones tones;
+
+  /// One hue per measured quantity, for charts and usage bars.
+  final SeriesColors series;
   final bool isDark;
+
+  /// The colour of a usage figure: [normal] until it passes [warnAt], then
+  /// the warning tone, then the danger tone past [dangerAt].
+  Color usage(double percent, Color normal, {double warnAt = 75, double dangerAt = 90}) {
+    if (percent >= dangerAt) return tones.danger;
+    if (percent >= warnAt) return tones.warning;
+    return normal;
+  }
 
   static const light = Palette(
     background: Ramp.n50,
@@ -51,6 +63,7 @@ class Palette extends ThemeExtension<Palette> {
     ink: Ramp.n950,
     onInk: Ramp.n0,
     tones: Tones.light,
+    series: SeriesColors.light,
     isDark: false,
   );
 
@@ -67,6 +80,7 @@ class Palette extends ThemeExtension<Palette> {
     ink: Ramp.n50,
     onInk: Ramp.n950,
     tones: Tones.dark,
+    series: SeriesColors.dark,
     isDark: true,
   );
 
@@ -90,6 +104,7 @@ class Palette extends ThemeExtension<Palette> {
       ink: l(ink, other.ink),
       onInk: l(onInk, other.onInk),
       tones: t < 0.5 ? tones : other.tones,
+      series: t < 0.5 ? series : other.series,
       isDark: t < 0.5 ? isDark : other.isDark,
     );
   }

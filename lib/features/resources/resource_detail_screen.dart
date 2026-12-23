@@ -18,6 +18,7 @@ import '../../ui/widgets/feedback.dart';
 import '../../ui/widgets/resource_tile.dart';
 import '../../ui/widgets/status.dart';
 import '../../ui/widgets/surfaces.dart';
+import '../stacks/stack_detail_screen.dart';
 import '../updates/update_row.dart';
 import 'resource_list_screen.dart';
 
@@ -59,7 +60,10 @@ class ResourceDetailScreen extends ConsumerWidget {
               icon: const Icon(Ic.copy, size: 20),
               onPressed: () => copyToClipboard(context, resId, what: 'Id'),
             ),
-          const SizedBox(width: Space.x1),
+          if (res.raw.isNotEmpty)
+            _ResourceMenu(item: item ?? ResourceItem(kind, J({'id': resId, 'name': name, 'info': <String, dynamic>{}})))
+          else
+            const SizedBox(width: Space.x1),
         ],
       ),
       body: RefreshIndicator(
@@ -219,6 +223,97 @@ List<ExecutionItem> _executions(ResourceItem item, J r) {
       ];
     default:
       return const [];
+  }
+}
+
+/// The kinds the app deletes. Servers and swarms hold other resources, so
+/// they're deleted in Komodo itself.
+const _deletable = {
+  ResourceKind.build,
+  ResourceKind.repo,
+  ResourceKind.procedure,
+  ResourceKind.action,
+  ResourceKind.sync,
+  ResourceKind.builder,
+  ResourceKind.alerter,
+};
+
+/// What deleting each kind leaves behind, for the confirmation.
+String _deleteMessage(ResourceItem item) {
+  final n = item.name;
+  final left = switch (item.kind) {
+    ResourceKind.build =>
+      'Images it pushed stay in their registry, and deployments that run it stop getting new versions',
+    ResourceKind.repo => 'The folder it cloned on its server stays',
+    ResourceKind.procedure || ResourceKind.action => 'Schedules and webhooks that run it stop',
+    ResourceKind.sync => 'The resources it created stay',
+    ResourceKind.builder => 'Builds and repos that use it can’t build until you choose another builder',
+    ResourceKind.alerter => 'Alerts stop going to its endpoint',
+    _ => '',
+  };
+  return 'Komodo deletes the ${item.kind.singular.toLowerCase()} $n. $left. This can’t be undone';
+}
+
+/// Refreshes, cancels and deletes, in the app bar's menu.
+class _ResourceMenu extends StatelessWidget {
+  const _ResourceMenu({required this.item});
+
+  final ResourceItem item;
+
+  @override
+  Widget build(BuildContext context) {
+    final id = item.id;
+    final n = item.name;
+    final running = item.state == 'Running';
+    Future<void> refresh(String type, String param) => runWrite<dynamic>(
+      context,
+      label: 'Refresh $n',
+      run: (c) async => (await c.write(type, {param: id})) ?? true,
+      done: 'Refreshed $n',
+    );
+    final items = <(String, IconData, Execution)>[
+      if (item.kind == ResourceKind.procedure && running)
+        (
+          'Cancel run',
+          Ic.circleStop,
+          Execution(
+            type: 'CancelProcedure',
+            params: {'procedure': id},
+            label: 'Cancel $n',
+            confirm: 'The running stage of $n finishes, and the stages after it don’t run',
+            destructive: true,
+          ),
+        ),
+      if (item.kind == ResourceKind.action && running)
+        (
+          'Cancel run',
+          Ic.circleStop,
+          Execution(
+            type: 'CancelAction',
+            params: {'action': id},
+            label: 'Cancel $n',
+            confirm: 'The running script of $n is stopped',
+            destructive: true,
+          ),
+        ),
+    ];
+    final more = <SheetStep>[
+      if (item.kind == ResourceKind.sync)
+        SheetStep('Refresh pending changes', Ic.refreshCw, () => refresh('RefreshResourceSyncPending', 'sync')),
+      if (item.kind == ResourceKind.build)
+        SheetStep('Refresh latest commit', Ic.refreshCw, () => refresh('RefreshBuildCache', 'build')),
+      if (item.kind == ResourceKind.repo)
+        SheetStep('Refresh latest commit', Ic.refreshCw, () => refresh('RefreshRepoCache', 'repo')),
+      if (_deletable.contains(item.kind))
+        SheetStep(
+          'Delete',
+          Ic.trash2,
+          () => deleteResource(context, item, message: _deleteMessage(item)),
+          destructive: true,
+        ),
+    ];
+    if (items.isEmpty && more.isEmpty) return const SizedBox(width: Space.x1);
+    return StepsMenu(items: items, more: more);
   }
 }
 

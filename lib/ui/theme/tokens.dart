@@ -58,6 +58,63 @@ class Tones {
   );
 }
 
+/// A measured quantity that charts and usage bars draw.
+enum Metric { cpu, memory, disk, swap, networkIn, networkOut }
+
+/// One hue per [Metric], so CPU reads as the same colour on every bar,
+/// chart and legend. The colour names the series; it says nothing about
+/// whether the figure is good or bad (that is [Tones.warning] and
+/// [Tones.danger]), so no series hue sits near amber or red where usage
+/// thresholds apply, and none is purple.
+///
+/// Light values are the 700 step (600 for blue) and dark values the 400
+/// step, which keeps every series at least 4.5:1 against the surface it is
+/// drawn on in both themes, enough for lines and for figures as text.
+class SeriesColors {
+  const SeriesColors({
+    required this.cpu,
+    required this.memory,
+    required this.disk,
+    required this.networkIn,
+    required this.networkOut,
+  });
+
+  final Color cpu;
+  final Color memory;
+  final Color disk;
+  final Color networkIn;
+  final Color networkOut;
+
+  Color of(Metric metric) => switch (metric) {
+    Metric.cpu => cpu,
+    // Swap is memory paged to disk, so it shares memory's hue.
+    Metric.memory || Metric.swap => memory,
+    Metric.disk => disk,
+    Metric.networkIn => networkIn,
+    Metric.networkOut => networkOut,
+  };
+
+  // Contrast on the light surface (#FFFFFF): cpu 5.17, memory 5.36,
+  // disk 5.02, network in 5.47, network out 5.18.
+  static const light = SeriesColors(
+    cpu: Color(0xFF2563EB),
+    memory: Color(0xFF0E7490),
+    disk: Color(0xFF15803D),
+    networkIn: Color(0xFF0F766E),
+    networkOut: Color(0xFFC2410C),
+  );
+
+  // Contrast on the dark surface (#0A0A0A): cpu 7.79, memory 10.96,
+  // disk 11.36, network in 10.64, network out 8.75.
+  static const dark = SeriesColors(
+    cpu: Color(0xFF60A5FA),
+    memory: Color(0xFF22D3EE),
+    disk: Color(0xFF4ADE80),
+    networkIn: Color(0xFF2DD4BF),
+    networkOut: Color(0xFFFB923C),
+  );
+}
+
 /// Spacing on a 4 px grid.
 abstract final class Space {
   static const x1 = 4.0;

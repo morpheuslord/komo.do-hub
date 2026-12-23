@@ -1,0 +1,82 @@
+# Security model
+
+Komodo Hub holds credentials that can deploy, stop and delete things on your servers, and open shells on them. This page describes what the app does to protect them. It describes the code as it is; where something is outside the app's control, it says so.
+
+To report a problem, see the [Security policy](security-policy.md).
+
+## What is stored, and where
+
+The app keeps its saved servers, their credentials and its settings in [`flutter_secure_storage`](https://pub.dev/packages/flutter_secure_storage). On Android the values are encrypted with a key held in the Android Keystore. The app has no database and no plain settings file of its own.
+
+What each sign-in method stores:
+
+| Method | Stored |
+| --- | --- |
+| API key | The key and the secret |
+| Username and password | The session token Komodo returns, and the username with the saved server so the sign-in form can be filled next time. The password is never stored. During a TOTP sign-in, Komodo's login cookie is held in memory only. |
+| Signing key | The 32 byte Ed25519 private key. Komodo has only the public key. |
+
+**Settings**, then **Erase everything on this device** deletes all of it.
+
+## No backups
+
+Android backups and device-to-device transfers are turned off:
+
+- `android:allowBackup="false"` in the manifest.
+- Backup rules that exclude every data domain, for Android 11 and older.
+- Data extraction rules that exclude every domain from cloud backup and from device transfer, for Android 12 and later.
+
+So credentials never leave the phone in a backup. The other side of this: uninstalling the app or moving to a new phone means adding your servers again. A signing key you made on the phone can be exported first (see [Back up a signing key](connect.md#back-up-a-signing-key)).
+
+## Network
+
+### TLS and certificates
+
+Release builds trust only Android's system certificate authorities. Authorities that you or a device management profile install on the phone are not trusted (`network_security_config.xml`). Debug builds also trust user-installed authorities, so a local test proxy works during development.
+
+When Android does not trust a server's certificate, the app refuses to connect and offers to pin it: it shows the certificate's SHA-256 fingerprint, subject, issuer and expiry, and you decide. Once trusted, the fingerprint is saved with that server, and the app accepts that one certificate for that server only. This is trust on first use. If the certificate changes, the app refuses it again until you review and trust the new one.
+
+The pin is checked only when Android does not trust the certificate. A certificate from an authority Android trusts is accepted as usual, whether or not a pin is saved.
+
+### Plain HTTP
+
+Android's network config permits cleartext traffic, because Komodo often runs on a home or office network at an address nobody can list in advance. The app itself refuses plain HTTP and unencrypted websockets for a server unless you turn on **Allow unencrypted HTTP** for that server, after a warning. The check runs before every API request, sign-in request, terminal command and websocket.
+
+### Requests
+
+- Credentials go only to the address of the server they belong to.
+- HTTP API calls, sign-in requests and one-at-a-time terminal commands never follow redirects. A redirect answer is shown as an error, so credentials can't be forwarded to another address.
+- A signing key signs each request right before it is sent, over the host, method, path, a timestamp, a random nonce and the SHA-256 of the body. Komodo accepts each signature within a short time window and each nonce once, so a captured request can't be replayed later.
+- Answers larger than 32 MiB are refused.
+
+## On the screen
+
+- **Screen privacy** is on by default. The app sets Android's `FLAG_SECURE` before its first frame, which blocks screenshots and screen recording and hides the app's content in recent apps. On Android 13 and later it also turns off the recent apps screenshot. You can turn it off in **Settings**, after a warning.
+- **App lock** asks for your fingerprint, face or device PIN, pattern or password when the app opens, and again after it was in the background for the time you choose. It is off by default and needs a screen lock on the phone.
+- On the connect screen, text fields turn off autocorrect and keyboard learning, and the fields for keys, secrets and passwords also turn off suggestions.
+- Detail screens show values that usually hold secrets as `hidden`: environment variables, build arguments, file contents, webhook URLs, and fields whose names contain `secret`, `token`, `password`, `key` or `credential`.
+- Exporting a signing key asks for your fingerprint, face or device PIN first. A copied key is cleared from the clipboard after a minute, unless something else was copied since.
+- Destructive steps ask first, and those that delete data ask you to type the name.
+
+## The app itself
+
+- The manifest asks for the `INTERNET` permission and nothing else of its own. Libraries the app uses can add their own entries when the app is built, such as the biometric permission that app lock needs.
+- The app's own manifest exports only the launcher activity.
+- Release builds are not debuggable.
+- **Obfuscation:** Dart code is built with `--obfuscate --split-debug-info`. Java and Kotlin code is shrunk and obfuscated by R8, which also removes Android verbose, debug, info and warning log calls. The symbol files and the R8 mapping needed to read crash traces are kept out of releases.
+- Release APKs are signed with APK Signature Scheme v2 and v3. The old v1 (JAR) scheme is off.
+- The dependency report that Google Play reads is not embedded in the APK or the bundle.
+- The app does not log credentials, tokens or terminal contents.
+
+## No analytics
+
+There are no analytics, crash reporting, ads or tracking libraries in the app, and no server of its own. The app connects only to the Komodo Cores you add. The fonts and icons are bundled in the APK, so nothing is fetched from font or icon services.
+
+## Limits
+
+Some things are outside what the app can protect against:
+
+- **A rooted or compromised phone.** Keystore encryption protects data at rest, but malware with root, or a phone that is unlocked in someone else's hands while the app is open, can act as you.
+- **What the credentials can do.** An API key or signing key acts with the permissions of its Komodo user. Give the phone a user or key with only the access it needs, set an expiry, and use Komodo's source IP whitelist if you always connect over a VPN.
+- **Plain HTTP.** With **Allow unencrypted HTTP** on, anyone on the network can read your credentials and everything you see.
+- **Komodo itself.** The security of Komodo Core and its configuration is out of scope here.

@@ -31,6 +31,12 @@ enum ResourceKind {
 
   String get getRequest => 'Get$type';
 
+  /// The write requests, like `CreateStack {name, config}`,
+  /// `UpdateStack {id, config}` and `DeleteStack {id}`.
+  String get createRequest => 'Create$type';
+  String get updateRequest => 'Update$type';
+  String get deleteRequest => 'Delete$type';
+
   static ResourceKind? ofType(String type) {
     for (final k in values) {
       if (k.type == type) return k;
