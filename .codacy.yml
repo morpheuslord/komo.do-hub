@@ -1,0 +1,13 @@
+# Paths the Codacy analysis skips. Build output, generated files and the built docs site are
+# not source; the test suite is checked by `flutter analyze` and `flutter test` in android.yml.
+# Scanning them only slows the job down and buries real findings.
+exclude_paths:
+  - "build/**"
+  - ".dart_tool/**"
+  - "site/**"
+  - "test/**"
+
+# The tools also read their own settings from the repository root:
+#   .markdownlint.json  - long lines, inline HTML (the README logo and badges) and a non-heading
+#                         first line are allowed; repeated headings only clash under the same
+#                         parent (a changelog repeats sections); code blocks are fenced.
