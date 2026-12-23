@@ -99,7 +99,7 @@ Removing a server that uses a signing key asks you to type its name, because the
 
 The app refuses `http://` addresses unless you allow it for that server. When you type an `http://` address, an **Allow unencrypted HTTP** box appears, with a warning: anyone on the network can read your credentials. Tick it only for a network you trust, such as your home network or a VPN.
 
-The choice is kept per server. To change it later, open **Settings**, then **Servers**, and use the server's menu. Websockets to that server then use `ws://`.
+The choice is kept per server. To change it later, open **Settings**, then **Servers**, and use the server's menu. Live updates and terminals to that server then use unencrypted websockets too.
 
 ## Self-signed certificates
 
