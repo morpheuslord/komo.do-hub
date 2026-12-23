@@ -97,6 +97,10 @@ class UpdateSocket {
         onError: (_) => _scheduleReconnect(),
         cancelOnError: true,
       );
+    } on AuthException {
+      // Core refused the credentials at the upgrade: retrying can't help.
+      _status.add(SocketStatus.refused);
+      _closed = true;
     } catch (_) {
       _scheduleReconnect();
     }

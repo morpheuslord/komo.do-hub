@@ -21,6 +21,12 @@ class _FakeCore {
   String? refuseWith;
   String refuseBody = '';
 
+  /// Send the refusal body in a second packet, after a pause.
+  bool splitBody = false;
+
+  /// Answer 101 with these raw header lines instead of refusing.
+  String? fakeUpgrade;
+
   static Future<_FakeCore> start() async {
     final core = _FakeCore._(await ServerSocket.bind(InternetAddress.loopbackIPv4, 0));
     core._server.listen(core._handle);
@@ -42,8 +48,20 @@ class _FakeCore {
       await sub.cancel();
       final lines = text.substring(0, end).split('\r\n');
       requestLines.add(lines.first);
+      if (fakeUpgrade != null) {
+        socket.add(ascii.encode('$fakeUpgrade\r\n\r\n'));
+        await socket.flush();
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+        await socket.close();
+        return;
+      }
       if (refuseWith != null) {
-        socket.add(ascii.encode('HTTP/1.1 $refuseWith\r\nContent-Length: ${refuseBody.length}\r\n\r\n$refuseBody'));
+        socket.add(ascii.encode('HTTP/1.1 $refuseWith\r\nContent-Length: ${refuseBody.length}\r\n\r\n'));
+        if (splitBody) {
+          await socket.flush();
+          await Future<void>.delayed(const Duration(milliseconds: 100));
+        }
+        socket.add(utf8.encode(refuseBody));
         await socket.close();
         return;
       }
@@ -140,6 +158,46 @@ void main() {
             .having((e) => e.message, 'message', contains('missing field target')),
       ),
     );
+  });
+
+  test('a refusal message that arrives in pieces is kept whole', () async {
+    core
+      ..refuseWith = '400 Bad Request'
+      ..refuseBody = 'Failed to parse request query: missing field target'
+      ..splitBody = true;
+    await expectLater(
+      TerminalSocket.open(
+        profile: profile(),
+        credentials: const ApiKeyCredentials(key: 'k', secret: 's'),
+        target: const ServerTerminal('srv'),
+      ),
+      throwsA(isA<ServerException>().having((e) => e.message, 'message', contains('missing field target'))),
+    );
+  });
+
+  test('a 101 without Connection: Upgrade is not accepted', () async {
+    core.fakeUpgrade = 'HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nSec-WebSocket-Accept: x';
+    await expectLater(
+      TerminalSocket.open(
+        profile: profile(),
+        credentials: const ApiKeyCredentials(key: 'k', secret: 's'),
+        target: const ServerTerminal('srv'),
+      ),
+      throwsA(isA<ProtocolException>()),
+    );
+  });
+
+  test('the update socket stops retrying when Core refuses the credentials', () async {
+    core.refuseWith = '401 Unauthorized';
+    final socket = UpdateSocket(profile(), const ApiKeyCredentials(key: 'k', secret: 's'));
+    final statuses = <SocketStatus>[];
+    final sub = socket.status.listen(statuses.add);
+    socket.start();
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+    expect(statuses, [SocketStatus.connecting, SocketStatus.refused]);
+    expect(core.requestLines, hasLength(1));
+    await sub.cancel();
+    await socket.close();
   });
 
   test('a 401 on upgrade is an auth error', () async {
