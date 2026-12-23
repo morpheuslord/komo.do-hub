@@ -32,7 +32,7 @@ extension type const J(Map<String, dynamic> raw) {
   int integer(String key, [int fallback = 0]) {
     final v = raw[key];
     if (v is int) return v;
-    if (v is num) return v.toInt();
+    if (v is num) return v.isFinite ? v.toInt() : fallback;
     if (v is String) return int.tryParse(v) ?? fallback;
     return fallback;
   }
@@ -40,23 +40,19 @@ extension type const J(Map<String, dynamic> raw) {
   int? intOrNull(String key) {
     final v = raw[key];
     if (v is int) return v;
-    if (v is num) return v.toInt();
+    if (v is num) return v.isFinite ? v.toInt() : null;
     if (v is String) return int.tryParse(v);
     return null;
   }
 
-  double number(String key, [double fallback = 0]) {
-    final v = raw[key];
-    if (v is num) return v.toDouble();
-    if (v is String) return double.tryParse(v) ?? fallback;
-    return fallback;
-  }
+  /// Infinity and NaN, which JSON can carry as `1e400` or the string
+  /// `"NaN"`, read as missing: no screen can draw them.
+  double number(String key, [double fallback = 0]) => numberOrNull(key) ?? fallback;
 
   double? numberOrNull(String key) {
     final v = raw[key];
-    if (v is num) return v.toDouble();
-    if (v is String) return double.tryParse(v);
-    return null;
+    final d = v is num ? v.toDouble() : (v is String ? double.tryParse(v) : null);
+    return d != null && d.isFinite ? d : null;
   }
 
   bool boolean(String key, [bool fallback = false]) {

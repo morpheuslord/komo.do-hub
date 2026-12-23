@@ -1,3 +1,4 @@
+import '../util/json.dart';
 import 'komodo_client.dart';
 import 'sockets.dart';
 
@@ -5,14 +6,17 @@ import 'sockets.dart';
 class RemoteTerminal {
   const RemoteTerminal({required this.name, required this.command, this.createdAt});
 
-  factory RemoteTerminal.fromJson(Map<String, dynamic> j) => RemoteTerminal(
-    name: j['name'] as String? ?? '',
-    command: j['command'] as String? ?? '',
-    createdAt: switch (j['created_at']) {
-      final num ms => DateTime.fromMillisecondsSinceEpoch(ms.toInt()),
-      _ => null,
-    },
-  );
+  /// Reads one entry of `ListTerminals` or the answer of `CreateTerminal`.
+  /// Any field can be missing or of another type.
+  factory RemoteTerminal.fromJson(Map<String, dynamic> raw) {
+    final j = J(raw);
+    final ms = j.intOrNull('created_at');
+    // DateTime takes up to 8.64e15 ms either side of 1970.
+    final created = ms == null || ms < -8640000000000000 || ms > 8640000000000000
+        ? null
+        : DateTime.fromMillisecondsSinceEpoch(ms);
+    return RemoteTerminal(name: j.str('name'), command: j.str('command'), createdAt: created);
+  }
 
   final String name;
   final String command;

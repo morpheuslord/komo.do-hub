@@ -1,0 +1,65 @@
+name: Fuzz
+
+# Longer runs of the fuzz tests in test/fuzz: random and mutated answers from Komodo Core and
+# its websockets, and random text where a person pastes or types (keys, addresses, compose
+# files). `flutter test` in android.yml already runs them on every push with a fixed seed and
+# 400 inputs per target; this runs a fresh seed and 100,000 inputs per target. A failure names its seed,
+# and FUZZ_SEED=<seed> flutter test test/fuzz replays it.
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "41 2 * * *"
+  workflow_dispatch:
+    inputs:
+      runs:
+        description: Inputs per fuzz target
+        default: "100000"
+      seed:
+        description: Seed (empty for a fresh one)
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fuzz-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: 3.50.4
+
+jobs:
+  fuzz:
+    name: Fuzz the parsers
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+
+      - name: Install Flutter
+        run: |
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+
+      - name: Dependencies
+        run: |
+          flutter --disable-analytics
+          flutter pub get --enforce-lockfile
+
+      # Inputs reach the shell only through the environment, and only as numbers.
+      - name: Fuzz
+        env:
+          INPUT_RUNS: ${{ inputs.runs }}
+          INPUT_SEED: ${{ inputs.seed }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          runs="${INPUT_RUNS:-100000}"
+          seed="${INPUT_SEED:-$(( (RUN_ID * 31 + RUN_ATTEMPT) % 2147483647 ))}"
+          case "$runs$seed" in *[!0-9]*) echo "runs and seed must be numbers"; exit 1 ;; esac
+          echo "FUZZ_SEED=$seed FUZZ_RUNS=$runs"
+          FUZZ_SEED="$seed" FUZZ_RUNS="$runs" flutter test test/fuzz

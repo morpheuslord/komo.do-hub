@@ -6,14 +6,14 @@ name: Codacy
 #   detekt        - Kotlin (MainActivity and anything added under android/).
 #   opengrep      - security patterns across Kotlin, Gradle scripts, YAML and the rest.
 #   markdownlint  - README, docs and the community files.
-# Left out: dartanalyzer (it runs without the Flutter SDK or the pub packages, so every import
-# is unresolved and it reports thousands of false errors; Dart is checked by `flutter analyze`
-# in android.yml), Trivy (no patterns without a token), lizard (no Dart support) and the tools
-# for languages the repository doesn't have. Paths are in .codacy.yml.
+#   dartanalyzer  - the Dart and Flutter code, in its own job below (see there for why).
+# Left out: Trivy (no patterns without a token), lizard (no Dart support) and the tools for
+# languages the repository doesn't have. Paths are in .codacy.yml.
 #
 # CODACY_PROJECT_TOKEN (repository secret) is optional: without it the CLI runs its tools with
-# their default configuration; with it, the repository's Codacy settings are used. Results are
-# never uploaded to Codacy from here, only to GitHub code scanning.
+# their default configuration; with it, the repository's Codacy settings are used. The first
+# three tools only upload to GitHub code scanning; the Dart results also go to Codacy when the
+# token is set.
 
 on:
   push:
@@ -102,5 +102,93 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: codacy-${{ matrix.tool }}
+          path: results.sarif
+          retention-days: 14
+
+  # Codacy's Dart Analyzer is `dart analyze`. Codacy's analysis CLI runs it in a container with
+  # its own Dart SDK and without the Flutter SDK or the pub packages, so every import comes out
+  # unresolved and it reports thousands of false errors. This job runs the same analyzer with
+  # the project's Flutter SDK and packages, turns its output into SARIF the way Codacy's runner
+  # does (.github/codacy/dart-machine-to-sarif.jq), uploads it to code scanning under
+  # codacy-dartanalyzer, and, with CODACY_PROJECT_TOKEN set, to Codacy as client-side results.
+  dart:
+    name: Codacy (dartanalyzer)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read          # check out the code
+      security-events: write  # upload the results to code scanning
+      actions: read           # read the workflow run; only needed while the repository is private
+    env:
+      FLUTTER_VERSION: 3.50.4
+      # codacy/codacy-cli-v2 at a fixed commit, built from source for the Codacy upload.
+      CODACY_CLI_COMMIT: 8788ccf3a196a1b90c112c717756ad2664e1340b
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Flutter
+        run: |
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+
+      - name: Dependencies
+        run: |
+          flutter --disable-analytics
+          flutter pub get --enforce-lockfile
+
+      # dart analyze exits 1 to 3 when it finds something (info, warning, error); the findings
+      # are the output here. Anything above 3 means it couldn't run.
+      - name: Run the Dart analyzer
+        run: |
+          rc=0
+          dart analyze --format=machine lib test > analyze.txt 2> analyze.err || rc=$?
+          if [ "$rc" -gt 3 ]; then cat analyze.err; exit "$rc"; fi
+          version="$(dart --version 2>&1 | sed -n 's/.*version: \([^ ]*\).*/\1/p')"
+          jq -R -s --arg ws "$GITHUB_WORKSPACE" --arg version "$version" \
+            -f .github/codacy/dart-machine-to-sarif.jq analyze.txt > results.sarif
+          echo "findings=$(jq '.runs[0].results | length' results.sarif)"
+
+      - name: List dartanalyzer findings
+        run: |
+          jq -r '.runs[0].results[] |
+            [ .level, .ruleId,
+              (.locations[0].physicalLocation.artifactLocation.uri + ":" +
+                (.locations[0].physicalLocation.region.startLine | tostring)),
+              (.message.text | gsub("\\s+"; " ") | .[0:200]) ] | join(" | ")' results.sarif | sort -u
+
+      - name: Upload dartanalyzer results
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: results.sarif
+          category: codacy-dartanalyzer
+
+      # Codacy takes results from tools run in CI ("client-side tools"): turn that on for Dart
+      # Analyzer in the repository's Codacy settings. Only on main, so pull requests from forks
+      # never see the token. A failure here doesn't fail the job: code scanning has the results.
+      - name: Send dartanalyzer results to Codacy
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        continue-on-error: true
+        env:
+          CODACY_PROJECT_TOKEN: ${{ secrets.CODACY_PROJECT_TOKEN }}
+        run: |
+          if [ -z "$CODACY_PROJECT_TOKEN" ]; then
+            echo "CODACY_PROJECT_TOKEN isn't set, so the results only went to code scanning."
+            exit 0
+          fi
+          git clone --quiet https://github.com/codacy/codacy-cli-v2.git "$RUNNER_TEMP/codacy-cli-v2"
+          git -C "$RUNNER_TEMP/codacy-cli-v2" checkout --quiet "$CODACY_CLI_COMMIT"
+          (cd "$RUNNER_TEMP/codacy-cli-v2" && go build -trimpath -o "$RUNNER_TEMP/codacy-cli" .)
+          "$RUNNER_TEMP/codacy-cli" upload --sarif-path results.sarif --commit-uuid "$GITHUB_SHA" \
+            --project-token "$CODACY_PROJECT_TOKEN"
+
+      - name: Keep dartanalyzer results as an artifact
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: codacy-dartanalyzer
           path: results.sarif
           retention-days: 14
