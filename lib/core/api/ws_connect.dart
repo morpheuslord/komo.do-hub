@@ -37,16 +37,24 @@ Future<WebSocket> connectWebSocket(
     throw const ClientException('The websocket address has characters that are not allowed');
   }
 
+  // One deadline for the TCP connect, TLS and the upgrade together.
+  final deadline = DateTime.now().add(timeout);
+  Duration left() {
+    final d = deadline.difference(DateTime.now());
+    if (d <= Duration.zero) throw TimeoutException('websocket connect', timeout);
+    return d;
+  }
+
   Socket? socket;
   try {
-    socket = await Socket.connect(base.host, port, timeout: timeout);
+    socket = await Socket.connect(base.host, port, timeout: left());
     if (secure) {
       socket = await SecureSocket.secure(
         socket,
         host: base.host,
         context: SecurityContext(withTrustedRoots: true),
         onBadCertificate: (cert) => pinnedSha256 != null && certFingerprint(cert) == pinnedSha256.toLowerCase(),
-      ).timeout(timeout);
+      ).timeout(left());
     }
     final key = base64.encode(List<int>.generate(16, (_) => Random.secure().nextInt(256)));
     final hostHeader = base.hasPort ? '${_hostForHeader(base.host)}:$port' : _hostForHeader(base.host);
@@ -64,7 +72,7 @@ Future<WebSocket> connectWebSocket(
     );
     // Owned by the returned WebSocket, which closes it.
     // ignore: close_sinks
-    final upgraded = await _HandshakeSocket.read(socket, key).timeout(timeout);
+    final upgraded = await _HandshakeSocket.read(socket, key).timeout(left());
     return WebSocket.fromUpgradedSocket(upgraded, serverSide: false);
   } catch (e) {
     socket?.destroy();
@@ -81,6 +89,51 @@ String _hostForHeader(String host) => host.contains(':') ? '[$host]' : host;
 
 const _wsGuid = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
 const _maxHeaderBytes = 16 * 1024;
+const _maxRefusalBody = 4 * 1024;
+
+/// The status line and headers of Core's answer to the upgrade request.
+class _Response {
+  _Response(this.version, this.status, this.headers);
+
+  final String version;
+  final int status;
+  final Map<String, String> headers;
+
+  static _Response parse(String head) {
+    final lines = head.split('\r\n');
+    final m = RegExp(r'^(HTTP/\d\.\d) (\d{3})').firstMatch(lines.first);
+    final headers = <String, String>{};
+    for (final line in lines.skip(1)) {
+      final i = line.indexOf(':');
+      if (i > 0) headers[line.substring(0, i).trim().toLowerCase()] = line.substring(i + 1).trim();
+    }
+    return _Response(m?.group(1) ?? '', m == null ? 0 : int.parse(m.group(2)!), headers);
+  }
+
+  int? get contentLength => int.tryParse(headers['content-length'] ?? '');
+
+  /// The error for a refused upgrade, with Core's message when it sent one.
+  KomodoException refusal(List<int> rest) {
+    final body = utf8.decode(rest, allowMalformed: true).trim();
+    final detail = body.isEmpty ? 'HTTP $status' : (body.length > 200 ? '${body.substring(0, 200)}…' : body);
+    if (status == 401 || status == 403) return AuthException('Komodo refused the websocket: $detail', status: status);
+    if (status >= 300 && status < 400) return const ProtocolException('Komodo answered the websocket with a redirect');
+    return ServerException('Komodo refused the websocket: $detail', status: status == 0 ? 502 : status);
+  }
+
+  /// Checks a 101 answer is a real websocket upgrade for [key] (RFC 6455).
+  KomodoException? checkUpgrade(String key) {
+    final expected = base64.encode(sha1.convert(ascii.encode('$key$_wsGuid')).bytes);
+    final connection = (headers['connection'] ?? '').toLowerCase().split(',').map((t) => t.trim());
+    if (version != 'HTTP/1.1' ||
+        (headers['upgrade'] ?? '').toLowerCase() != 'websocket' ||
+        !connection.contains('upgrade') ||
+        headers['sec-websocket-accept'] != expected) {
+      return const ProtocolException('Komodo sent an invalid websocket handshake');
+    }
+    return null;
+  }
+}
 
 /// The socket after a successful upgrade. Reads and checks the HTTP response,
 /// then passes on any bytes that came after it, so frames the server sent
@@ -97,6 +150,17 @@ class _HandshakeSocket extends Stream<Uint8List> implements Socket {
     final headerDone = Completer<Socket>();
     final buffer = BytesBuilder(copy: false);
     var inHeader = true;
+    // For a refused upgrade: the status line and headers, and how much body
+    // to wait for, so Core's message isn't cut off when it comes in pieces.
+    KomodoException Function(List<int> body)? refusal;
+    var bodyWanted = 0;
+    final body = BytesBuilder(copy: false);
+
+    void refuse() {
+      if (headerDone.isCompleted) return;
+      s._sub.pause();
+      headerDone.completeError(refusal!(body.takeBytes()));
+    }
 
     s._data = StreamController<Uint8List>(
       sync: true,
@@ -106,6 +170,11 @@ class _HandshakeSocket extends Stream<Uint8List> implements Socket {
     );
     s._sub = inner.listen(
       (chunk) {
+        if (refusal != null) {
+          body.add(chunk);
+          if (body.length >= bodyWanted) refuse();
+          return;
+        }
         if (!inHeader) {
           s._data.add(chunk);
           return;
@@ -124,7 +193,20 @@ class _HandshakeSocket extends Stream<Uint8List> implements Socket {
         inHeader = false;
         final head = latin1.decode(bytes.sublist(0, end));
         final rest = bytes.sublist(end + 4);
-        final error = _checkResponse(head, rest, key);
+        final response = _Response.parse(head);
+        if (response.status != 101) {
+          refusal = response.refusal;
+          bodyWanted = min(response.contentLength ?? _maxRefusalBody, _maxRefusalBody);
+          body.add(rest);
+          if (body.length >= bodyWanted) {
+            refuse();
+          } else {
+            // Without a length, or if the rest never comes, report what we have.
+            Timer(const Duration(seconds: 2), refuse);
+          }
+          return;
+        }
+        final error = response.checkUpgrade(key);
         if (error != null) {
           s._sub.pause();
           headerDone.completeError(error);
@@ -143,7 +225,9 @@ class _HandshakeSocket extends Stream<Uint8List> implements Socket {
         }
       },
       onDone: () {
-        if (!headerDone.isCompleted) {
+        if (refusal != null) {
+          refuse();
+        } else if (!headerDone.isCompleted) {
           headerDone.completeError(const NetworkException('Komodo closed the connection before the websocket opened'));
         } else {
           s._data.close();
@@ -160,29 +244,6 @@ class _HandshakeSocket extends Stream<Uint8List> implements Socket {
       if (b[i] == 13 && b[i + 1] == 10 && b[i + 2] == 13 && b[i + 3] == 10) return i;
     }
     return -1;
-  }
-
-  static KomodoException? _checkResponse(String head, List<int> rest, String key) {
-    final lines = head.split('\r\n');
-    final status = RegExp(r'^HTTP/1\.[01] (\d{3})').firstMatch(lines.first);
-    final code = status == null ? 0 : int.parse(status.group(1)!);
-    if (code != 101) {
-      final body = utf8.decode(rest, allowMalformed: true).trim();
-      final detail = body.isEmpty ? 'HTTP $code' : (body.length > 200 ? '${body.substring(0, 200)}…' : body);
-      if (code == 401 || code == 403) return AuthException('Komodo refused the websocket: $detail', status: code);
-      if (code >= 300 && code < 400) return const ProtocolException('Komodo answered the websocket with a redirect');
-      return ServerException('Komodo refused the websocket: $detail', status: code == 0 ? 502 : code);
-    }
-    final headers = <String, String>{};
-    for (final line in lines.skip(1)) {
-      final i = line.indexOf(':');
-      if (i > 0) headers[line.substring(0, i).trim().toLowerCase()] = line.substring(i + 1).trim();
-    }
-    final expected = base64.encode(sha1.convert(ascii.encode('$key$_wsGuid')).bytes);
-    if ((headers['upgrade'] ?? '').toLowerCase() != 'websocket' || headers['sec-websocket-accept'] != expected) {
-      return const ProtocolException('Komodo sent an invalid websocket handshake');
-    }
-    return null;
   }
 
   @override
