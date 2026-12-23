@@ -1,0 +1,7 @@
+# Settings for zizmor (https://docs.zizmor.sh), the GitHub Actions security linter.
+# Every workflow here passes `zizmor --persona=auditor .github/workflows` with these exceptions.
+rules:
+  secrets-outside-env:
+    ignore:
+      # CODACY_PROJECT_TOKEN only reads the repository's Codacy settings and is optional.
+      - codacy.yml
