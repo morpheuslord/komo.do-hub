@@ -11,11 +11,12 @@ The release workflow stops with an error if any of them is missing. It never sig
 ## Cut a release
 
 1. Set the version in `pubspec.yaml`, for example `version: 2.1.0+21`. The part before `+` is the version people see; the number after `+` is Android's version code and must go up with every release.
-2. Merge that change to `main`.
-3. On GitHub, open **Releases**, then **Draft a new release**.
-4. Create a tag that matches the version: `v2.1.0` for `version: 2.1.0+21`. The leading `v` is optional, but keep to one style.
-5. Write the title and notes. Tick **Set as a pre-release** for a test release.
-6. Publish it.
+2. In `CHANGELOG.md`, move the entries under **Unreleased** into a new section for the version, with today's date, and add its link at the bottom.
+3. Merge those changes to `main`.
+4. On GitHub, open **Releases**, then **Draft a new release**.
+5. Create a tag that matches the version: `v2.1.0` for `version: 2.1.0+21`. The leading `v` is optional, but keep to one style.
+6. Write the title and notes. The version's changelog section makes a good start. Tick **Set as a pre-release** for a test release.
+7. Publish it.
 
 The workflow then runs. GitHub sends the same `published` event for releases and pre-releases, so both are built the same way.
 

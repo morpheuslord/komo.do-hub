@@ -1,0 +1,119 @@
+# Changelog
+
+All notable changes to Komodo Hub are in this file. The format is based on
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+Nothing yet.
+
+## [2.0.0] - 2026-12-23
+
+A rewrite from scratch in Flutter, for Android only, for Komodo Core v2
+(tested against the v2.4 API). It replaces the React, TypeScript and Capacitor
+app of 1.x.
+
+### Added
+
+- Three ways to sign in: an API key, a username and password (with TOTP) that
+  keeps only the session token, or an Ed25519 signing key created on the phone
+  or pasted in, so the secret is never sent.
+- Several Komodo Cores with quick switching.
+- Overview of servers, stacks and deployments, what needs attention, every
+  server's CPU, memory and disk, and recent activity.
+- Servers: live CPU, memory, disk, swap, network and load, history from 1 hour
+  to 1 week, disks, system information and steps for all of a server's
+  containers.
+- Stacks: create a stack, edit its compose file, environment and settings,
+  save and redeploy, plus deploy, restart, stop, start, pause, pull, deploy if
+  changed and destroy, per-service logs, terminals and restarts.
+- Deployments: create, edit, deploy and delete.
+- Builds, repos, procedures, actions, resource syncs, swarms, builders and
+  alerters: their state, details and main steps, like running a build,
+  refreshing a cache, pruning builders or cancelling a run.
+- Containers on every server, grouped and filterable, with status, health,
+  ports, networks, volumes, labels, live stats, inspect, logs and terminal.
+- Interactive terminals over Komodo's websocket, with a row of keys a phone
+  keyboard lacks. The app lists the target's terminals, opens one, lets you
+  pick among several, or creates one when there is none. With a signing key,
+  commands run one at a time instead.
+- Updates as they happen, with the logs of each stage, and alerts.
+- Logs with tail, follow, search, timestamps and wrap, and search across every
+  resource and container.
+- Long running steps followed to the end, with a link to their log.
+- Light and dark themes in black and white, with colour only for state and
+  for the series in charts.
+- Security: credentials encrypted with an Android Keystore key, no backups or
+  device transfers, system certificate authorities only with per-server
+  certificate pinning for self-signed Cores, plain HTTP only when turned on
+  for that server, no redirects with credentials, app lock with fingerprint,
+  face or PIN, and screen privacy on by default.
+- Release builds obfuscated with `--obfuscate` and R8, attached to GitHub
+  releases as per-ABI APKs, an app bundle and `SHA256SUMS`, each signed with
+  Sigstore and with SLSA build provenance.
+- A documentation site built with MkDocs, a new logo and app icon, and a
+  README with badges.
+- CodeQL, Codacy (detekt, Opengrep, Markdownlint and Dart Analyzer), OpenSSF
+  Scorecard, fuzz tests of everything the app reads from Komodo or from you,
+  and Dependabot updates.
+
+### Changed
+
+- The app needs Android 8.0 (API 26) or later.
+- The app ID is `com.morpheuslord.komodohub`, so 2.0.0 installs beside 1.x
+  rather than over it.
+- Live updates and refreshes replace 1.x's fixed 3 second polling. The refresh
+  time is a setting.
+
+### Removed
+
+- The React, TypeScript and Capacitor app.
+
+### Fixed
+
+- Terminals failed to open with "not upgraded to websocket": Komodo needs the
+  terminal query with literal brackets, which the app now sends.
+- Opening a terminal on a server with none failed with "No terminal for
+  Server": the app now offers to create one.
+- A very large number (like `1e400`) in any field from Komodo crashed the
+  screen that showed it.
+- A terminal list entry with an unexpected name, command or creation time
+  crashed the terminal screen.
+- An error from Komodo with an empty message showed an empty banner.
+
+### Security
+
+- Every workflow pins its actions to commit SHAs, keeps its token to the
+  permissions it needs, and passes zizmor. Only the Release workflow uses the
+  signing key, from the `release` environment.
+- The docs toolchain installs with pinned hashes.
+
+## [1.0.0] - 2026-01-02
+
+First stable release of the React, TypeScript and Capacitor app.
+
+### Added
+
+- Server monitoring of CPU, RAM, disk and network, with 24-hour charts, bulk
+  container steps and pruning.
+- Container details with ports, logs (100, 500 or 1000 lines), network
+  statistics and start, stop and restart.
+- Stack deploys, the containers of a stack and stack health.
+- Build status and triggers, and repository clone and pull.
+- Light and dark themes and refreshing every 3 seconds.
+
+### Fixed
+
+- Navigation text colour, icons, container and server state, port addresses,
+  container logs, dialogs, refreshes, a blank screen on the container popup,
+  and performance and monitoring stability.
+
+## [0.1.0] - 2025-12-27
+
+First alpha pre-release.
+
+[Unreleased]: https://github.com/morpheuslord/komo.do-hub/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/morpheuslord/komo.do-hub/releases/tag/v2.0.0
+[1.0.0]: https://github.com/morpheuslord/komo.do-hub/releases/tag/1.0.0
+[0.1.0]: https://github.com/morpheuslord/komo.do-hub/releases/tag/0.1.0
