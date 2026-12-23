@@ -142,6 +142,36 @@ void main() {
     await socket.close();
   });
 
+  test('a missing terminal after login is reported as TerminalMissingException', () async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    final queries = <String>[];
+    server.listen((req) async {
+      queries.add(req.uri.query);
+      final ws = await WebSocketTransformer.upgrade(req);
+      ws.listen((_) async {
+        ws.add('LOGGED_IN');
+        ws.add('ERROR: Failed to create terminal connection: No terminal for Server { server: Some("x") } at term');
+        await ws.close();
+      });
+    });
+    final socket = await TerminalSocket.open(
+      profile: ServerProfile(
+        id: 'p',
+        name: 'Local',
+        address: Uri.parse('http://127.0.0.1:${server.port}'),
+        method: AuthMethod.apiKey,
+        allowInsecureHttp: true,
+      ),
+      credentials: const ApiKeyCredentials(key: 'k', secret: 's'),
+      target: const ServerTerminal('srv'),
+      terminal: 'term',
+    );
+    await expectLater(socket.output, emitsError(isA<TerminalMissingException>()));
+    expect(queries.single, contains('terminal=term'));
+    await socket.close();
+  });
+
   test('a refused upgrade reports Core status and message', () async {
     core
       ..refuseWith = '400 Bad Request'

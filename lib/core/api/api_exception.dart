@@ -41,6 +41,14 @@ final class ServerException extends KomodoException {
   };
 }
 
+/// The terminal asked for doesn't exist on its server yet.
+final class TerminalMissingException extends KomodoException {
+  const TerminalMissingException(super.message);
+
+  @override
+  String get title => 'No terminal yet';
+}
+
 /// Core could not be reached: no network, DNS failure, refused connection or
 /// a timeout.
 final class NetworkException extends KomodoException {

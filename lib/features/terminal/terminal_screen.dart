@@ -6,13 +6,16 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:xterm/xterm.dart';
 
+import '../../core/api/api_exception.dart';
 import '../../core/api/credentials.dart';
 import '../../core/api/sockets.dart';
+import '../../core/api/terminals.dart';
 import '../../state/session.dart';
 import '../../ui/icons.dart';
 import '../../ui/theme/theme.dart';
 import '../../ui/theme/tokens.dart';
 import '../../ui/widgets/feedback.dart';
+import '../../ui/widgets/forms.dart';
 import '../../ui/widgets/status.dart';
 import '../../ui/widgets/surfaces.dart';
 
@@ -85,7 +88,7 @@ List<Widget> _fontActions(double size, ValueChanged<double> set) => [
 // Live terminal
 // ---------------------------------------------------------------------------
 
-enum _Link { connecting, connected, closed }
+enum _Link { listing, picking, connecting, connected, closed }
 
 class _LiveTerminal extends ConsumerStatefulWidget {
   const _LiveTerminal({required this.target});
@@ -103,7 +106,12 @@ class _LiveTerminalState extends ConsumerState<_LiveTerminal> {
 
   TerminalSocket? _socket;
   StreamSubscription<String>? _output;
-  _Link _link = _Link.connecting;
+  _Link _link = _Link.listing;
+
+  /// The server-side terminal this screen attaches to. Null until one is
+  /// found or created.
+  String? _name;
+  List<RemoteTerminal> _found = const [];
   Object? _error;
   double _fontSize = _defaultFont;
   bool _ctrl = false;
@@ -154,19 +162,55 @@ class _LiveTerminalState extends ConsumerState<_LiveTerminal> {
     final gen = ++_generation;
     await _teardown();
     if (!mounted || gen != _generation) return;
-    setState(() {
-      _link = _Link.connecting;
-      _error = null;
-    });
 
     final profile = ref.read(activeProfileProvider);
     if (profile == null) {
       setState(() => _link = _Link.closed);
       return;
     }
-    final credentials = ref.read(clientProvider).credentials;
+    final client = ref.read(clientProvider);
+
+    // Komodo only attaches to a terminal that already runs on the server,
+    // so look first. One is used as is; none or several ask the person.
+    var name = _name;
+    if (name == null) {
+      setState(() {
+        _link = _Link.listing;
+        _error = null;
+      });
+      try {
+        final found = await client.listTerminals(widget.target);
+        if (!mounted || gen != _generation) return;
+        if (found.length == 1) {
+          name = _name = found.single.name;
+        } else {
+          setState(() {
+            _found = found;
+            _link = _Link.picking;
+          });
+          return;
+        }
+      } catch (e) {
+        if (!mounted || gen != _generation) return;
+        setState(() {
+          _link = _Link.closed;
+          _error = e;
+        });
+        return;
+      }
+    }
+
+    setState(() {
+      _link = _Link.connecting;
+      _error = null;
+    });
     try {
-      final socket = await TerminalSocket.open(profile: profile, credentials: credentials, target: widget.target);
+      final socket = await TerminalSocket.open(
+        profile: profile,
+        credentials: client.credentials,
+        target: widget.target,
+        terminal: name,
+      );
       if (!mounted || gen != _generation) {
         await socket.close();
         return;
@@ -197,12 +241,35 @@ class _LiveTerminalState extends ConsumerState<_LiveTerminal> {
     if (!mounted || gen != _generation) return;
     _socket = null;
     _output = null;
+    if (error is TerminalMissingException) {
+      // Closed on the server since it was listed: look again.
+      _name = null;
+      unawaited(_connect());
+      return;
+    }
     setState(() {
       _link = _Link.closed;
       _error = error;
       _ctrl = false;
       _alt = false;
     });
+  }
+
+  void _open(String name) {
+    _name = name;
+    unawaited(_connect());
+  }
+
+  /// Back to the list of the target's terminals.
+  void _switch() {
+    _name = null;
+    unawaited(_connect());
+  }
+
+  Future<void> _create(String name, String command) async {
+    final created = await ref.read(clientProvider).createTerminal(widget.target, name: name, command: command);
+    if (!mounted) return;
+    _open(created.name.isEmpty ? name : created.name);
   }
 
   /// Everything the terminal sends to the shell passes here. A single
@@ -262,37 +329,47 @@ class _LiveTerminalState extends ConsumerState<_LiveTerminal> {
             icon: const Icon(Ic.copy, size: 20),
             onPressed: _copy,
           ),
+          if (_link != _Link.picking && _link != _Link.listing)
+            IconButton(tooltip: 'Terminals', icon: const Icon(Ic.squareTerminal, size: 20), onPressed: _switch),
           ..._fontActions(_fontSize, (v) => setState(() => _fontSize = v)),
           const SizedBox(width: Space.x1),
         ],
       ),
       body: Column(
         children: [
-          _StatusStrip(link: _link, error: _error, onReconnect: _connect),
+          _StatusStrip(link: _link, error: _error, name: _name, onReconnect: _connect),
           Divider(height: 1, color: p.hairline),
-          Expanded(
-            child: TerminalView(
-              _terminal,
-              controller: _controller,
-              focusNode: _focus,
-              autofocus: true,
-              theme: _terminalTheme(p),
-              textStyle: TerminalStyle(fontFamily: Fonts.mono, fontSize: _fontSize),
-              padding: const EdgeInsets.all(Space.x2),
-              keyboardAppearance: p.isDark ? Brightness.dark : Brightness.light,
-              readOnly: !connected,
+          if (_link == _Link.listing)
+            const Expanded(child: Center(child: CircularProgressIndicator()))
+          else if (_link == _Link.picking)
+            Expanded(
+              child: _TerminalPicker(target: widget.target, found: _found, onOpen: _open, onCreate: _create),
+            )
+          else ...[
+            Expanded(
+              child: TerminalView(
+                _terminal,
+                controller: _controller,
+                focusNode: _focus,
+                autofocus: true,
+                theme: _terminalTheme(p),
+                textStyle: TerminalStyle(fontFamily: Fonts.mono, fontSize: _fontSize),
+                padding: const EdgeInsets.all(Space.x2),
+                keyboardAppearance: p.isDark ? Brightness.dark : Brightness.light,
+                readOnly: !connected,
+              ),
             ),
-          ),
-          Divider(height: 1, color: p.hairline),
-          _ExtraKeys(
-            enabled: connected,
-            ctrl: _ctrl,
-            alt: _alt,
-            onCtrl: () => setState(() => _ctrl = !_ctrl),
-            onAlt: () => setState(() => _alt = !_alt),
-            onKey: _sendKey,
-            onText: _sendText,
-          ),
+            Divider(height: 1, color: p.hairline),
+            _ExtraKeys(
+              enabled: connected,
+              ctrl: _ctrl,
+              alt: _alt,
+              onCtrl: () => setState(() => _ctrl = !_ctrl),
+              onAlt: () => setState(() => _alt = !_alt),
+              onKey: _sendKey,
+              onText: _sendText,
+            ),
+          ],
         ],
       ),
     );
@@ -371,10 +448,11 @@ TerminalTheme _terminalTheme(Palette p) {
 }
 
 class _StatusStrip extends StatelessWidget {
-  const _StatusStrip({required this.link, required this.error, required this.onReconnect});
+  const _StatusStrip({required this.link, required this.error, required this.onReconnect, this.name});
 
   final _Link link;
   final Object? error;
+  final String? name;
   final VoidCallback onReconnect;
 
   @override
@@ -382,8 +460,10 @@ class _StatusStrip extends StatelessWidget {
     final p = context.palette;
     final described = error == null ? null : describeError(error!);
     final (tone, label) = switch (link) {
-      _Link.connecting => (Tone.busy, 'Connecting'),
-      _Link.connected => (Tone.success, 'Connected'),
+      _Link.listing => (Tone.busy, 'Looking for terminals'),
+      _Link.picking => (Tone.idle, 'Choose a terminal'),
+      _Link.connecting => (Tone.busy, name == null ? 'Connecting' : 'Connecting to $name'),
+      _Link.connected => (Tone.success, name == null ? 'Connected' : 'Connected to $name'),
       _Link.closed => described == null ? (Tone.idle, 'Closed') : (Tone.danger, described.$1),
     };
     final detail = link == _Link.closed ? described?.$2 : null;
@@ -802,5 +882,135 @@ class _LineView extends StatelessWidget {
           ),
         );
     }
+  }
+}
+
+/// Lists the target's terminals to open, and creates a new one. With none
+/// on the server yet, the form to create one is all it shows.
+class _TerminalPicker extends StatefulWidget {
+  const _TerminalPicker({required this.target, required this.found, required this.onOpen, required this.onCreate});
+
+  final TerminalTarget target;
+  final List<RemoteTerminal> found;
+  final ValueChanged<String> onOpen;
+  final Future<void> Function(String name, String command) onCreate;
+
+  @override
+  State<_TerminalPicker> createState() => _TerminalPickerState();
+}
+
+class _TerminalPickerState extends State<_TerminalPicker> {
+  final _form = GlobalKey<FormState>();
+  late final _name = TextEditingController(text: freeTerminalName(widget.found.map((t) => t.name)));
+  final _command = TextEditingController();
+  late bool _showForm = widget.found.isEmpty;
+  bool _busy = false;
+  Object? _error;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _command.dispose();
+    super.dispose();
+  }
+
+  String? _checkName(String? v) {
+    final name = v?.trim() ?? '';
+    if (name.isEmpty) return 'Give the terminal a name';
+    if (!terminalNamePattern.hasMatch(name)) {
+      return 'Letters, digits, dot, dash and underscore, up to 64, starting with a letter or digit';
+    }
+    if (widget.found.any((t) => t.name == name)) return 'A terminal with this name already exists';
+    return null;
+  }
+
+  Future<void> _submit() async {
+    if (_busy || !(_form.currentState?.validate() ?? false)) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await widget.onCreate(_name.text.trim(), _command.text);
+    } catch (e) {
+      if (mounted) setState(() => _error = e);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final where = switch (widget.target) {
+      ServerTerminal() => 'this server',
+      ContainerTerminal() => 'this container',
+      StackTerminal() => 'this service',
+      DeploymentTerminal() => 'this deployment',
+    };
+    return ListView(
+      padding: const EdgeInsets.only(bottom: Space.x6),
+      children: [
+        if (widget.found.isEmpty)
+          InlineNotice('There is no terminal on $where yet. Create one to open a shell.', tone: NoticeTone.info)
+        else ...[
+          const SectionHeader('Open a terminal'),
+          for (final t in widget.found)
+            ListTile(
+              leading: Icon(Ic.squareTerminal, size: 20, color: p.textSecondary),
+              title: Text(t.name),
+              subtitle: t.command.isEmpty
+                  ? null
+                  : Text(t.command, style: monoStyle(context, size: 12), maxLines: 1, overflow: TextOverflow.ellipsis),
+              trailing: const Icon(Ic.chevronRight, size: 18),
+              onTap: () => widget.onOpen(t.name),
+            ),
+        ],
+        if (!_showForm)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(Space.x4, Space.x3, Space.x4, 0),
+            child: OutlinedButton.icon(
+              onPressed: () => setState(() => _showForm = true),
+              icon: const Icon(Ic.plus, size: 18),
+              label: const Text('New terminal'),
+            ),
+          )
+        else
+          Form(
+            key: _form,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(Space.x4, Space.x4, Space.x4, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text('New terminal', style: context.text.titleSmall),
+                  const SizedBox(height: Space.x3),
+                  FormText(controller: _name, label: 'Name', mono: true, validator: _checkName),
+                  const SizedBox(height: Space.x3),
+                  FormText(
+                    controller: _command,
+                    label: 'Shell command',
+                    hint: 'bash',
+                    helper: "Leave empty to use the server's default shell.",
+                    mono: true,
+                  ),
+                  if (_error != null) ...[
+                    const SizedBox(height: Space.x3),
+                    Text(describeError(_error!).$2, style: context.text.bodySmall!.copyWith(color: p.tones.danger)),
+                  ],
+                  const SizedBox(height: Space.x4),
+                  FilledButton.icon(
+                    onPressed: _busy ? null : _submit,
+                    icon: _busy
+                        ? const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                        : const Icon(Ic.plus, size: 18),
+                    label: const Text('Create and open'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
   }
 }
