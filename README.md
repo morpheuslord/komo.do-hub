@@ -107,6 +107,10 @@ Without it a release build is signed with the debug key and is only for testing.
 
 The GitHub workflow (`.github/workflows/android.yml`) analyzes, tests and builds the APKs and the app bundle on every push. To sign them in CI, add the repository secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`.
 
+### Releases
+
+Publishing a GitHub release or pre-release runs `.github/workflows/release.yml`. It builds the signed, obfuscated APKs (one per CPU type) and the app bundle from the release's tag, and attaches them to the release with a `SHA256SUMS` file. The tag must match the version in `pubspec.yaml`: tag `v2.0.0` for `version: 2.0.0+20`, or `v2.1.0-beta.1` for `version: 2.1.0-beta.1+21`. It needs the four signing secrets above and stops without them, because a debug-signed APK can't be updated by the next release. To build a release that already exists, run the **Release** workflow from the Actions tab and enter its tag.
+
 ## Project structure
 
 ```
