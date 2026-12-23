@@ -10,6 +10,7 @@ import '../../ui/icons.dart';
 import '../../ui/theme/theme.dart';
 import '../../ui/theme/tokens.dart';
 import '../../ui/widgets/async_body.dart';
+import '../../ui/widgets/forms.dart';
 import '../../ui/widgets/list_tools.dart';
 import '../../ui/widgets/resource_tile.dart';
 import '../../ui/widgets/status.dart';
@@ -77,6 +78,7 @@ class _StacksScreenState extends ConsumerState<StacksScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Stacks')),
+      floatingActionButton: CreateButton(label: 'New stack', onPressed: () => context.push(Routes.newStack)),
       body: RefreshIndicator(
         onRefresh: refresh,
         child: AsyncBody(
@@ -96,14 +98,14 @@ class _StacksScreenState extends ConsumerState<StacksScreen> {
                     child: EmptyState(
                       icon: Ic.layers,
                       title: 'No stacks yet',
-                      message: 'Stacks you create in Komodo show up here',
+                      message: 'Create one here or in Komodo, and it shows up here',
                     ),
                   )
                 else if (list.isEmpty)
                   const SliverFillRemaining(hasScrollBody: false, child: NoMatches())
                 else
                   SliverPadding(
-                    padding: listPadding,
+                    padding: listPadding.copyWith(bottom: 96),
                     sliver: SliverList.separated(
                       itemCount: list.length,
                       separatorBuilder: (_, _) => const SizedBox(height: Space.x2),

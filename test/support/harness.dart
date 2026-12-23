@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:komodo_hub/core/storage/vault.dart';
 import 'package:komodo_hub/state/actions.dart';
 import 'package:komodo_hub/state/session.dart';
@@ -39,6 +41,48 @@ Future<void> loadFonts() async {
   ]);
 }
 
+List<Override> _overrides(FakeKomodoClient c) => [
+  vaultProvider.overrideWithValue(Vault(MemoryKeyValueStore())),
+  initialSettingsProvider.overrideWithValue(const AppSettings(refreshSeconds: 0, liveUpdates: false)),
+  sessionProvider.overrideWith(() => FakeSession(c)),
+];
+
+/// Pumps a few frames, without waiting for endless animations to settle.
+Future<void> settle(WidgetTester tester, {int frames = 12}) async {
+  for (var i = 0; i < frames; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
+/// Pumps an app with a router of [routes] at [location], signed in to a
+/// fake Komodo, for tests that navigate.
+Future<GoRouter> pumpRouted(
+  WidgetTester tester, {
+  required String location,
+  required List<RouteBase> routes,
+  FakeKomodoClient? client,
+}) async {
+  tester.view.physicalSize = const Size(412, 915) * 2.625;
+  tester.view.devicePixelRatio = 2.625;
+  addTearDown(tester.view.reset);
+  final router = GoRouter(initialLocation: location, routes: routes);
+  addTearDown(router.dispose);
+  await tester.pumpWidget(
+    ProviderScope(
+      retry: (_, _) => null,
+      overrides: _overrides(client ?? FakeKomodoClient()),
+      child: MaterialApp.router(
+        debugShowCheckedModeBanner: false,
+        theme: buildTheme(Palette.light),
+        scaffoldMessengerKey: messengerKey,
+        routerConfig: router,
+      ),
+    ),
+  );
+  await settle(tester);
+  return router;
+}
+
 /// Pumps [screen] signed in to a fake Komodo, at a phone's size.
 Future<void> pumpScreen(
   WidgetTester tester,
@@ -54,11 +98,7 @@ Future<void> pumpScreen(
   await tester.pumpWidget(
     ProviderScope(
       retry: (_, _) => null,
-      overrides: [
-        vaultProvider.overrideWithValue(Vault(MemoryKeyValueStore())),
-        initialSettingsProvider.overrideWithValue(const AppSettings(refreshSeconds: 0, liveUpdates: false)),
-        sessionProvider.overrideWith(() => FakeSession(c)),
-      ],
+      overrides: _overrides(c),
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
         theme: buildTheme(Palette.light),
@@ -69,7 +109,5 @@ Future<void> pumpScreen(
       ),
     ),
   );
-  for (var i = 0; i < 12; i++) {
-    await tester.pump(const Duration(milliseconds: 100));
-  }
+  await settle(tester);
 }

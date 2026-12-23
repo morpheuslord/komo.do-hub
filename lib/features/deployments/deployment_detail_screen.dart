@@ -88,10 +88,11 @@ class DeploymentDetailScreen extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       _Steps(deployment: d, deployed: deployed),
-                      if (deployed) ...[
-                        const SizedBox(height: Space.x2),
-                        ToolButtons(
-                          items: [
+                      const SizedBox(height: Space.x2),
+                      ToolButtons(
+                        items: [
+                          ('Edit', Ic.squarePen, () => context.push(Routes.editDeployment(id))),
+                          if (deployed) ...[
                             (
                               'Logs',
                               Ic.scrollText,
@@ -107,8 +108,8 @@ class DeploymentDetailScreen extends ConsumerWidget {
                                 () => context.push(Routes.terminal, extra: DeploymentTerminal(id, name: d.name)),
                               ),
                           ],
-                        ),
-                      ],
+                        ],
+                      ),
                     ],
                   ),
                 ),
@@ -229,7 +230,34 @@ class _DeploymentMenu extends StatelessWidget {
     final state = deployment.state;
     final deployed = state != 'not_deployed' && state != 'NotDeployed';
     return StepsMenu(
+      more: [
+        SheetStep('Edit', Ic.squarePen, () => context.push(Routes.editDeployment(deployment.id))),
+        SheetStep(
+          'Delete',
+          Ic.trash2,
+          () => deleteResource(
+            context,
+            deployment,
+            message:
+                'Komodo removes the container of $n and deletes the deployment. Named volumes stay. '
+                'This can’t be undone',
+          ),
+          destructive: true,
+        ),
+      ],
       items: [
+        if (state == 'deploying')
+          (
+            'Cancel deploy',
+            Ic.circleStop,
+            Execution(
+              type: 'CancelDeploy',
+              params: p,
+              label: 'Cancel deploy of $n',
+              confirm: 'The running deploy of $n stops where it is. The container may be left down',
+              destructive: true,
+            ),
+          ),
         if (deployed && state != 'running')
           ('Start', Ic.play, Execution(type: 'StartDeployment', params: p, label: 'Start $n')),
         if (state == 'running')

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:komodo_hub/core/api/api_exception.dart';
 import 'package:komodo_hub/core/api/credentials.dart';
 import 'package:komodo_hub/core/api/komodo_client.dart';
 import 'package:komodo_hub/core/models/profile.dart';
@@ -12,9 +13,23 @@ final testProfile = ServerProfile(
   lastVersion: '2.4.0',
 );
 
-/// A [KomodoClient] that answers from [fixtures] without any network.
+/// One write or execute request the fake received.
+class FakeCall {
+  const FakeCall(this.api, this.type, this.params);
+
+  /// `write` or `execute`.
+  final String api;
+  final String type;
+  final Map<String, dynamic> params;
+
+  @override
+  String toString() => '$api/$type $params';
+}
+
+/// A [KomodoClient] that answers from [fixtures] without any network, and
+/// records every write and execute request in [calls].
 class FakeKomodoClient extends KomodoClient {
-  FakeKomodoClient({Map<String, Object?>? fixtures, this.executed})
+  FakeKomodoClient({Map<String, Object?>? fixtures, this.executed, this.failWrites = false})
     : fixtures = fixtures ?? demoFixtures(),
       super(
         profile: testProfile,
@@ -24,6 +39,17 @@ class FakeKomodoClient extends KomodoClient {
   final Map<String, Object?> fixtures;
   final List<String>? executed;
 
+  /// Every write and execute request, in order.
+  final calls = <FakeCall>[];
+
+  /// Answers every write with a server error, like Core refusing it.
+  final bool failWrites;
+
+  List<FakeCall> get writes => [
+    for (final c in calls)
+      if (c.api == 'write') c,
+  ];
+
   @override
   Future<dynamic> read(String type, [Map<String, dynamic> params = const {}]) async {
     final byParams = fixtures['$type ${params.values.join(',')}'];
@@ -32,7 +58,37 @@ class FakeKomodoClient extends KomodoClient {
   }
 
   @override
+  Future<dynamic> write(String type, [Map<String, dynamic> params = const {}]) async {
+    calls.add(FakeCall('write', type, params));
+    if (failWrites) throw const ServerException('Not allowed', status: 500);
+    // Answers like Core: a create or update gives back the resource.
+    if (type.startsWith('Create')) {
+      return {
+        '_id': {r'$oid': 'new-1'},
+        'name': params['name'],
+        'config': params['config'],
+        'info': <String, Object>{},
+      };
+    }
+    if (type.startsWith('Update')) {
+      return {
+        '_id': {r'$oid': params['id']},
+        'name': 'updated',
+        'config': params['config'],
+        'info': <String, Object>{},
+      };
+    }
+    if (type.startsWith('Delete')) {
+      return {
+        '_id': {r'$oid': params['id']},
+      };
+    }
+    return null;
+  }
+
+  @override
   Future<dynamic> execute(String type, [Map<String, dynamic> params = const {}]) async {
+    calls.add(FakeCall('execute', type, params));
     executed?.add('$type ${params.values.join(',')}');
     return {
       '_id': {r'$oid': 'u-new'},
@@ -314,6 +370,63 @@ Map<String, Object?> demoFixtures() {
       'logical_core_count': 16,
     },
     'GetHistoricalServerStats': {'stats': history},
+    // A stack with its compose file in a git repo.
+    'GetStack st1': {
+      '_id': {r'$oid': 'st1'},
+      'name': 'immich',
+      'config': {
+        'server_id': 's1',
+        'repo': 'morpheuslord/homelab',
+        'branch': 'main',
+        'git_provider': 'github.com',
+        'file_paths': ['immich/compose.yaml'],
+        'environment': 'UPLOAD_LOCATION=/srv/immich\nDB_PASSWORD=postgres',
+        'env_file_path': '.env',
+        'auto_pull': true,
+        'send_alerts': true,
+      },
+      'info': {
+        'remote_contents': [
+          {
+            'path': 'immich/compose.yaml',
+            'contents': 'services:\n  server:\n    image: ghcr.io/immich-app/immich-server:v2',
+          },
+        ],
+      },
+    },
+    // A stack with its compose file written in Komodo.
+    'GetStack st2': {
+      '_id': {r'$oid': 'st2'},
+      'name': 'jellyfin',
+      'config': {
+        'server_id': 's2',
+        'file_contents': 'services:\n  jellyfin:\n    image: jellyfin/jellyfin:10.11\n    network_mode: host',
+        'environment': 'TZ=Asia/Kolkata',
+        'env_file_path': '.env',
+        'branch': 'main',
+        'git_provider': 'github.com',
+        'auto_pull': true,
+        'send_alerts': true,
+      },
+      'info': <String, Object>{},
+    },
+    'GetDeployment d1': {
+      '_id': {r'$oid': 'd1'},
+      'name': 'uptime-kuma',
+      'config': {
+        'server_id': 's1',
+        'image': {
+          'type': 'Image',
+          'params': {'image': 'louislam/uptime-kuma:2'},
+        },
+        'network': 'bridge',
+        'restart': 'unless-stopped',
+        'ports': '3001:3001',
+        'volumes': '/srv/kuma:/app/data',
+        'environment': 'TZ=Asia/Kolkata',
+        'command': '',
+      },
+    },
     'ListStackServices': [
       {'service': 'server', 'image': 'ghcr.io/immich-app/immich-server:v2', 'container': containers[0]},
       {'service': 'redis', 'image': 'redis:7', 'container': containers[1]},
