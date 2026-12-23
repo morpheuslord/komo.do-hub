@@ -65,6 +65,10 @@ jobs:
           # Central for far less and is less likely to be rate limited.
           cache: gradle
 
+      # Maven Central rate limits busy runners (429); see the init script.
+      - name: Use Google's Maven Central mirror
+        run: install -D -m 644 .github/gradle/central-mirror.init.gradle.kts "$HOME/.gradle/init.d/central-mirror.init.gradle.kts"
+
       - name: Install Flutter
         run: |
           git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"

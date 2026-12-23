@@ -60,6 +60,11 @@ jobs:
 
       # Flutter straight from its own repository at a fixed tag, without a third-party setup
       # action, the same way android.yml does it.
+      # Maven Central rate limits busy runners (429); see the init script.
+      - name: Use Google's Maven Central mirror
+        if: matrix.build-mode == 'manual'
+        run: install -D -m 644 .github/gradle/central-mirror.init.gradle.kts "$HOME/.gradle/init.d/central-mirror.init.gradle.kts"
+
       - name: Install Flutter
         if: matrix.build-mode == 'manual'
         run: |
