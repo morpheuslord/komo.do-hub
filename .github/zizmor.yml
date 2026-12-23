@@ -1,0 +1,11 @@
+# Settings for zizmor (https://docs.zizmor.sh), the GitHub Actions security linter.
+# Every workflow here passes `zizmor --persona=auditor .github/workflows` with these exceptions.
+rules:
+  secrets-outside-env:
+    ignore:
+      # The CI build signs its test APKs with the upload key when the ANDROID_* secrets are
+      # set. Fork pull requests get no secrets, so they build with a debug key. The release
+      # build (release.yml) runs in the "release" environment.
+      - android.yml
+      # CODACY_PROJECT_TOKEN only reads the repository's Codacy settings and is optional.
+      - codacy.yml
