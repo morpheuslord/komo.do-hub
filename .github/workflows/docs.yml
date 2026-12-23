@@ -68,6 +68,22 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      # Runs can finish out of order. Only the run for main's newest commit
+      # publishes, so an older run can't replace a newer site.
+      - name: Check this is still main's newest commit
+        id: latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          head=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          if [ "$head" = "$GITHUB_SHA" ]; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::main has moved on to $head, so this run doesn't publish"
+            echo "current=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Deploy
         id: deployment
+        if: steps.latest.outputs.current == 'true'
         uses: actions/deploy-pages@v4
