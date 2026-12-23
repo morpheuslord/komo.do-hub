@@ -38,6 +38,9 @@ captures/
 *.key
 secrets/
 
+# Docs build output (mkdocs build)
+/site/
+
 # Editors and OS
 .idea/
 *.iml
