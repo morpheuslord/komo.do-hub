@@ -12,7 +12,7 @@ Nothing yet.
 
 A rewrite from scratch in Flutter, for Android only, for Komodo Core v2
 (tested against the v2.4 API). It replaces the React, TypeScript and Capacitor
-app of 1.x.
+app of 1.x. Built with help from Claude Code by Anthropic.
 
 ### Added
 

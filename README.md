@@ -184,3 +184,4 @@ The fonts Space Grotesk and Space Mono are under the SIL Open Font License (`ass
 
 - **Komodo:** [the Komodo team](https://komo.do)
 - **App:** [Chiranjeevi G (Morpheuslord)](https://github.com/morpheuslord)
+- **Built with:** [Claude Code](https://claude.com/claude-code) by Anthropic. Komodo Hub 2.0.0, the Flutter rewrite, was written with Claude Code's help, and Chiranjeevi G directed, reviewed and maintains it. The main commits it helped write carry a `Co-Authored-By: Claude Code` line.

@@ -87,6 +87,10 @@ Version 2 has a new app ID, `com.morpheuslord.komodohub`, so it installs next to
 
 [Features](features.md) lists every screen.
 
+## Credits
+
+Komodo Hub uses the API of [Komodo](https://komo.do), by the Komodo team. The app is by [Chiranjeevi G (Morpheuslord)](https://github.com/morpheuslord). Version 2.0.0, the Flutter rewrite, was built with help from [Claude Code](https://claude.com/claude-code) by Anthropic, with Chiranjeevi G directing, reviewing and maintaining it. The main commits Claude Code helped write carry a `Co-Authored-By: Claude Code` line.
+
 ## Where to go next
 
 - [Install](install.md) the APK.
