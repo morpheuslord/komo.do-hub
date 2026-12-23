@@ -19,7 +19,7 @@ Pick one of three methods. Each one is set up in Komodo first.
 | Method | What the phone keeps | Live updates and live terminal |
 | --- | --- | --- |
 | API key | The key and its secret | Yes |
-| Username and password | Only the session token | Yes |
+| Username and password | The session token and the username | Yes |
 | Signing key | The Ed25519 private key | No: the app refreshes on a timer and runs terminal commands one at a time |
 
 Whatever you pick, it is stored encrypted on the phone (see [Security model](security.md)) and sent only to that Komodo Core.
