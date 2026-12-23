@@ -6,7 +6,7 @@ import 'dart:typed_data';
 import '../models/profile.dart';
 import 'api_exception.dart';
 import 'credentials.dart';
-import 'transport.dart';
+import 'ws_connect.dart';
 
 /// The login message Komodo's websockets expect first, or null for a signing
 /// key, which can't log a websocket in from here.
@@ -22,25 +22,15 @@ Map<String, dynamic>? wsLogin(Credentials c) => switch (c) {
   SigningKeyCredentials() => null,
 };
 
-Uri wsUri(ServerProfile p, String path, [String? query]) {
-  final base = p.address;
-  return base.replace(scheme: base.scheme == 'https' ? 'wss' : 'ws', path: '${base.path}$path', query: query);
-}
-
-Future<WebSocket> _connect(ServerProfile p, Uri uri) async {
+/// Opens a websocket to [path] on Core, with [rawQuery] sent as written
+/// (Komodo needs literal brackets in it, see [connectWebSocket]).
+Future<WebSocket> _connect(ServerProfile p, String path, [String rawQuery = '']) async {
   if (p.isHttp && !p.allowInsecureHttp) {
     throw const ClientException('Allow unencrypted HTTP for this server to connect over ws://');
   }
-  try {
-    final ws = await WebSocket.connect(
-      uri.toString(),
-      customClient: buildHttpClient(pinnedSha256: p.pinnedCertSha256),
-    ).timeout(const Duration(seconds: 15));
-    ws.pingInterval = const Duration(seconds: 25);
-    return ws;
-  } catch (e) {
-    throw mapIoError(e, uri);
-  }
+  final ws = await connectWebSocket(p.address, path, rawQuery: rawQuery, pinnedSha256: p.pinnedCertSha256);
+  ws.pingInterval = const Duration(seconds: 25);
+  return ws;
 }
 
 /// Live stream of Komodo Updates (`/ws/update`). Reconnects with backoff
@@ -71,7 +61,7 @@ class UpdateSocket {
   Future<void> _open() async {
     _status.add(SocketStatus.connecting);
     try {
-      final ws = await _connect(profile, wsUri(profile, '/ws/update'));
+      final ws = await _connect(profile, '/ws/update');
       if (_closed) {
         await ws.close();
         return;
@@ -154,7 +144,7 @@ final class ServerTerminal extends TerminalTarget {
   };
 
   @override
-  String get query => 'target[type]=Server&target[params][server]=${Uri.encodeQueryComponent(server)}';
+  String get query => 'target[type]=Server&target[params][server]=${Uri.encodeComponent(server)}';
 
   @override
   String get label => name.isEmpty ? 'Server' : name;
@@ -173,8 +163,8 @@ final class ContainerTerminal extends TerminalTarget {
 
   @override
   String get query =>
-      'target[type]=Container&target[params][server]=${Uri.encodeQueryComponent(server)}'
-      '&target[params][container]=${Uri.encodeQueryComponent(container)}';
+      'target[type]=Container&target[params][server]=${Uri.encodeComponent(server)}'
+      '&target[params][container]=${Uri.encodeComponent(container)}';
 
   @override
   String get label => container;
@@ -193,8 +183,8 @@ final class StackTerminal extends TerminalTarget {
 
   @override
   String get query =>
-      'target[type]=Stack&target[params][stack]=${Uri.encodeQueryComponent(stack)}'
-      '&target[params][service]=${Uri.encodeQueryComponent(service)}';
+      'target[type]=Stack&target[params][stack]=${Uri.encodeComponent(stack)}'
+      '&target[params][service]=${Uri.encodeComponent(service)}';
 
   @override
   String get label => service;
@@ -212,7 +202,7 @@ final class DeploymentTerminal extends TerminalTarget {
   };
 
   @override
-  String get query => 'target[type]=Deployment&target[params][deployment]=${Uri.encodeQueryComponent(deployment)}';
+  String get query => 'target[type]=Deployment&target[params][deployment]=${Uri.encodeComponent(deployment)}';
 
   @override
   String get label => name.isEmpty ? 'Deployment' : name;
@@ -240,11 +230,11 @@ class TerminalSocket {
       throw const ClientException('Interactive terminals need an api key or a password sign-in');
     }
     var query = target.query;
-    if (terminal != null && terminal.isNotEmpty) query += '&terminal=${Uri.encodeQueryComponent(terminal)}';
-    if (command != null && command.isNotEmpty) query += '&init[command]=${Uri.encodeQueryComponent(command)}';
+    if (terminal != null && terminal.isNotEmpty) query += '&terminal=${Uri.encodeComponent(terminal)}';
+    if (command != null && command.isNotEmpty) query += '&init[command]=${Uri.encodeComponent(command)}';
     // Both are closed by TerminalSocket.close and when the server hangs up.
     // ignore: close_sinks
-    final ws = await _connect(profile, wsUri(profile, '/ws/terminal', query));
+    final ws = await _connect(profile, '/ws/terminal', query);
     // ignore: close_sinks
     final out = StreamController<Uint8List>();
     final ready = Completer<void>();
