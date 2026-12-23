@@ -28,8 +28,11 @@ jobs:
     name: Build and attach release files
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    # The signing secrets can be moved into this environment and limited to release tags (or
-    # given a required reviewer) under Settings > Environments > release.
+    # Only this job signs with the upload key; android.yml builds debug-signed test APKs and
+    # reads no ANDROID_* secrets. The environment alone doesn't hide repository secrets from
+    # other workflows, so keep the four ANDROID_* secrets as environment secrets of "release"
+    # (Settings > Environments > release), not repository secrets, and limit the environment
+    # to release tags or give it a required reviewer.
     environment: release
     permissions:
       contents: write  # attach the built files to the release
@@ -91,7 +94,7 @@ jobs:
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
-            echo "::error::Add the repository secrets ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD, then run this workflow again for $TAG"
+            echo "::error::Add the secrets ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD to the release environment, then run this workflow again for $TAG"
             exit 1
           fi
           printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
