@@ -82,6 +82,11 @@
   --md-footer-bg-color--dark: #000000;
 }
 
+/* The logo is black: turn it white on the black header of the dark scheme. */
+[data-md-color-scheme="slate"] .md-logo img {
+  filter: invert(1);
+}
+
 /* Links are black or white, so underline them to tell them from text. */
 .md-typeset a {
   text-decoration: underline;
