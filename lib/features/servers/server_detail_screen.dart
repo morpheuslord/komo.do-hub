@@ -264,6 +264,28 @@ class _ServerMenu extends ConsumerWidget {
         ),
       ),
       (
+        'Prune build cache',
+        Ic.hammer,
+        Execution(
+          type: 'PruneDockerBuilders',
+          params: p,
+          label: 'Prune build cache',
+          confirm: 'Runs docker builder prune on $n: the build cache is removed, so the next builds start cold',
+          destructive: true,
+        ),
+      ),
+      (
+        'Prune buildx cache',
+        Ic.boxes,
+        Execution(
+          type: 'PruneBuildx',
+          params: p,
+          label: 'Prune buildx cache',
+          confirm: 'Runs docker buildx prune on $n: the buildx cache is removed, so the next builds start cold',
+          destructive: true,
+        ),
+      ),
+      (
         'Prune system',
         Ic.trash2,
         Execution(
@@ -271,8 +293,8 @@ class _ServerMenu extends ConsumerWidget {
           params: p,
           label: 'Prune system',
           confirm:
-              'Runs docker system prune on $n: stopped containers, unused networks, images and build '
-              'cache are removed. This can’t be undone',
+              'Runs docker system prune --volumes on $n: stopped containers, unused networks, images, build '
+              'cache and unused volumes with their data are removed. This can’t be undone',
           destructive: true,
           typeToConfirm: n,
         ),
@@ -315,12 +337,13 @@ class _LiveStats extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          MetricBar(label: 'CPU', percent: s.cpu, icon: Ic.cpu),
+          MetricBar(label: 'CPU', percent: s.cpu, icon: Ic.cpu, metric: Metric.cpu),
           const SizedBox(height: Space.x3),
           MetricBar(
             label: 'Memory',
             percent: s.memPercent,
             icon: Ic.memoryStick,
+            metric: Metric.memory,
             detail: '${Fmt.gb(s.memUsedGb)} of ${Fmt.gb(s.memTotalGb)}',
           ),
           const SizedBox(height: Space.x3),
@@ -328,6 +351,7 @@ class _LiveStats extends StatelessWidget {
             label: 'Disk',
             percent: s.diskPercent,
             icon: Ic.hardDrive,
+            metric: Metric.disk,
             detail: '${Fmt.gb(s.diskUsedGb)} of ${Fmt.gb(s.diskTotalGb)}',
           ),
           if (swapTotal > 0) ...[
@@ -336,6 +360,7 @@ class _LiveStats extends StatelessWidget {
               label: 'Swap',
               percent: (s.swapUsedGb ?? 0) / swapTotal * 100,
               icon: Ic.arrowLeftRight,
+              metric: Metric.swap,
               detail: '${Fmt.gb(s.swapUsedGb)} of ${Fmt.gb(swapTotal)}',
             ),
           ],
@@ -345,10 +370,10 @@ class _LiveStats extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: _Figure(label: 'Network in', value: '${Fmt.bytes(s.networkIn)}/s'),
+                child: _Figure(label: 'Network in', value: '${Fmt.bytes(s.networkIn)}/s', metric: Metric.networkIn),
               ),
               Expanded(
-                child: _Figure(label: 'Network out', value: '${Fmt.bytes(s.networkOut)}/s'),
+                child: _Figure(label: 'Network out', value: '${Fmt.bytes(s.networkOut)}/s', metric: Metric.networkOut),
               ),
               if (load.has('one'))
                 Expanded(
@@ -368,17 +393,30 @@ class _LiveStats extends StatelessWidget {
 }
 
 class _Figure extends StatelessWidget {
-  const _Figure({required this.label, required this.value});
+  const _Figure({required this.label, required this.value, this.metric});
 
   final String label;
   final String value;
+  final Metric? metric;
 
   @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: context.text.labelSmall),
+        Row(
+          children: [
+            if (metric != null) ...[
+              Container(
+                width: 6,
+                height: 6,
+                decoration: BoxDecoration(color: context.palette.series.of(metric!), shape: BoxShape.circle),
+              ),
+              const SizedBox(width: Space.x1 + 1),
+            ],
+            Flexible(child: Text(label, style: context.text.labelSmall)),
+          ],
+        ),
         const SizedBox(height: 2),
         Text(value, style: monoStyle(context, size: 12.5)),
       ],
@@ -437,7 +475,12 @@ class _HistoryState extends ConsumerState<_History> {
               child: Center(child: Text('History isn’t available', style: context.text.bodySmall)),
             )
           else
-            UsageChart(series: [UsageSeries('Memory', mem), UsageSeries('CPU', cpu, primary: true)]),
+            UsageChart(
+              series: [
+                UsageSeries('CPU', cpu, metric: Metric.cpu, primary: true),
+                UsageSeries('Memory', mem, metric: Metric.memory),
+              ],
+            ),
         ],
       ),
     );
@@ -468,6 +511,7 @@ class _Disks extends StatelessWidget {
                     label: d.str('mount'),
                     percent: d.number('total_gb') <= 0 ? 0 : d.number('used_gb') / d.number('total_gb') * 100,
                     detail: '${Fmt.gb(d.number('used_gb'))} of ${Fmt.gb(d.number('total_gb'))}',
+                    metric: Metric.disk,
                   ),
                 ],
               ],

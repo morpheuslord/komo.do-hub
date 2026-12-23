@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/api/api_exception.dart';
+import '../core/api/komodo_client.dart';
 import '../core/models/resources.dart';
 import '../core/util/json.dart';
 import '../ui/widgets/feedback.dart';
@@ -158,6 +159,51 @@ void _show(ScaffoldMessengerState? messenger, String text, {bool error = false, 
         duration: Duration(seconds: action != null ? 6 : 3),
       ),
     );
+}
+
+/// Runs a write request, like `UpdateStack` or `DeleteStack`, after asking
+/// when [confirm] is set. Refreshes every query afterwards so lists and
+/// details show the new state, and reports the result.
+///
+/// Returns the answer of Core, or null when the person cancelled or the
+/// request failed.
+Future<T?> runWrite<T>(
+  BuildContext context, {
+  required String label,
+  required Future<T> Function(KomodoClient client) run,
+  String? confirm,
+  String? confirmLabel,
+  bool destructive = false,
+  String? typeToConfirm,
+  String? done,
+}) async {
+  if (confirm != null) {
+    final ok = await confirmAction(
+      context,
+      title: '$label?',
+      message: confirm,
+      confirmLabel: confirmLabel ?? label,
+      destructive: destructive,
+      typeToConfirm: typeToConfirm,
+    );
+    if (!ok) return null;
+  }
+  if (!context.mounted) return null;
+  final c = ProviderScope.containerOf(context, listen: false);
+  final messenger = messengerKey.currentState;
+  try {
+    final res = await run(c.read(clientProvider));
+    if (done != null) _show(messenger, done);
+    return res;
+  } on KomodoException catch (err) {
+    _show(messenger, '$label failed: ${err.message}', error: true);
+    if (err is AuthException && !err.isPermission) {
+      c.read(sessionProvider.notifier).credentialsRefused(err.message);
+    }
+    return null;
+  } finally {
+    c.invalidate(queryProvider);
+  }
 }
 
 /// Shows an error message through the app messenger.

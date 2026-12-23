@@ -355,12 +355,13 @@ class _ServerGauge extends StatelessWidget {
           ),
           if (stats != null && server.state == 'Ok') ...[
             const SizedBox(height: Space.x3),
-            MetricBar(label: 'CPU', percent: stats.cpu, icon: Ic.cpu),
+            MetricBar(label: 'CPU', percent: stats.cpu, icon: Ic.cpu, metric: Metric.cpu),
             const SizedBox(height: Space.x2),
             MetricBar(
               label: 'Memory',
               percent: stats.memPercent,
               icon: Ic.memoryStick,
+              metric: Metric.memory,
               detail: '${Fmt.gb(stats.memUsedGb)} of ${Fmt.gb(stats.memTotalGb)}',
             ),
             const SizedBox(height: Space.x2),
@@ -368,6 +369,7 @@ class _ServerGauge extends StatelessWidget {
               label: 'Disk',
               percent: stats.diskPercent,
               icon: Ic.hardDrive,
+              metric: Metric.disk,
               detail: '${Fmt.gb(stats.diskUsedGb)} of ${Fmt.gb(stats.diskTotalGb)}',
             ),
           ] else ...[

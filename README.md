@@ -6,6 +6,8 @@ An Android console for [Komodo](https://komo.do): watch and control the servers,
 
 Komodo Hub 2 is a rewrite in Flutter, built for Android only, for Komodo Core v2 (tested against the v2.4 API).
 
+**Documentation:** [morpheuslord.github.io/komo.do-hub](https://morpheuslord.github.io/komo.do-hub/)
+
 ---
 
 ## Screenshots
