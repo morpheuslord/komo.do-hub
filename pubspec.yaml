@@ -1,7 +1,7 @@
 name: komodo_hub
 description: Android console for Komodo, the build and deployment manager.
 publish_to: 'none'
-version: 2.0.0+20
+version: 2.0.1+21
 
 environment:
   sdk: ^3.10.0

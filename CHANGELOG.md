@@ -6,6 +6,10 @@ All notable changes to Komodo Hub are in this file. The format is based on
 
 ## [Unreleased]
 
+Nothing yet.
+
+## [2.0.1] - 2026-12-29
+
 ### Added
 
 - The app signs back in to saved servers by itself, for every way to sign in:
@@ -135,7 +139,8 @@ First stable release of the React, TypeScript and Capacitor app.
 
 First alpha pre-release.
 
-[Unreleased]: https://github.com/morpheuslord/komo.do-hub/compare/v2.0.0...HEAD
+[Unreleased]: https://github.com/morpheuslord/komo.do-hub/compare/v2.0.1...HEAD
+[2.0.1]: https://github.com/morpheuslord/komo.do-hub/releases/tag/v2.0.1
 [2.0.0]: https://github.com/morpheuslord/komo.do-hub/releases/tag/v2.0.0
 [1.0.0]: https://github.com/morpheuslord/komo.do-hub/releases/tag/1.0.0
 [0.1.0]: https://github.com/morpheuslord/komo.do-hub/releases/tag/0.1.0
