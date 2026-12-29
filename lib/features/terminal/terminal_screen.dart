@@ -205,11 +205,8 @@ class _LiveTerminalState extends ConsumerState<_LiveTerminal> {
       _error = null;
     });
     try {
-      final socket = await TerminalSocket.open(
-        profile: profile,
-        credentials: client.credentials,
-        target: widget.target,
-        terminal: name,
+      final socket = await client.withCredentials(
+        (c) => TerminalSocket.open(profile: profile, credentials: c, target: widget.target, terminal: name),
       );
       if (!mounted || gen != _generation) {
         await socket.close();

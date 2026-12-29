@@ -95,9 +95,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final ok = await confirmAction(
       context,
       title: 'Sign out of $name?',
-      message: profile?.method == AuthMethod.password
-          ? 'The session ends and you sign in with your password next time'
-          : 'The app disconnects. The key stays saved on this device, so you can pick $name again from the sign in screen',
+      message:
+          'The app disconnects. Your sign-in stays saved on this device, encrypted, so you can pick $name again '
+          'without entering it. To delete it, remove the server under Servers',
       confirmLabel: 'Sign out',
     );
     if (!ok) return;
@@ -109,7 +109,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       context,
       title: 'Erase everything?',
       message:
-          'Every saved server, api key, signing key, session and setting is removed from this device. '
+          'Every saved server, password, api key, signing key, session and setting is removed from this device. '
           'Signing keys you haven’t exported are gone for good. Nothing changes on Komodo Core',
       confirmLabel: 'Erase everything',
       destructive: true,

@@ -67,11 +67,18 @@ class ErrorView extends StatelessWidget {
 /// A one line notice above content, for a refresh that failed while older
 /// data is still on screen.
 class InlineNotice extends StatelessWidget {
-  const InlineNotice(this.message, {super.key, this.tone = NoticeTone.warning, this.action});
+  const InlineNotice(
+    this.message, {
+    super.key,
+    this.tone = NoticeTone.warning,
+    this.action,
+    this.margin = const EdgeInsets.fromLTRB(Space.x4, Space.x2, Space.x4, 0),
+  });
 
   final String message;
   final NoticeTone tone;
   final Widget? action;
+  final EdgeInsets margin;
 
   @override
   Widget build(BuildContext context) {
@@ -87,7 +94,7 @@ class InlineNotice extends StatelessWidget {
       NoticeTone.info => Ic.info,
     };
     return Container(
-      margin: const EdgeInsets.fromLTRB(Space.x4, Space.x2, Space.x4, 0),
+      margin: margin,
       padding: const EdgeInsets.symmetric(horizontal: Space.x3, vertical: Space.x2 + 2),
       decoration: BoxDecoration(
         color: color.withValues(alpha: p.isDark ? 0.12 : 0.07),

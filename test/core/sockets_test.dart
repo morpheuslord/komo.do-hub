@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:komodo_hub/core/api/api_exception.dart';
 import 'package:komodo_hub/core/api/credentials.dart';
+import 'package:komodo_hub/core/api/komodo_client.dart';
 import 'package:komodo_hub/core/api/sockets.dart';
 import 'package:komodo_hub/core/models/profile.dart';
 
@@ -219,7 +220,11 @@ void main() {
 
   test('the update socket stops retrying when Core refuses the credentials', () async {
     core.refuseWith = '401 Unauthorized';
-    final socket = UpdateSocket(profile(), const ApiKeyCredentials(key: 'k', secret: 's'));
+    final client = KomodoClient(
+      profile: profile(),
+      credentials: const ApiKeyCredentials(key: 'k', secret: 's'),
+    );
+    final socket = UpdateSocket(client);
     final statuses = <SocketStatus>[];
     final sub = socket.status.listen(statuses.add);
     socket.start();
@@ -228,6 +233,7 @@ void main() {
     expect(core.requestLines, hasLength(1));
     await sub.cancel();
     await socket.close();
+    client.close();
   });
 
   test('a 401 on upgrade is an auth error', () async {

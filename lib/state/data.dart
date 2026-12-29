@@ -3,7 +3,6 @@ import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../core/api/api_exception.dart';
 import '../core/api/sockets.dart';
 import '../core/models/resources.dart';
 import '../core/util/json.dart';
@@ -46,7 +45,7 @@ final updateSocketProvider = Provider<UpdateSocket?>((ref) {
   final live = ref.watch(settingsProvider.select((s) => s.liveUpdates));
   final foreground = ref.watch(foregroundProvider);
   if (s is! SignedIn || !live || !foreground) return null;
-  final socket = UpdateSocket(s.profile, s.client.credentials);
+  final socket = UpdateSocket(s.client);
   if (!socket.supported) return null;
   socket.start();
   ref.onDispose(socket.close);
@@ -95,16 +94,7 @@ class QueryNotifier extends AsyncNotifier<dynamic> {
       _timer?.cancel();
       _debounce?.cancel();
     });
-    return _guard(() => client.read(query.type, query.params));
-  }
-
-  Future<dynamic> _guard(Future<dynamic> Function() run) async {
-    try {
-      return await run();
-    } on AuthException catch (e) {
-      if (!e.isPermission) ref.read(sessionProvider.notifier).credentialsRefused(e.message);
-      rethrow;
-    }
+    return client.read(query.type, query.params);
   }
 
   /// Refreshes without showing a loading state.
@@ -113,7 +103,7 @@ class QueryNotifier extends AsyncNotifier<dynamic> {
     _inFlight = true;
     try {
       final client = ref.read(clientProvider);
-      final value = await _guard(() => client.read(query.type, query.params));
+      final value = await client.read(query.type, query.params);
       if (ref.mounted) state = AsyncData(value);
     } catch (e, st) {
       // Riverpod keeps the last data next to the error.

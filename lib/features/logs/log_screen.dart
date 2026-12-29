@@ -4,7 +4,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/api/api_exception.dart';
 import '../../core/util/json.dart';
 import '../../state/data.dart';
 import '../../state/session.dart';
@@ -133,9 +132,6 @@ class _LogScreenState extends ConsumerState<LogScreen> {
       if (!quiet) _jumpToEnd();
     } catch (e) {
       if (!mounted || gen != _generation) return;
-      if (e is AuthException && !e.isPermission) {
-        ref.read(sessionProvider.notifier).credentialsRefused(e.message);
-      }
       setState(() {
         _error = e;
         _loading = false;

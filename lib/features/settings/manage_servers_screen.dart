@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../core/api/api_exception.dart';
 import '../../core/api/credentials.dart';
 import '../../core/api/signing.dart';
 import '../../core/models/profile.dart';
@@ -39,19 +38,26 @@ class _ManageServersScreenState extends ConsumerState<ManageServersScreen> {
     if (_switching != null) return;
     setState(() => _switching = profile.id);
     try {
-      await _session.switchTo(profile);
-      if (mounted) showMessage(context, 'Switched to ${profile.name}');
-    } on AuthException {
+      final request = await _session.switchTo(profile);
       if (!mounted) return;
-      showMessage(
-        context,
-        'Sign in to ${profile.name} again to use it',
-        action: SnackBarAction(label: 'Sign in', onPressed: () => context.go(_addServer)),
-      );
+      if (request != null) {
+        unawaited(context.push(_addServer, extra: request));
+      } else {
+        showMessage(context, 'Switched to ${profile.name}');
+      }
     } catch (e) {
       if (!mounted) return;
       final (title, message) = describeError(e);
-      showMessage(context, '$title. $message');
+      showMessage(
+        context,
+        '$title. $message',
+        action: SnackBarAction(
+          label: 'Retry',
+          onPressed: () {
+            if (mounted) unawaited(_switchTo(profile));
+          },
+        ),
+      );
     } finally {
       if (mounted) setState(() => _switching = null);
     }

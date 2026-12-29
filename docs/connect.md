@@ -19,7 +19,7 @@ Pick one of three methods. Each one is set up in Komodo first.
 | Method | What the phone keeps | Live updates and live terminal |
 | --- | --- | --- |
 | API key | The key and its secret | Yes |
-| Username and password | The session token and the username | Yes |
+| Username and password | The username, the password and the session token | Yes |
 | Signing key | The Ed25519 private key | No: the app refreshes on a timer and runs terminal commands one at a time |
 
 Whatever you pick, it is stored encrypted on the phone (see [Security model](security.md)) and sent only to that Komodo Core.
@@ -49,7 +49,9 @@ This signs in the way the web interface does, with a Komodo local user.
 - If the account confirms sign-ins with a passkey, the app can't complete the sign-in. Use an API key or a signing key for that account.
 - Sign-ins through OIDC or GitHub are not supported. Use an API key for those accounts.
 
-The password is never saved. The app keeps the session token that Komodo returns, and the username with the saved server. When the session ends (Komodo's `jwt_ttl`, one day by default), you sign in again.
+The app keeps the username, the password and the session token that Komodo returns, encrypted. When the session ends (Komodo's `jwt_ttl`, one day by default), the app starts a new one with them. With a TOTP second factor it asks you for a new code, since only you have it.
+
+Servers saved by a version of the app that didn't keep the password ask for it once more.
 
 !!! note
     TOTP recovery codes can't be entered in the app. If you have lost your authenticator, sign in on the web interface with a recovery code first.
@@ -133,3 +135,15 @@ Certificate authorities you install on the phone yourself, or that a device mana
 ## Several servers
 
 You can add more than one Komodo Core. Open **More**, tap the server card at the top, and choose **Add a server**. Saved servers also appear on the connect screen, so you can pick one again after signing out.
+
+## Staying signed in
+
+You enter a server's details once. After that the app signs in with what is saved for that server, whichever method it uses:
+
+| What happens | What the app does |
+| --- | --- |
+| You open the app, or tap a saved server, also after signing out | Signs in with the saved details. |
+| The session ends while you use the app | Signs in again and repeats the request. An API key or signing key has no session that ends. |
+| Komodo can't be reached | Keeps you signed in, shows the error, and carries on when Komodo is back. Tapping a saved server offers a retry. |
+| Komodo refuses the saved details | Asks for the missing part only, with the rest filled in. It doesn't repeat a refused sign-in until you tap the server. |
+| You remove the server | Deletes its saved details. |

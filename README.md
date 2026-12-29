@@ -91,8 +91,10 @@ Pick one of three ways on the connect screen:
 | Method | What is stored on the phone | Notes |
 | --- | --- | --- |
 | **API key** | The key and secret | Create one in Komodo under your profile. |
-| **Username and password** | Only the session token | TOTP second factor supported. The password is never saved; sign in again when the session ends. |
+| **Username and password** | The username, the password and the session token | TOTP second factor supported. The app signs in again by itself when the session ends. |
 | **Signing key** | The Ed25519 private key | Most secure: the secret is never sent. Create the key pair on the phone, then add its public key in Komodo with **Post-quantum enrolled** turned off. You can also paste an existing private key. |
+
+Whatever you pick is stored encrypted with a key in the Android Keystore, and you enter it once: the app signs back in to a saved server by itself after a timeout, a network drop or a sign out. It asks again only when Komodo refuses what is saved, or wants a one-time code.
 
 Interactive terminals and live updates need an API key or a password session. With a signing key the app refreshes on a timer and runs terminal commands one at a time.
 

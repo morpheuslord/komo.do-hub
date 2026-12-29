@@ -13,10 +13,12 @@ What each sign-in method stores:
 | Method | Stored |
 | --- | --- |
 | API key | The key and the secret |
-| Username and password | The session token Komodo returns, and the username with the saved server so the sign-in form can be filled next time. The password is never stored. During a TOTP sign-in, Komodo's login cookie is held in memory only. |
+| Username and password | The username, the password and the session token Komodo returns. The password is kept so the app can start a new session when one ends. During a TOTP sign-in, Komodo's login cookie is held in memory only. |
 | Signing key | The 32 byte Ed25519 private key. Komodo has only the public key. |
 
-**Settings**, then **Erase everything on this device** deletes all of it.
+The password is sent only to the sign-in address of the server it belongs to, and never appears in error messages. The app writes no logs. Anyone who can unlock the phone and open the app can use a saved server, as with an API key, so turn on **App lock** on a phone you share. If you would rather not keep your Komodo password on the phone, use a signing key: it can be revoked in Komodo without changing your password.
+
+Signing out ends the session in the app and deletes its token, but keeps the saved sign-in. Removing a server under **Settings**, then **Servers** deletes its credentials. **Settings**, then **Erase everything on this device** deletes all of it.
 
 ## No backups
 

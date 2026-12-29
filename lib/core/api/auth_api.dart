@@ -32,7 +32,7 @@ final class LoginNeedsPasskey extends LoginResult {
 ///
 /// The second factor step continues the same login session, which Core
 /// tracks with a cookie, so one instance handles one login attempt. The
-/// cookie and password are kept in memory only.
+/// cookie is kept in memory only.
 class LocalLogin {
   LocalLogin(this.profile, {HttpClient? httpClient})
     : _http = httpClient ?? buildHttpClient(pinnedSha256: profile.pinnedCertSha256);

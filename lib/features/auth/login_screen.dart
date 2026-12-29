@@ -22,11 +22,18 @@ import 'certificate_sheet.dart';
 
 /// Connects to a Komodo Core: the address, then an api key, a password
 /// login or a signing key.
+///
+/// For a saved server that needs the person again, only what is missing is
+/// asked: the rest is filled in from the [SignInRequest].
 class LoginScreen extends ConsumerStatefulWidget {
-  const LoginScreen({super.key, this.addMode = false});
+  const LoginScreen({super.key, this.addMode = false, this.request});
 
   /// Adding another server while signed in to one.
   final bool addMode;
+
+  /// The saved server to sign in to. Without it, the one the last session
+  /// ended on, if it needs the person.
+  final SignInRequest? request;
 
   @override
   ConsumerState<LoginScreen> createState() => _LoginScreenState();
@@ -58,6 +65,44 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   /// A password login waiting for its TOTP code.
   LocalLogin? _pendingLogin;
 
+  /// The saved server being signed in to again, while only its missing part
+  /// is on screen.
+  SignInRequest? _request;
+
+  @override
+  void initState() {
+    super.initState();
+    final session = ref.read(sessionProvider);
+    final request = widget.request ?? (session is SignedOut ? session.request : null);
+    if (request != null) _fill(request);
+  }
+
+  /// Fills the form in from [r] and leaves only the missing part to enter.
+  void _fill(SignInRequest r) {
+    final profile = r.profile;
+    final saved = r.saved;
+    _request = r;
+    _error = null;
+    _busy = false;
+    _address.text = profile.displayAddress;
+    _name.text = profile.name;
+    _method = profile.method;
+    _allowHttp = profile.allowInsecureHttp;
+    _pin = profile.pinnedCertSha256;
+    _pendingLogin?.dispose();
+    _pendingLogin = r.login;
+    _totp.clear();
+    _username.text = profile.username ?? (saved is JwtCredentials ? saved.username : '');
+    // The password is needed only to finish the login it was accepted for.
+    _password.text = r.login != null && saved is JwtCredentials ? saved.password ?? '' : '';
+    _apiKey.text = saved is ApiKeyCredentials ? saved.key : '';
+    _apiSecret.clear();
+    if (saved is SigningKeyCredentials) {
+      _pasteKey = false;
+      unawaited(_useSeed(saved.seed));
+    }
+  }
+
   @override
   void dispose() {
     for (final c in [_address, _name, _apiKey, _apiSecret, _username, _password, _totp, _privateKey]) {
@@ -71,7 +116,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   ServerProfile _profile() {
     final address = normaliseAddress(_address.text);
-    final name = _name.text.trim().isEmpty ? address.host : _name.text.trim();
+    var name = _name.text.trim().isEmpty ? address.host : _name.text.trim();
     // Reconnecting a saved server keeps its profile instead of adding another.
     final session = ref.read(sessionProvider);
     final saved = switch (session) {
@@ -80,6 +125,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       SessionLoading() => const <ServerProfile>[],
     };
     final existing = saved.where((p) => p.address == address).firstOrNull;
+    if (_name.text.trim().isEmpty && existing != null) name = existing.name;
     final r = Random.secure();
     final id = existing?.id ?? List.generate(8, (_) => r.nextInt(256).toRadixString(16).padLeft(2, '0')).join();
     return ServerProfile(
@@ -98,7 +144,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     setState(() => _error = null);
     if (!(_form.currentState?.validate() ?? false)) return;
     if (_isHttp && !_allowHttp) {
-      setState(() => _error = 'Allow unencrypted HTTP to connect to an http:// address, or use https://');
+      setState(() {
+        _request = null;
+        _error = 'Allow unencrypted HTTP to connect to an http:// address, or use https://';
+      });
       return;
     }
     setState(() => _busy = true);
@@ -108,6 +157,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       if (creds == null) return; // Waiting for the TOTP code.
       final version = await ref.read(sessionProvider.notifier).connect(profile, creds);
       if (!mounted) return;
+      _password.clear();
       unawaited(HapticFeedback.lightImpact());
       showMessage(context, 'Connected to Komodo $version');
       if (widget.addMode) context.go('/overview');
@@ -137,34 +187,57 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         if (seed == null) throw const FormatException('Create a key first, or paste one');
         return SigningKeyCredentials(seed: seed);
       case AuthMethod.password:
+        final username = _username.text.trim();
+        final password = _password.text;
         final pending = _pendingLogin;
-        final LoginResult result;
         if (pending != null) {
-          result = await pending.completeTotp(_totp.text);
-        } else {
-          _pendingLogin?.dispose();
-          final login = LocalLogin(profile);
-          _pendingLogin = login;
-          result = await login.login(_username.text.trim(), _password.text);
+          try {
+            final result = await pending.completeTotp(_totp.text);
+            if (result is LoginSuccess) {
+              _setPending(null);
+              return JwtCredentials(jwt: result.jwt, username: username, password: password);
+            }
+          } on AuthException catch (e) {
+            // A wrong code can be corrected. Once the login itself ran out,
+            // a new one is needed first.
+            if (!e.message.contains('Log in again')) rethrow;
+            _setPending(null);
+          }
+        }
+        final login = LocalLogin(profile);
+        final LoginResult result;
+        try {
+          result = await login.login(username, password);
+        } catch (_) {
+          login.dispose();
+          rethrow;
         }
         switch (result) {
           case LoginSuccess(:final jwt):
-            _pendingLogin?.dispose();
-            _pendingLogin = null;
-            _password.clear();
-            return JwtCredentials(jwt: jwt, username: _username.text.trim());
+            login.dispose();
+            return JwtCredentials(jwt: jwt, username: username, password: password);
           case LoginNeedsTotp():
-            setState(() {});
+            _totp.clear();
+            _setPending(login);
+            if (pending != null) throw const FormatException('That sign-in ran out. Enter a new code');
             return null;
           case LoginNeedsPasskey():
-            _pendingLogin?.dispose();
-            _pendingLogin = null;
+            login.dispose();
             throw const FormatException(
               'This account confirms sign-ins with a passkey, which the app can’t do. '
               'Use an api key or a signing key instead',
             );
         }
     }
+  }
+
+  void _setPending(LocalLogin? login) {
+    _pendingLogin?.dispose();
+    if (!mounted) {
+      login?.dispose();
+      return;
+    }
+    setState(() => _pendingLogin = login);
   }
 
   Future<void> _offerPin(String host, int port) async {
@@ -184,9 +257,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     }
   }
 
-  void _generateKey() async {
-    final seed = RequestSigner.generateSeed();
+  void _generateKey() => unawaited(_useSeed(RequestSigner.generateSeed()));
+
+  Future<void> _useSeed(Uint8List seed) async {
     final signer = await RequestSigner.fromSeed(seed);
+    if (!mounted) return;
     setState(() {
       _generatedSeed = seed;
       _generatedPublic = signer.publicKeySpki;
@@ -198,10 +273,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final p = context.palette;
     final session = ref.watch(sessionProvider);
     final saved = session is SignedOut ? session.profiles : const <ServerProfile>[];
-    final reason = session is SignedOut ? session.reason : null;
+    final request = _request;
+    ref.listen(sessionProvider, (previous, next) {
+      if (widget.addMode || next is! SignedOut) return;
+      final ended = next.request;
+      final known = previous is SignedOut ? previous.request : null;
+      if (ended != null && !identical(ended, known)) setState(() => _fill(ended));
+    });
 
     return Scaffold(
-      appBar: widget.addMode ? AppBar(title: const Text('Add a server')) : null,
+      appBar: widget.addMode ? AppBar(title: Text(request == null ? 'Add a server' : 'Sign in again')) : null,
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -214,6 +295,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   if (!widget.addMode) ...[
                     const Align(alignment: Alignment.centerLeft, child: KomodoMark(size: 44)),
                     const SizedBox(height: Space.x5),
+                  ],
+                  if (request != null)
+                    ..._requestHeader(context, request)
+                  else if (!widget.addMode) ...[
                     Text('Connect to Komodo', style: context.text.headlineMedium),
                     const SizedBox(height: Space.x2),
                     Text(
@@ -222,61 +307,67 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     ),
                     const SizedBox(height: Space.x6),
                   ],
-                  if (reason != null) ...[
-                    InlineNotice(reason, tone: NoticeTone.info),
-                    const SizedBox(height: Space.x4),
-                  ],
-                  if (saved.isNotEmpty && !widget.addMode) ...[
+                  if (request == null && saved.isNotEmpty && !widget.addMode) ...[
                     Text('Saved servers', style: context.text.titleSmall!.copyWith(color: p.textSecondary)),
                     const SizedBox(height: Space.x2),
-                    for (final s in saved) ...[_SavedServer(profile: s), const SizedBox(height: Space.x2)],
+                    for (final s in saved) ...[
+                      _SavedServer(
+                        profile: s,
+                        onNeedsPerson: (r) {
+                          if (mounted) setState(() => _fill(r));
+                        },
+                      ),
+                      const SizedBox(height: Space.x2),
+                    ],
                     const SizedBox(height: Space.x4),
                     Text('Or connect another', style: context.text.titleSmall!.copyWith(color: p.textSecondary)),
                     const SizedBox(height: Space.x3),
                   ],
-                  _field(
-                    controller: _address,
-                    label: 'Komodo Core address',
-                    hint: 'https://komodo.example.com',
-                    icon: Ic.globe,
-                    keyboard: TextInputType.url,
-                    onChanged: (_) => setState(() {}),
-                    validator: (v) {
-                      try {
-                        normaliseAddress(v ?? '');
-                        return null;
-                      } on FormatException catch (e) {
-                        return e.message;
-                      }
-                    },
-                  ),
-                  if (_isHttp) ...[
-                    const SizedBox(height: Space.x2),
-                    _InsecureToggle(value: _allowHttp, onChanged: (v) => setState(() => _allowHttp = v)),
-                  ],
-                  const SizedBox(height: Space.x3),
-                  _field(controller: _name, label: 'Name (optional)', hint: 'Home lab', icon: Ic.tag),
-                  const SizedBox(height: Space.x5),
-                  Text('Sign in with', style: context.text.labelMedium),
-                  const SizedBox(height: Space.x2),
-                  SegmentedButton<AuthMethod>(
-                    showSelectedIcon: false,
-                    segments: const [
-                      ButtonSegment(value: AuthMethod.apiKey, label: Text('API key')),
-                      ButtonSegment(value: AuthMethod.password, label: Text('Password')),
-                      ButtonSegment(value: AuthMethod.signingKey, label: Text('Signing key')),
+                  if (request == null) ...[
+                    _field(
+                      controller: _address,
+                      label: 'Komodo Core address',
+                      hint: 'https://komodo.example.com',
+                      icon: Ic.globe,
+                      keyboard: TextInputType.url,
+                      onChanged: (_) => setState(() {}),
+                      validator: (v) {
+                        try {
+                          normaliseAddress(v ?? '');
+                          return null;
+                        } on FormatException catch (e) {
+                          return e.message;
+                        }
+                      },
+                    ),
+                    if (_isHttp) ...[
+                      const SizedBox(height: Space.x2),
+                      _InsecureToggle(value: _allowHttp, onChanged: (v) => setState(() => _allowHttp = v)),
                     ],
-                    selected: {_method},
-                    onSelectionChanged: _busy
-                        ? null
-                        : (s) => setState(() {
-                            _method = s.first;
-                            _error = null;
-                            _pendingLogin?.dispose();
-                            _pendingLogin = null;
-                          }),
-                  ),
-                  const SizedBox(height: Space.x4),
+                    const SizedBox(height: Space.x3),
+                    _field(controller: _name, label: 'Name (optional)', hint: 'Home lab', icon: Ic.tag),
+                    const SizedBox(height: Space.x5),
+                    Text('Sign in with', style: context.text.labelMedium),
+                    const SizedBox(height: Space.x2),
+                    SegmentedButton<AuthMethod>(
+                      showSelectedIcon: false,
+                      segments: const [
+                        ButtonSegment(value: AuthMethod.apiKey, label: Text('API key')),
+                        ButtonSegment(value: AuthMethod.password, label: Text('Password')),
+                        ButtonSegment(value: AuthMethod.signingKey, label: Text('Signing key')),
+                      ],
+                      selected: {_method},
+                      onSelectionChanged: _busy
+                          ? null
+                          : (s) => setState(() {
+                              _method = s.first;
+                              _error = null;
+                              _pendingLogin?.dispose();
+                              _pendingLogin = null;
+                            }),
+                    ),
+                    const SizedBox(height: Space.x4),
+                  ],
                   ..._methodFields(context),
                   if (_error != null) ...[
                     const SizedBox(height: Space.x4),
@@ -291,8 +382,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             height: 18,
                             child: CircularProgressIndicator(strokeWidth: 1.5, color: p.onInk),
                           )
-                        : Text(_pendingLogin != null ? 'Verify code' : 'Connect'),
+                        : Text(_pendingLogin != null ? 'Verify code' : (request != null ? 'Sign in' : 'Connect')),
                   ),
+                  if (request != null) ...[
+                    const SizedBox(height: Space.x2),
+                    TextButton(
+                      onPressed: _busy ? null : () => setState(() => _request = null),
+                      child: Text(widget.addMode ? 'Change server details' : 'Change details or pick another server'),
+                    ),
+                  ],
                   const SizedBox(height: Space.x4),
                   Row(
                     children: [
@@ -321,6 +419,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     );
   }
 
+  List<Widget> _requestHeader(BuildContext context, SignInRequest r) => [
+    Text('Sign in to ${r.profile.name}', style: context.text.headlineMedium),
+    const SizedBox(height: Space.x2),
+    Text(
+      '${r.profile.displayAddress} · ${r.profile.method.label}',
+      style: context.text.bodyMedium!.copyWith(color: context.palette.textSecondary),
+    ),
+    const SizedBox(height: Space.x4),
+    InlineNotice(r.message, tone: NoticeTone.info, margin: EdgeInsets.zero),
+    const SizedBox(height: Space.x5),
+  ];
+
   List<Widget> _methodFields(BuildContext context) {
     final p = context.palette;
     final eye = IconButton(
@@ -341,6 +451,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             obscure: !_showSecret,
             suffix: eye,
             validator: required,
+            autofocus: _request?.saved is ApiKeyCredentials,
             mono: true,
           ),
           const SizedBox(height: Space.x2),
@@ -372,10 +483,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             obscure: !_showSecret,
             suffix: eye,
             validator: required,
+            autofocus: _request != null && _username.text.isNotEmpty,
           ),
           const SizedBox(height: Space.x2),
           Text(
-            "The password isn't saved. The session lasts as long as Komodo allows, then you sign in again",
+            'Saved encrypted on this phone, so the app can sign you in again when the session ends',
             style: context.text.bodySmall,
           ),
         ];
@@ -499,14 +611,17 @@ class _InsecureToggle extends StatelessWidget {
         borderRadius: Radii.controlAll,
         border: Border.all(color: p.tones.warning.withValues(alpha: 0.3)),
       ),
-      child: CheckboxListTile(
-        value: value,
-        onChanged: (v) => onChanged(v ?? false),
-        controlAffinity: ListTileControlAffinity.leading,
-        title: Text('Allow unencrypted HTTP', style: context.text.titleSmall),
-        subtitle: Text(
-          'Anyone on the network can read your credentials over http://. Only use it on a network you trust',
-          style: context.text.bodySmall,
+      child: Material(
+        type: MaterialType.transparency,
+        child: CheckboxListTile(
+          value: value,
+          onChanged: (v) => onChanged(v ?? false),
+          controlAffinity: ListTileControlAffinity.leading,
+          title: Text('Allow unencrypted HTTP', style: context.text.titleSmall),
+          subtitle: Text(
+            'Anyone on the network can read your credentials over http://. Only use it on a network you trust',
+            style: context.text.bodySmall,
+          ),
         ),
       ),
     );
@@ -514,8 +629,11 @@ class _InsecureToggle extends StatelessWidget {
 }
 
 class _SavedServer extends ConsumerStatefulWidget {
-  const _SavedServer({required this.profile});
+  const _SavedServer({required this.profile, required this.onNeedsPerson});
   final ServerProfile profile;
+
+  /// Called when the saved credentials alone don't open the server.
+  final ValueChanged<SignInRequest> onNeedsPerson;
 
   @override
   ConsumerState<_SavedServer> createState() => _SavedServerState();
@@ -525,11 +643,19 @@ class _SavedServerState extends ConsumerState<_SavedServer> {
   bool _busy = false;
 
   Future<void> _open() async {
+    if (!mounted || _busy) return;
     setState(() => _busy = true);
     try {
-      await ref.read(sessionProvider.notifier).switchTo(widget.profile);
+      final request = await ref.read(sessionProvider.notifier).switchTo(widget.profile);
+      if (request != null) widget.onNeedsPerson(request);
     } on KomodoException catch (e) {
-      if (mounted) showMessage(context, e.message);
+      if (mounted) {
+        showMessage(
+          context,
+          '${e.title}. ${e.message}',
+          action: SnackBarAction(label: 'Retry', onPressed: _open),
+        );
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }

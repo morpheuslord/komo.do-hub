@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
-import '../../core/api/api_exception.dart';
 import '../../core/models/resources.dart';
 import '../../core/util/json.dart';
 import '../../state/data.dart';
@@ -83,14 +82,7 @@ class _UpdatesScreenState extends ConsumerState<UpdatesScreen> {
     };
   }
 
-  Future<J> _fetch(int page) async {
-    try {
-      return J.of(await ref.read(clientProvider).read('ListUpdates', _params(page)));
-    } on AuthException catch (e) {
-      if (!e.isPermission) ref.read(sessionProvider.notifier).credentialsRefused(e.message);
-      rethrow;
-    }
-  }
+  Future<J> _fetch(int page) async => J.of(await ref.read(clientProvider).read('ListUpdates', _params(page)));
 
   List<UpdateItem> _parse(J res) =>
       [for (final u in res.objs('updates')) UpdateItem(u)].where((u) => u.id.isNotEmpty).toList();

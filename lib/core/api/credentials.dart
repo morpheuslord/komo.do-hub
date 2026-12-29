@@ -10,7 +10,11 @@ sealed class Credentials {
   static Credentials fromJson(Map<String, dynamic> json) {
     return switch (json['kind']) {
       'api_key' => ApiKeyCredentials(key: json['key'] as String, secret: json['secret'] as String),
-      'jwt' => JwtCredentials(jwt: json['jwt'] as String, username: json['username'] as String? ?? ''),
+      'jwt' => JwtCredentials(
+        jwt: json['jwt'] as String,
+        username: json['username'] as String? ?? '',
+        password: json['password'] as String?,
+      ),
       'signing_key' => SigningKeyCredentials(seed: base64Decode(json['seed'] as String)),
       _ => throw const FormatException('Unknown credential kind'),
     };
@@ -27,12 +31,25 @@ final class ApiKeyCredentials extends Credentials {
   Map<String, dynamic> toJson() => {'kind': 'api_key', 'key': key, 'secret': secret};
 }
 
-/// A login session from a username and password. Expires, after which the
-/// person signs in again. The password itself is never stored.
+/// A login session from a username and password.
+///
+/// The session expires. The username and password are kept with it, in the
+/// same encrypted storage as every other secret, so the app can start a new
+/// session by itself. They are sent only to `/auth/login` of their server.
 final class JwtCredentials extends Credentials {
-  const JwtCredentials({required this.jwt, required this.username});
+  const JwtCredentials({required this.jwt, required this.username, this.password});
+
+  /// The session token, or empty after the person signed out.
   final String jwt;
   final String username;
+
+  /// Null when the server was saved by a version that didn't keep it.
+  final String? password;
+
+  /// Whether a new session can be started without asking the person.
+  bool get canSignIn => username.isNotEmpty && (password ?? '').isNotEmpty;
+
+  JwtCredentials withToken(String jwt) => JwtCredentials(jwt: jwt, username: username, password: password);
 
   /// The expiry time encoded in the token, if it has one.
   DateTime? get expiresAt {
@@ -50,13 +67,16 @@ final class JwtCredentials extends Credentials {
     return null;
   }
 
-  bool get isExpired {
+  bool get isExpired => expiresWithin(Duration.zero);
+
+  /// Whether the token ends within [margin], going by the phone's clock.
+  bool expiresWithin(Duration margin) {
     final e = expiresAt;
-    return e != null && DateTime.now().toUtc().isAfter(e);
+    return e != null && DateTime.now().toUtc().add(margin).isAfter(e);
   }
 
   @override
-  Map<String, dynamic> toJson() => {'kind': 'jwt', 'jwt': jwt, 'username': username};
+  Map<String, dynamic> toJson() => {'kind': 'jwt', 'jwt': jwt, 'username': username, 'password': ?password};
 }
 
 /// An Ed25519 signing key. Only the public key is known to Komodo, and the

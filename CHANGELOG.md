@@ -6,7 +6,29 @@ All notable changes to Komodo Hub are in this file. The format is based on
 
 ## [Unreleased]
 
-Nothing yet.
+### Added
+
+- The app signs back in to saved servers by itself, for every way to sign in:
+  when it starts, when you tap a saved server (also after signing out), and
+  when a session ends while you use it. The interrupted request is repeated.
+- When Komodo refuses what is saved, or wants a one-time code, the app asks
+  only for that part, with the address, name, method and username filled in.
+
+### Changed
+
+- The password of a username and password sign-in is now kept with the
+  server, encrypted like API keys and signing keys. Before, only the session
+  token was. Servers saved by an earlier build ask for the password once more.
+- Signing out keeps a server's sign-in saved for all three methods. Removing
+  the server deletes it.
+
+### Fixed
+
+- A timeout or a lost network no longer ends a session or drops what is saved.
+  Tapping a saved server that can't be reached says so and offers a retry.
+- One refused request no longer signs you out: the app checks with Komodo
+  first. A wrong phone clock isn't taken for a refused signing key.
+- After a wrong password the connect screen asked for a one-time code.
 
 ## [2.0.0] - 2026-12-23
 

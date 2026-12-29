@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import '../models/profile.dart';
 import 'api_exception.dart';
 import 'credentials.dart';
+import 'komodo_client.dart';
 import 'ws_connect.dart';
 
 /// The login message Komodo's websockets expect first, or null for a signing
@@ -34,12 +35,12 @@ Future<WebSocket> _connect(ServerProfile p, String path, [String rawQuery = ''])
 }
 
 /// Live stream of Komodo Updates (`/ws/update`). Reconnects with backoff
-/// until [close], and stops for good when Core refuses the login.
+/// until [close], signs in again when the session ran out, and stops for
+/// good when Core refuses the login.
 class UpdateSocket {
-  UpdateSocket(this.profile, this.credentials);
+  UpdateSocket(this.client);
 
-  final ServerProfile profile;
-  final Credentials credentials;
+  final KomodoClient client;
 
   final _events = StreamController<Map<String, dynamic>>.broadcast();
   final _status = StreamController<SocketStatus>.broadcast();
@@ -51,65 +52,91 @@ class UpdateSocket {
   Stream<Map<String, dynamic>> get updates => _events.stream;
   Stream<SocketStatus> get status => _status.stream;
 
-  bool get supported => wsLogin(credentials) != null;
+  bool get supported => wsLogin(client.credentials) != null;
 
   void start() {
     if (!supported || _closed) return;
     _open();
   }
 
+  void _emit(SocketStatus s) {
+    if (!_status.isClosed) _status.add(s);
+  }
+
   Future<void> _open() async {
-    _status.add(SocketStatus.connecting);
+    _emit(SocketStatus.connecting);
     try {
-      final ws = await _connect(profile, '/ws/update');
-      if (_closed) {
-        await ws.close();
-        return;
-      }
-      _ws = ws;
-      ws.add(jsonEncode(wsLogin(credentials)));
-      var loggedIn = false;
-      ws.listen(
-        (msg) {
-          if (msg is! String) return;
-          if (!loggedIn) {
-            if (msg == 'LOGGED_IN') {
-              loggedIn = true;
-              _failures = 0;
-              _status.add(SocketStatus.live);
-              return;
-            }
-            if (msg.contains('INVALID_USER') || msg.startsWith('[401') || msg.startsWith('[403')) {
-              _status.add(SocketStatus.refused);
-              _closed = true;
-              ws.close();
-              return;
-            }
-          }
-          try {
-            final data = jsonDecode(msg);
-            if (data is Map<String, dynamic>) _events.add(data);
-          } on FormatException {
-            // Not an update: ignore.
-          }
-        },
-        onDone: _scheduleReconnect,
-        onError: (_) => _scheduleReconnect(),
-        cancelOnError: true,
-      );
+      await client.withCredentials(_logIn);
+      _failures = 0;
+      _emit(SocketStatus.live);
     } on AuthException {
-      // Core refused the credentials at the upgrade: retrying can't help.
-      _status.add(SocketStatus.refused);
+      // Core refused the credentials: retrying can't help.
+      _emit(SocketStatus.refused);
       _closed = true;
     } catch (_) {
       _scheduleReconnect();
     }
   }
 
+  /// Connects and logs in with [c]. Completes once the stream is live.
+  Future<void> _logIn(Credentials c) async {
+    final ws = await _connect(client.profile, '/ws/update');
+    if (_closed) {
+      await ws.close();
+      return;
+    }
+    _ws = ws;
+    final ready = Completer<void>();
+    var live = false;
+    void ended() {
+      if (live) {
+        _scheduleReconnect();
+      } else if (!ready.isCompleted) {
+        ready.completeError(const NetworkException('The connection closed before it started'));
+      }
+    }
+
+    ws.add(jsonEncode(wsLogin(c)));
+    ws.listen(
+      (msg) {
+        if (msg is! String) return;
+        if (!ready.isCompleted) {
+          if (msg == 'LOGGED_IN') {
+            live = true;
+            ready.complete();
+            return;
+          }
+          if (msg.contains('INVALID_USER') || msg.startsWith('[401') || msg.startsWith('[403')) {
+            ready.completeError(const AuthException('Komodo refused the live updates', status: 401));
+            return;
+          }
+        }
+        try {
+          final data = jsonDecode(msg);
+          // Sent before Core hangs up on a session that ended meanwhile.
+          if (data is! Map<String, dynamic> || data['type'] == 'INVALID_USER') return;
+          if (!_events.isClosed) _events.add(data);
+        } on FormatException {
+          // Not an update: ignore.
+        }
+      },
+      onDone: ended,
+      onError: (_) => ended(),
+      cancelOnError: true,
+    );
+    try {
+      await ready.future.timeout(const Duration(seconds: 20));
+    } catch (_) {
+      _ws = null;
+      unawaited(ws.close());
+      rethrow;
+    }
+  }
+
   void _scheduleReconnect() {
     _ws = null;
     if (_closed) return;
-    _status.add(SocketStatus.offline);
+    _emit(SocketStatus.offline);
     _failures++;
     final seconds = [2, 4, 8, 15, 30, 60][(_failures - 1).clamp(0, 5)];
     _retry?.cancel();

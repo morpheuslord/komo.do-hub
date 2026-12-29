@@ -106,7 +106,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Routes.splash, builder: (_, _) => const SplashScreen()),
       GoRoute(
         path: Routes.login,
-        builder: (_, s) => LoginScreen(addMode: s.uri.queryParameters['add'] == '1'),
+        builder: (_, s) => LoginScreen(
+          addMode: s.uri.queryParameters['add'] == '1',
+          request: s.extra is SignInRequest ? s.extra! as SignInRequest : null,
+        ),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => HomeShell(shell: shell),

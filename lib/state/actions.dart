@@ -105,9 +105,6 @@ Future<void> runExecution(BuildContext context, Execution e) async {
     }
   } on KomodoException catch (err) {
     _show(messenger, '${e.label} failed: ${err.message}', error: true);
-    if (err is AuthException && !err.isPermission) {
-      c.read(sessionProvider.notifier).credentialsRefused(err.message);
-    }
   } finally {
     running.remove(e.key);
     c.invalidate(queryProvider);
@@ -197,9 +194,6 @@ Future<T?> runWrite<T>(
     return res;
   } on KomodoException catch (err) {
     _show(messenger, '$label failed: ${err.message}', error: true);
-    if (err is AuthException && !err.isPermission) {
-      c.read(sessionProvider.notifier).credentialsRefused(err.message);
-    }
     return null;
   } finally {
     c.invalidate(queryProvider);
