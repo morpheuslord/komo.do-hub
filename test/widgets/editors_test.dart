@@ -1,7 +1,12 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:komodo_hub/core/files/text_file.dart';
 import 'package:komodo_hub/core/models/resources.dart';
+import 'package:komodo_hub/core/util/format.dart';
 import 'package:komodo_hub/features/deployments/deployment_editor_screen.dart';
 import 'package:komodo_hub/features/resources/resource_detail_screen.dart';
 import 'package:komodo_hub/features/servers/server_detail_screen.dart';
@@ -389,6 +394,99 @@ void main() {
     await settle(tester);
     expect(client.calls.single.type, 'PruneDockerBuilders');
     expect(client.calls.single.params, {'server': 's1'});
+    await finish(tester);
+  });
+
+  /// Puts [text] on the clipboard and pastes it over all of [target], the
+  /// way the toolbar's Paste does.
+  Future<void> pasteOver(WidgetTester tester, Finder target, String text) async {
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (c) async => c.method == 'Clipboard.getData' ? {'text': text} : null,
+    );
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    final state = tester.state<EditableTextState>(find.descendant(of: target, matching: find.byType(EditableText)))
+      ..selectAll(SelectionChangedCause.toolbar);
+    await state.pasteText(SelectionChangedCause.toolbar);
+    await settle(tester, frames: 3);
+  }
+
+  /// A phone picking [name] with [text] in it.
+  void phoneHas(WidgetTester tester, String name, String text) {
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      TextFilePicker.channel,
+      (_) async => {'name': name, 'bytes': Uint8List.fromList(utf8.encode(text))},
+    );
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(TextFilePicker.channel, null));
+  }
+
+  String longCompose(int lines) =>
+      ['services:', for (var i = 2; i <= lines; i++) '  # ── line $i ─→ ${'x' * (i % 90)}'].join('\n');
+
+  for (final lines in [505, 3000]) {
+    testWidgets('a pasted compose file of $lines lines is shown and saved whole', (tester) async {
+      final client = FakeKomodoClient();
+      await pumpScreen(tester, const StackEditScreen(id: 'st2'), client: client);
+      final text = longCompose(lines);
+      await pasteOver(tester, editor('Compose file'), text);
+
+      // Every line has a row of its own beside its number, none wrapped.
+      final field = tester.state<EditableTextState>(
+        find.descendant(of: editor('Compose file'), matching: find.byType(EditableText)),
+      );
+      expect(field.renderEditable.size.height, lines * field.renderEditable.preferredLineHeight);
+      await tapText(tester, 'Save');
+      expect(client.writes.single.params['config'], {'file_contents': text});
+
+      // Back at the top, the count above the editor.
+      final list = find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).first;
+      tester.state<ScrollableState>(list).position.jumpTo(0);
+      await settle(tester, frames: 3);
+      expect(find.textContaining('${Fmt.count(lines)} lines · '), findsOneWidget);
+      await finish(tester);
+    });
+  }
+
+  testWidgets('a file from the phone replaces the compose file, and undo brings it back', (tester) async {
+    final client = FakeKomodoClient();
+    await pumpScreen(tester, const StackEditScreen(id: 'st2'), client: client);
+    final before = tester.widget<TextField>(editor('Compose file')).controller!.text;
+    final text = '${longCompose(700)}\n';
+    phoneHas(tester, 'media.yaml', text);
+
+    await tapText(tester, 'Replace with a file');
+    expect(tester.widget<TextField>(editor('Compose file')).controller!.text, text);
+    expect(find.text('Loaded media.yaml, 700 lines. Not saved yet'), findsOneWidget);
+    expect(client.writes, isEmpty);
+
+    await tapText(tester, 'Undo');
+    expect(tester.widget<TextField>(editor('Compose file')).controller!.text, before);
+
+    await tapText(tester, 'Replace with a file');
+    await tapText(tester, 'Save');
+    expect(client.writes.single.params['config'], {'file_contents': text});
+    await finish(tester);
+  });
+
+  testWidgets('an .env from the phone replaces only the environment', (tester) async {
+    final client = FakeKomodoClient();
+    await pumpScreen(tester, const StackEditScreen(id: 'st2'), client: client);
+    await tester.tap(find.text('Environment'));
+    await settle(tester);
+    phoneHas(tester, '.env', 'A=1\r\nB=2\r\n');
+    await tapText(tester, 'Replace with a file');
+    await tapText(tester, 'Save');
+    expect(client.writes.single.params['config'], {'environment': 'A=1\nB=2\n'});
+    await finish(tester);
+  });
+
+  testWidgets('a file that isn’t text leaves the editor as it was', (tester) async {
+    await pumpScreen(tester, const StackEditScreen(id: 'st2'));
+    final before = tester.widget<TextField>(editor('Compose file')).controller!.text;
+    phoneHas(tester, 'photo.jpg', 'a\u0000b');
+    await tapText(tester, 'Replace with a file');
+    expect(tester.widget<TextField>(editor('Compose file')).controller!.text, before);
+    expect(find.text('That isn’t a text file'), findsOneWidget);
     await finish(tester);
   });
 }

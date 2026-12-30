@@ -15,11 +15,14 @@ import '../../ui/theme/tokens.dart';
 import '../../ui/widgets/async_body.dart';
 import '../../ui/widgets/code_editor.dart';
 import '../../ui/widgets/feedback.dart';
+import '../../ui/widgets/file_loader.dart';
 import '../../ui/widgets/forms.dart';
 import '../../ui/widgets/surfaces.dart';
 
 const _composeHint =
     'services:\n  web:\n    image: nginx:latest\n    ports:\n      - 8080:80\n    restart: unless-stopped';
+// Android's picker leaves out names that start with a dot.
+const _envFileHint = 'Can’t see .env in the picker? Turn on “Show hidden files” in its menu';
 const _envHint = '# KEY=value, one per line\nTZ=Asia/Kolkata';
 
 // ---------------------------------------------------------------------------
@@ -170,15 +173,16 @@ class _StackCreateScreenState extends ConsumerState<StackCreateScreen> {
                 ),
               ),
               const SizedBox(height: Space.x3),
-              if (_source == StackSource.ui)
+              if (_source == StackSource.ui) ...[
+                FileLoader(controller: _compose, onChanged: _changed),
                 CodeEditor(
                   controller: _compose,
                   hint: _composeHint,
                   semanticLabel: 'Compose file',
                   onChanged: _changed,
                   problems: _tried || _compose.text.isNotEmpty ? composeProblems(_compose.text) : const [],
-                )
-              else
+                ),
+              ] else
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: Space.x4),
                   child: _GitFields(
@@ -199,6 +203,7 @@ class _StackCreateScreenState extends ConsumerState<StackCreateScreen> {
                   style: context.text.bodySmall!.copyWith(color: p.textSecondary),
                 ),
               ),
+              FileLoader(controller: _env, onChanged: _changed, hint: _envFileHint),
               CodeEditor(
                 controller: _env,
                 minLines: 4,
@@ -520,6 +525,7 @@ class _StackEditScreenState extends ConsumerState<StackEditScreen> {
     return ListView(
       padding: const EdgeInsets.only(top: Space.x4, bottom: Space.x10),
       children: [
+        FileLoader(controller: _compose, onChanged: _changed),
         CodeEditor(
           controller: _compose,
           hint: _composeHint,
@@ -546,6 +552,7 @@ class _StackEditScreenState extends ConsumerState<StackEditScreen> {
             style: context.text.bodySmall!.copyWith(color: p.textSecondary),
           ),
         ),
+        FileLoader(controller: _env, onChanged: _changed, hint: _envFileHint),
         CodeEditor(
           controller: _env,
           hint: _envHint,
