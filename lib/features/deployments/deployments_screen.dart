@@ -6,6 +6,7 @@ import '../../core/models/resources.dart';
 import '../../router.dart';
 import '../../state/conditions.dart';
 import '../../state/data.dart';
+import '../../ui/drawings/looks.dart';
 import '../../ui/icons.dart';
 import '../../ui/theme/theme.dart';
 import '../../ui/theme/tokens.dart';
@@ -107,9 +108,11 @@ class DeploymentTile extends StatelessWidget {
     final sub = [?place, ?condition.reason].join(' · ');
     return Panel(
       onTap: () => context.push(Routes.deployment(deployment.id)),
-      padding: const EdgeInsets.fromLTRB(Space.x4, Space.x3, Space.x3, Space.x3),
+      padding: const EdgeInsets.all(Space.x3),
       child: Row(
         children: [
+          RowGlyph.container(lookOf(deployment.state, lost: condition.isOutage)),
+          const SizedBox(width: Space.x3),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -118,7 +121,8 @@ class DeploymentTile extends StatelessWidget {
                 const SizedBox(height: Space.x1),
                 Row(
                   children: [
-                    Flexible(
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 108),
                       child: StatusLabel(deployment.state, text: condition.label, tone: condition.tone, dense: true),
                     ),
                     if (sub.isNotEmpty) ...[

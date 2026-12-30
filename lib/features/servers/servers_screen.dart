@@ -6,6 +6,7 @@ import '../../core/models/resources.dart';
 import '../../core/util/format.dart';
 import '../../router.dart';
 import '../../state/data.dart';
+import '../../ui/drawings/looks.dart';
 import '../../ui/icons.dart';
 import '../../ui/theme/theme.dart';
 import '../../ui/theme/tokens.dart';
@@ -88,24 +89,31 @@ class ServerTile extends StatelessWidget {
     final sub = [if (region.isNotEmpty) region, if (version != null) 'v$version'].join(' · ');
     return Panel(
       onTap: () => context.push(Routes.server(server.id)),
-      padding: const EdgeInsets.fromLTRB(Space.x4, Space.x3, Space.x3, Space.x3),
+      padding: const EdgeInsets.all(Space.x3),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
+              RowGlyph.server(linkOf(server)),
+              const SizedBox(width: Space.x3),
               Expanded(
-                child: Text(server.name, style: context.text.titleSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(server.name, style: context.text.titleSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    if (sub.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(sub, style: context.text.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    ],
+                  ],
+                ),
               ),
               StatusLabel(server.state, dense: true),
               const SizedBox(width: Space.x1),
               Icon(Ic.chevronRight, size: 18, color: p.textMuted),
             ],
           ),
-          if (sub.isNotEmpty) ...[
-            const SizedBox(height: 2),
-            Text(sub, style: context.text.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
-          ],
           if (stats != null && server.state == 'Ok') ...[
             const SizedBox(height: Space.x3),
             Row(

@@ -3,7 +3,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:komodo_hub/features/overview/overview_screen.dart';
 import 'package:komodo_hub/features/stacks/stack_detail_screen.dart';
 import 'package:komodo_hub/features/stacks/stacks_screen.dart';
+import 'package:komodo_hub/ui/drawings/containers.dart';
+import 'package:komodo_hub/ui/drawings/drawing.dart';
 import 'package:komodo_hub/ui/widgets/status.dart';
+import 'package:komodo_hub/ui/widgets/surfaces.dart';
 
 import '../support/fake_client.dart';
 import '../support/harness.dart';
@@ -45,14 +48,12 @@ void main() {
         },
       );
 
-  Tone dotOf(WidgetTester tester, String name) => tester
-      .widget<StatusDot>(
-        find.descendant(
-          of: find.ancestor(of: find.text(name), matching: find.byType(Row)).first,
-          matching: find.byType(StatusDot),
-        ),
-      )
-      .tone;
+  /// How the row of [name] draws it.
+  Look lookOfRow(WidgetTester tester, String name) {
+    final row = find.ancestor(of: find.text(name), matching: find.byType(Panel)).first;
+    final view = tester.widget<DrawingView>(find.descendant(of: row, matching: find.byType(DrawingView)));
+    return (view.drawing as ContainerGlyph).look;
+  }
 
   testWidgets('a stack taken down on purpose is a grey count and needs no attention', (tester) async {
     await pumpScreen(
@@ -80,8 +81,48 @@ void main() {
     );
     expect(find.text('1 unhealthy · 1 down'), findsOneWidget);
     expect(find.text('Stack · Down on atlas · The last deploy failed'), findsOneWidget);
-    expect(dotOf(tester, 'reverse-dns'), Tone.danger);
+    expect(lookOfRow(tester, 'reverse-dns'), Look.lost);
     expect(find.text('web'), findsNothing);
+    await finish(tester);
+  });
+
+  testWidgets('the drawings tell a stack taken down from one that failed', (tester) async {
+    Map<String, Object> withService(String id, String name) => {
+      ..._stack(id, name, 'down'),
+      'info': {
+        'state': 'down',
+        'server_id': 's1',
+        'server_name': 'atlas',
+        'services': [
+          {'service': 'web', 'image': 'caddy:2'},
+        ],
+      },
+    };
+    final c = FakeKomodoClient(
+      fixtures: {
+        ...client(
+          [withService('b', 'failed'), withService('c', 'retired')],
+          [_update('b', 'DeployStack', success: false), _update('c', 'DestroyStack')],
+        ).fixtures,
+        'ListStackServices': [
+          {'service': 'web', 'image': 'caddy:2'},
+        ],
+      },
+    );
+    await pumpScreen(tester, const StacksScreen(), client: c);
+    expect(lookOfRow(tester, 'failed'), Look.lost);
+    expect(lookOfRow(tester, 'retired'), Look.down);
+    for (final (id, look) in [('b', Look.lost), ('c', Look.down)]) {
+      await pumpScreen(
+        tester,
+        StackDetailScreen(key: ValueKey(id), id: id),
+        client: c,
+      );
+      final view = tester.widget<DrawingView>(
+        find.byWidgetPredicate((w) => w is DrawingView && w.drawing is StackDrawing),
+      );
+      expect((view.drawing as StackDrawing).units, [Unit('web', look)]);
+    }
     await finish(tester);
   });
 

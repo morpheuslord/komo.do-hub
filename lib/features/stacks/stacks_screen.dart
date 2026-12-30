@@ -7,6 +7,7 @@ import '../../router.dart';
 import '../../state/actions.dart';
 import '../../state/conditions.dart';
 import '../../state/data.dart';
+import '../../ui/drawings/looks.dart';
 import '../../ui/icons.dart';
 import '../../ui/theme/theme.dart';
 import '../../ui/theme/tokens.dart';
@@ -142,9 +143,11 @@ class StackTile extends StatelessWidget {
     final sub = [?place, ?(condition.reason ?? count)].join(' · ');
     return Panel(
       onTap: () => context.push(Routes.stack(stack.id)),
-      padding: const EdgeInsets.fromLTRB(Space.x4, Space.x3, Space.x1, Space.x3),
+      padding: const EdgeInsets.fromLTRB(Space.x3, Space.x3, Space.x1, Space.x3),
       child: Row(
         children: [
+          RowGlyph.container(lookOf(stack.state, lost: condition.isOutage)),
+          const SizedBox(width: Space.x3),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -153,7 +156,8 @@ class StackTile extends StatelessWidget {
                 const SizedBox(height: Space.x1),
                 Row(
                   children: [
-                    Flexible(
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 108),
                       child: StatusLabel(stack.state, text: condition.label, tone: condition.tone, dense: true),
                     ),
                     if (sub.isNotEmpty) ...[

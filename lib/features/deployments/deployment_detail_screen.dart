@@ -10,6 +10,7 @@ import '../../router.dart';
 import '../../state/actions.dart';
 import '../../state/conditions.dart';
 import '../../state/data.dart';
+import '../../ui/drawings/looks.dart';
 import '../../ui/icons.dart';
 import '../../ui/theme/theme.dart';
 import '../../ui/theme/tokens.dart';
@@ -83,6 +84,7 @@ class DeploymentDetailScreen extends ConsumerWidget {
               children: [
                 ?notice,
                 _Header(deployment: d, condition: ref.watch(conditionsProvider).of(d), place: placeOf(d, names)),
+                _Drawing(deployment: d, lost: ref.watch(conditionsProvider).of(d).isOutage, container: containerQuery),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(Space.x4, Space.x4, Space.x4, 0),
                   child: Column(
@@ -167,6 +169,32 @@ class _Header extends StatelessWidget {
           ],
         ],
       ),
+    );
+  }
+}
+
+/// The deployment's container on its stand, with its ports and volumes.
+class _Drawing extends ConsumerWidget {
+  const _Drawing({required this.deployment, required this.lost, required this.container});
+
+  final ResourceItem deployment;
+
+  /// Down from an outage, and not on purpose.
+  final bool lost;
+  final Query container;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final running = deployment.state == 'running';
+    final stats = running
+        ? J.of(ref.watch(queryProvider(Query('GetDeploymentStats', {'deployment': deployment.id}))).value)
+        : null;
+    final c = J.of(ref.watch(queryProvider(container)).value);
+    return ContainerScene(
+      name: deployment.name,
+      look: lookOf(deployment.state, lost: lost),
+      container: c.has('container') ? ContainerItem(c.obj('container')) : null,
+      stats: stats,
     );
   }
 }

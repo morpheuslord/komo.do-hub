@@ -12,6 +12,9 @@ import '../../state/actions.dart';
 import '../../state/conditions.dart';
 import '../../state/data.dart';
 import '../../state/session.dart';
+import '../../ui/drawings/drawing.dart';
+import '../../ui/drawings/looks.dart';
+import '../../ui/drawings/servers.dart';
 import '../../ui/icons.dart';
 import '../../ui/theme/theme.dart';
 import '../../ui/theme/tokens.dart';
@@ -64,6 +67,7 @@ class ServerDetailScreen extends ConsumerWidget {
               children: [
                 ?notice,
                 _Header(server: server),
+                _Drawing(server: server, stats: stats.value),
                 if (ok) ...[
                   Padding(
                     padding: const EdgeInsets.fromLTRB(Space.x4, Space.x4, Space.x4, 0),
@@ -138,6 +142,24 @@ class _Header extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The server with its lid off, its parts showing the same figures as the
+/// bars under "Now".
+class _Drawing extends StatelessWidget {
+  const _Drawing({required this.server, required this.stats});
+
+  final ResourceItem server;
+  final dynamic stats;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(Space.x4, Space.x3, Space.x4, 0),
+    child: DrawingView(
+      ServerDrawing(figuresOf(server, stats: stats == null ? null : SystemStatsView(J.of(stats)))),
+      maxHeight: 250,
+    ),
+  );
 }
 
 class _Actions extends ConsumerWidget {
@@ -599,6 +621,7 @@ class _RunsHere extends ConsumerWidget {
               state: r.state,
               stateText: conditions.of(r).label,
               tone: conditions.of(r).tone,
+              leading: RowGlyph.container(lookOf(r.state, lost: conditions.of(r).isOutage)),
               subtitle: [r.kind.singular, ?conditions.of(r).reason].join(' · '),
               onTap: () => context.push(Routes.detail(r.kind, r.id)),
             ),

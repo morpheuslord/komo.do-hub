@@ -7,6 +7,7 @@ import '../../core/util/json.dart';
 import '../../router.dart';
 import '../../state/actions.dart';
 import '../../state/data.dart';
+import '../../ui/drawings/looks.dart';
 import '../../ui/icons.dart';
 import '../../ui/theme/theme.dart';
 import '../../ui/theme/tokens.dart';
@@ -174,9 +175,11 @@ class ContainerTile extends StatelessWidget {
     return Panel(
       onTap: canOpen ? () => context.push(Routes.container(serverId, c.name)) : null,
       onLongPress: canOpen ? () => _quickSteps(context, serverId) : null,
-      padding: const EdgeInsets.fromLTRB(Space.x4, Space.x3, Space.x3, Space.x3),
+      padding: const EdgeInsets.all(Space.x3),
       child: Row(
         children: [
+          RowGlyph.container(lookOf(containerState(c))),
+          const SizedBox(width: Space.x3),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

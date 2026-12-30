@@ -9,6 +9,9 @@ import '../../router.dart';
 import '../../state/actions.dart';
 import '../../state/conditions.dart';
 import '../../state/data.dart';
+import '../../ui/drawings/containers.dart';
+import '../../ui/drawings/drawing.dart';
+import '../../ui/drawings/looks.dart';
 import '../../ui/icons.dart';
 import '../../ui/theme/theme.dart';
 import '../../ui/theme/tokens.dart';
@@ -266,6 +269,7 @@ class StackDetailScreen extends ConsumerWidget {
                 ?notice,
                 _Header(stack: stack, condition: ref.watch(conditionsProvider).of(stack), place: placeOf(stack, names)),
                 ..._notices(stack),
+                _Drawing(stack: stack, lost: ref.watch(conditionsProvider).of(stack).isOutage),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(Space.x4, Space.x4, Space.x4, 0),
                   child: Column(
@@ -317,6 +321,59 @@ class StackDetailScreen extends ConsumerWidget {
           tone: NoticeTone.danger,
         ),
     ];
+  }
+}
+
+/// The services of [stack] in the order its list and drawing number them.
+List<StackServiceItem> _sorted(dynamic raw) =>
+    jList(raw).map(StackServiceItem.new).toList()..sort((a, b) => a.service.compareTo(b.service));
+
+/// A service's state, with its health check counted in.
+String _serviceState(StackServiceItem s) => s.container == null ? s.state : containerState(s.container!);
+
+/// The look of one service. While the whole stack deploys, so does each of
+/// its services.
+///
+/// Without a container it is only wrong when the stack is down from an outage
+/// ([lost]) or the rest of the stack is up.
+Look _lookOfService(ResourceItem stack, StackServiceItem s, {required bool lost}) => toneOf(stack.state) == Tone.busy
+    ? Look.busy
+    : lookOf(_serviceState(s), lost: s.container == null && (lost || toneOf(stack.state) == Tone.danger));
+
+/// The stack as a frame of containers, numbered like the services below.
+class _Drawing extends ConsumerWidget {
+  const _Drawing({required this.stack, required this.lost});
+
+  final ResourceItem stack;
+
+  /// Down from an outage, and not on purpose.
+  final bool lost;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final value = ref.watch(queryProvider(Query('ListStackServices', {'stack': stack.id})));
+    final List<Unit> units;
+    if (value.hasValue) {
+      units = [for (final s in _sorted(value.value)) Unit(s.service, _lookOfService(stack, s, lost: lost))];
+    } else {
+      // Until the services are in, the stack's own state stands for all of
+      // them, unless it only says that some are not well.
+      final whole = lookOf(stack.state, lost: lost);
+      final names = [for (final s in stack.info.objs('services')) s.str('service')]..sort();
+      units = [for (final n in names) Unit(n, whole == Look.unhealthy ? Look.unknown : whole)];
+    }
+    if (units.isEmpty && value.hasValue) return const SizedBox.shrink();
+    final drawing = StackDrawing(stack.name, units);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(Space.x4, Space.x3, Space.x4, 0),
+      child: Column(
+        children: [
+          DrawingView(drawing, maxHeight: 300),
+          if (units.length > StackDrawing.cap)
+            Text('The first ${StackDrawing.cap} of ${units.length} services', style: context.text.bodySmall),
+        ],
+      ),
+    );
   }
 }
 
@@ -552,14 +609,14 @@ class _Services extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final value = ref.watch(queryProvider(Query('ListStackServices', {'stack': stack.id})));
-    final services = jList(value.value).map(StackServiceItem.new).toList()
-      ..sort((a, b) => a.service.compareTo(b.service));
+    final services = _sorted(value.value);
     final server = ref
         .watch(resourcesProvider(ResourceKind.server))
         .value
         ?.where((s) => s.id == stack.serverId)
         .firstOrNull;
     final running = services.where((s) => s.state == 'running').length;
+    final lost = ref.watch(conditionsProvider).of(stack).isOutage;
 
     final Widget body;
     if (!value.hasValue && value.isLoading) {
@@ -581,10 +638,10 @@ class _Services extends ConsumerWidget {
       body = Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (final s in services)
+          for (final (i, s) in services.indexed)
             Padding(
               padding: const EdgeInsets.fromLTRB(Space.x4, 0, Space.x4, Space.x2),
-              child: _ServiceTile(stack: stack, service: s, server: server),
+              child: _ServiceTile(stack: stack, service: s, number: i + 1, lost: lost, server: server),
             ),
         ],
       );
@@ -605,31 +662,47 @@ class _Services extends ConsumerWidget {
 }
 
 class _ServiceTile extends StatelessWidget {
-  const _ServiceTile({required this.stack, required this.service, this.server});
+  const _ServiceTile({
+    required this.stack,
+    required this.service,
+    required this.number,
+    required this.lost,
+    this.server,
+  });
 
   final ResourceItem stack;
   final StackServiceItem service;
+
+  /// Its number in the drawing.
+  final int number;
+
+  /// Whether the stack is down from an outage.
+  final bool lost;
   final ResourceItem? server;
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
     final c = service.container;
-    final state = c == null ? service.state : containerState(c);
+    final state = _serviceState(service);
     final ports = c?.ports ?? const <PortMapping>[];
     final update = service.json.boolean('update_available');
     final image = service.image.isNotEmpty ? service.image : (c?.image ?? '');
     return Panel(
       onTap: () => _open(context),
-      padding: const EdgeInsets.fromLTRB(Space.x4, Space.x3, Space.x2, Space.x3),
+      padding: const EdgeInsets.fromLTRB(Space.x3, Space.x3, Space.x2, Space.x3),
       child: Row(
         children: [
+          RowGlyph.container(_lookOfService(stack, service, lost: lost)),
+          const SizedBox(width: Space.x3),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
+                    Text('$number', style: monoStyle(context, size: 12, color: p.textMuted)),
+                    const SizedBox(width: Space.x2),
                     Expanded(
                       child: Text(
                         service.service,

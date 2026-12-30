@@ -20,8 +20,12 @@ import 'package:komodo_hub/features/stacks/stack_detail_screen.dart';
 import 'package:komodo_hub/features/stacks/stack_editor_screen.dart';
 import 'package:komodo_hub/features/stacks/stacks_screen.dart';
 import 'package:komodo_hub/features/updates/updates_screen.dart';
+import 'package:komodo_hub/ui/drawings/drawing.dart';
+import 'package:komodo_hub/ui/drawings/servers.dart';
 
+import '../support/fake_client.dart';
 import '../support/harness.dart';
+import '../support/showcase.dart';
 
 /// Renders every main screen in both themes against a fake Komodo and fails
 /// on any exception or overflow. With SCREENSHOTS=1 it also writes PNGs to
@@ -58,10 +62,29 @@ void main() {
     for (final entry in screens.entries) {
       final name = '${entry.key}_${dark ? 'dark' : 'light'}';
       testWidgets(name, (tester) async {
-        await pumpScreen(tester, entry.value(), dark: dark);
+        await pumpScreen(
+          tester,
+          entry.value(),
+          dark: dark,
+          client: FakeKomodoClient(fixtures: showcaseFixtures()),
+        );
         expect(tester.takeException(), isNull);
         if (screenshots) {
           await expectLater(find.byType(MaterialApp), matchesGoldenFile('../goldens/$name.png'));
+        }
+        if (entry.key == 'overview') {
+          // The rack sits below what needs attention.
+          final rack = find.byWidgetPredicate((w) => w is DrawingView && w.drawing is RackDrawing);
+          await tester.scrollUntilVisible(rack, 300, scrollable: find.byType(Scrollable).first);
+          await Scrollable.ensureVisible(tester.element(rack));
+          await settle(tester);
+          expect(tester.takeException(), isNull);
+          if (screenshots) {
+            await expectLater(
+              find.byType(MaterialApp),
+              matchesGoldenFile('../goldens/overview_rack_${dark ? 'dark' : 'light'}.png'),
+            );
+          }
         }
         // Let pending animations and timers finish before teardown.
         await tester.pumpWidget(const SizedBox());

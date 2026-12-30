@@ -12,6 +12,9 @@ import '../../router.dart';
 import '../../state/actions.dart';
 import '../../state/data.dart';
 import '../../state/session.dart';
+import '../../ui/drawings/containers.dart';
+import '../../ui/drawings/drawing.dart';
+import '../../ui/drawings/looks.dart';
 import '../../ui/icons.dart';
 import '../../ui/theme/theme.dart';
 import '../../ui/theme/tokens.dart';
@@ -77,6 +80,43 @@ class ContainerStatsPanel extends StatelessWidget {
           ),
           for (final (k, v) in rows) ...[const Divider(indent: Space.x4), KeyValueRow(k, v, mono: true)],
         ],
+      ),
+    );
+  }
+}
+
+/// A container on its stand, for the container and deployment screens: its
+/// state, usage, published ports and volumes.
+class ContainerScene extends StatelessWidget {
+  const ContainerScene({super.key, required this.name, required this.look, this.container, this.stats});
+
+  final String name;
+  final Look look;
+  final ContainerItem? container;
+  final J? stats;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = stats;
+    double? usage(String key) {
+      if (s == null || !s.has(key)) return null;
+      final v = parsePercent(s.str(key));
+      return v.isFinite ? v.clamp(0, 100).toDouble() : null;
+    }
+
+    final ports = {for (final p in container?.ports ?? const <PortMapping>[]) ?p.publicPort};
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(Space.x4, Space.x3, Space.x4, 0),
+      child: DrawingView(
+        DeploymentDrawing(
+          name: name,
+          look: look,
+          cpu: usage('cpu_perc'),
+          memory: usage('mem_perc'),
+          ports: ports.length,
+          volumes: container?.volumes.length ?? 0,
+        ),
+        maxHeight: 240,
       ),
     );
   }
@@ -297,6 +337,12 @@ class ContainerDetailScreen extends ConsumerWidget {
               children: [
                 ?notice,
                 _Header(container: c, serverName: server?.name),
+                ContainerScene(
+                  name: c.name,
+                  look: lookOf(containerState(c)),
+                  container: c,
+                  stats: running && hasStats ? c.stats : null,
+                ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(Space.x4, Space.x4, Space.x4, 0),
                   child: Column(
