@@ -6,7 +6,23 @@ All notable changes to Komodo Hub are in this file. The format is based on
 
 ## [Unreleased]
 
-Nothing yet.
+### Added
+
+- Replace the whole compose file or environment of a stack with a file from
+  the phone, such as a `.yaml` or `.env`, when creating or editing one. Undo
+  brings the old text back. Uses Android's file picker, with no storage
+  permission.
+- The number of lines and the size of the text above the stack editor.
+- Why a stack or deployment is down, in the lists and on its screen.
+
+### Changed
+
+- Down no longer counts as unhealthy. A stack or deployment that was taken
+  down or stopped on purpose is grey, has its own count on the overview and
+  isn't under Needs attention.
+- Red is for outages: a server or its Docker that can't be reached, a failed
+  deploy or start, and containers that ended with an error. Stacks on an
+  unreachable server now count as unhealthy; before, they weren't counted.
 
 ## [2.0.1] - 2026-12-29
 

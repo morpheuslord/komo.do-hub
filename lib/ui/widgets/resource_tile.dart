@@ -16,6 +16,7 @@ class ResourceTile extends StatelessWidget {
     required this.name,
     required this.state,
     this.stateText,
+    this.tone,
     this.subtitle,
     this.meta,
     this.trailing,
@@ -27,6 +28,9 @@ class ResourceTile extends StatelessWidget {
   final String name;
   final String state;
   final String? stateText;
+
+  /// Overrides the tone of [state].
+  final Tone? tone;
   final String? subtitle;
 
   /// Quiet figures on the right of the state line, like "3/3".
@@ -54,7 +58,9 @@ class ResourceTile extends StatelessWidget {
                 const SizedBox(height: Space.x1),
                 Row(
                   children: [
-                    Flexible(child: StatusLabel(state, text: stateText, dense: true)),
+                    Flexible(
+                      child: StatusLabel(state, text: stateText, tone: tone, dense: true),
+                    ),
                     if (subtitle != null && subtitle!.isNotEmpty) ...[
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: Space.x2),

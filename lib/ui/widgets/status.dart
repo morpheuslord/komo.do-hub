@@ -28,13 +28,15 @@ Tone toneOf(String state) {
     'queued',
     'pending',
   };
-  const danger = {'notok', 'not ok', 'failed', 'error', 'dead', 'unhealthy', 'critical', 'down'};
-  const warning = {'paused', 'partial', 'warning', 'not deployed', 'notdeployed', 'unknown', 'created', 'missing'};
+  const danger = {'notok', 'not ok', 'failed', 'error', 'dead', 'unhealthy', 'critical'};
+  const warning = {'paused', 'partial', 'warning', 'unknown', 'created', 'missing'};
   if (success.contains(s)) return Tone.success;
   if (busy.contains(s)) return Tone.busy;
   if (danger.contains(s)) return Tone.danger;
   if (warning.contains(s)) return Tone.warning;
-  return Tone.idle; // stopped, exited, disabled and anything else
+  // Stopped, exited, down, not deployed, disabled and anything else. What is
+  // off may be off on purpose; conditions.dart tells when it is an outage.
+  return Tone.idle;
 }
 
 Color toneColor(BuildContext context, Tone tone) {
@@ -109,17 +111,20 @@ class _StatusDotState extends State<StatusDot> with SingleTickerProviderStateMix
 
 /// A status dot followed by its state in words.
 class StatusLabel extends StatelessWidget {
-  const StatusLabel(this.state, {super.key, this.text, this.dense = false});
+  const StatusLabel(this.state, {super.key, this.text, this.tone, this.dense = false});
 
   final String state;
 
   /// Overrides the words shown, keeping the colour of [state].
   final String? text;
+
+  /// Overrides the tone of [state], for one whose reason is known.
+  final Tone? tone;
   final bool dense;
 
   @override
   Widget build(BuildContext context) {
-    final tone = toneOf(state);
+    final tone = this.tone ?? toneOf(state);
     final color = tone == Tone.idle ? context.palette.textSecondary : toneColor(context, tone);
     return Semantics(
       label: 'Status: ${text ?? Fmt.state(state)}',

@@ -2,7 +2,7 @@
 
 The app has five tabs at the bottom: **Overview**, **Servers**, **Stacks**, **Containers** and **More**. Everything else opens from those. On a wide screen, such as a tablet in landscape, the tabs move to a rail on the side.
 
-The app reads and runs things on Komodo. It does not edit configuration: to change a stack's compose file, a deployment's settings or a build's config, use Komodo's web interface.
+The app reads and runs things on Komodo, and creates and edits stacks and deployments. For the config of anything else, such as a build, use Komodo's web interface.
 
 ## Overview
 
@@ -13,8 +13,8 @@ The app reads and runs things on Komodo. It does not edit configuration: to chan
 </figure>
 </div>
 
-- Servers, stacks and deployments: how many are healthy, and how many are unhealthy or down.
-- **Needs attention:** servers, stacks and deployments in a bad state, in one list.
+- Servers, stacks and deployments: how many are running, how many are unhealthy (red), and how many are down or stopped without a problem (grey). See [Down or unhealthy](#down-or-unhealthy).
+- **Needs attention:** servers, stacks, deployments and builds with an outage, in one list. What you took down on purpose isn't in it.
 - Every server with its CPU, memory and disk use.
 - Recent updates, with a link to all of them.
 - A dot in the app bar that shows whether live updates are coming in.
@@ -52,6 +52,30 @@ A stack's screen shows where it runs, whether what is deployed is current (image
 - Steps for the whole stack: deploy, deploy if changed, restart, start, stop, pause, unpause, pull images and destroy.
 - Steps for one service: restart, start, stop, and deploy that service.
 - Logs for each service, and a terminal for each running service.
+
+### Edit a stack
+
+**Edit** opens the compose file, the environment and the settings of a stack. To replace the whole compose file or environment, tap **Replace with a file** above the editor and pick the file on your phone, such as a `.yaml` or `.env`. **Undo** brings the old text back, and nothing reaches Komodo until you save.
+
+Android's file picker hides files whose name starts with a dot. To pick a file named `.env`, open the picker's menu and turn on **Show hidden files**.
+
+The file can be up to 1 MB and has to be saved as UTF-8. The app gets access to that one file only. The number of lines and the size above the editor tell you whether a long paste arrived whole.
+
+### Down or unhealthy
+
+Komodo reports a stack without containers as down, whatever the reason. The app looks up the reason, for stacks and deployments:
+
+| Shown as | When |
+| --- | --- |
+| Grey | The last step in Komodo stopped it, took it down or cancelled its deploy |
+| Grey | It was never deployed, or its containers were removed on the server, outside Komodo |
+| Grey | Its containers ended without an error, or were told to stop |
+| Grey | Its server is disabled in Komodo |
+| Red | Its server, or Docker on it, can't be reached |
+| Red | The last deploy, start or restart failed |
+| Red | A container ended with an error, such as exit code 1, or 255 after a power cut |
+
+Komodo doesn't record who removes containers on a server directly, so the app can't tell why that was done and shows it in grey, with that reason.
 
 ## Deployments
 

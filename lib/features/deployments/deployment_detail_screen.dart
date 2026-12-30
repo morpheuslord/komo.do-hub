@@ -8,6 +8,7 @@ import '../../core/util/format.dart';
 import '../../core/util/json.dart';
 import '../../router.dart';
 import '../../state/actions.dart';
+import '../../state/conditions.dart';
 import '../../state/data.dart';
 import '../../ui/icons.dart';
 import '../../ui/theme/theme.dart';
@@ -81,7 +82,7 @@ class DeploymentDetailScreen extends ConsumerWidget {
               padding: const EdgeInsets.only(bottom: Space.x10),
               children: [
                 ?notice,
-                _Header(deployment: d, place: placeOf(d, names)),
+                _Header(deployment: d, condition: ref.watch(conditionsProvider).of(d), place: placeOf(d, names)),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(Space.x4, Space.x4, Space.x4, 0),
                   child: Column(
@@ -127,9 +128,10 @@ class DeploymentDetailScreen extends ConsumerWidget {
 }
 
 class _Header extends StatelessWidget {
-  const _Header({required this.deployment, this.place});
+  const _Header({required this.deployment, required this.condition, this.place});
 
   final ResourceItem deployment;
+  final Condition condition;
   final String? place;
 
   @override
@@ -142,7 +144,8 @@ class _Header extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          StatusLabel(d.state),
+          StatusLabel(d.state, text: condition.label, tone: condition.tone),
+          ConditionReason(condition),
           if (facts.isNotEmpty) ...[
             const SizedBox(height: Space.x2),
             Text(facts.join(' · '), style: context.text.bodySmall),

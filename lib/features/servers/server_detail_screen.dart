@@ -9,6 +9,7 @@ import '../../core/util/format.dart';
 import '../../core/util/json.dart';
 import '../../router.dart';
 import '../../state/actions.dart';
+import '../../state/conditions.dart';
 import '../../state/data.dart';
 import '../../state/session.dart';
 import '../../ui/icons.dart';
@@ -585,6 +586,7 @@ class _RunsHere extends ConsumerWidget {
         .where((d) => d.serverId == server.id)
         .toList();
     if (stacks.isEmpty && deployments.isEmpty) return const SizedBox.shrink();
+    final conditions = ref.watch(conditionsProvider);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -595,7 +597,9 @@ class _RunsHere extends ConsumerWidget {
             child: ResourceTile(
               name: r.name,
               state: r.state,
-              subtitle: r.kind.singular,
+              stateText: conditions.of(r).label,
+              tone: conditions.of(r).tone,
+              subtitle: [r.kind.singular, ?conditions.of(r).reason].join(' · '),
               onTap: () => context.push(Routes.detail(r.kind, r.id)),
             ),
           ),

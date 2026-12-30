@@ -8,6 +8,7 @@ import '../../core/models/resources.dart';
 import '../../core/util/format.dart';
 import '../../core/util/json.dart';
 import '../../router.dart';
+import '../../state/conditions.dart';
 import '../../state/data.dart';
 import '../../state/session.dart';
 import '../../ui/icons.dart';
@@ -154,6 +155,25 @@ class _Summary extends ConsumerWidget {
     final stacks = J.of(ref.watch(queryProvider(_stacksSummary)).value);
     final deployments = J.of(ref.watch(queryProvider(_deploymentsSummary)).value);
     final alerts = J.of(ref.watch(queryProvider(_openAlerts)).value).objs('alerts');
+    final conditions = ref.watch(conditionsProvider);
+
+    /// What isn't running, counted from the same conditions the lists show.
+    (int, String) offOf(ResourceKind kind) {
+      final list = ref.watch(resourcesProvider(kind)).value ?? const <ResourceItem>[];
+      final all = [
+        for (final r in list)
+          if (!r.template) conditions.of(r),
+      ];
+      final quiet = <String, int>{};
+      for (final c in all) {
+        if (c.tone != Tone.idle && c.tone != Tone.warning) continue;
+        quiet.update(c.label.toLowerCase(), (n) => n + 1, ifAbsent: () => 1);
+      }
+      return (all.where((c) => c.isOutage).length, [for (final e in quiet.entries) '${e.value} ${e.key}'].join(', '));
+    }
+
+    final (stackOutages, stacksOff) = offOf(ResourceKind.stack);
+    final (deploymentOutages, deploymentsOff) = offOf(ResourceKind.deployment);
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(Space.x4, Space.x3, Space.x4, 0),
@@ -177,8 +197,9 @@ class _Summary extends ConsumerWidget {
                   label: 'Stacks running',
                   value: stacks.integer('running'),
                   total: stacks.integer('total'),
-                  problem: stacks.integer('unhealthy') + stacks.integer('down'),
-                  problemLabel: 'unhealthy or down',
+                  problem: stackOutages,
+                  problemLabel: 'unhealthy',
+                  note: stacksOff,
                   onTap: () => StatefulNavigationShell.maybeOf(context)?.goBranch(2),
                 ),
               ),
@@ -192,8 +213,9 @@ class _Summary extends ConsumerWidget {
                   label: 'Deployments running',
                   value: deployments.integer('running'),
                   total: deployments.integer('total'),
-                  problem: deployments.integer('unhealthy'),
+                  problem: deploymentOutages,
                   problemLabel: 'unhealthy',
+                  note: deploymentsOff,
                   onTap: () => context.push(Routes.deployments),
                 ),
               ),
@@ -222,6 +244,7 @@ class _Stat extends StatelessWidget {
     this.total,
     this.problem = 0,
     this.problemLabel = '',
+    this.note = '',
     this.onTap,
   });
 
@@ -230,6 +253,9 @@ class _Stat extends StatelessWidget {
   final int? total;
   final int problem;
   final String problemLabel;
+
+  /// What is off without being a problem, like `1 down`.
+  final String note;
   final VoidCallback? onTap;
 
   @override
@@ -256,9 +282,19 @@ class _Stat extends StatelessWidget {
             ),
           ),
           const SizedBox(height: Space.x1),
-          Text(
-            problem > 0 ? '$problem $problemLabel' : 'Nothing wrong',
-            style: context.text.labelSmall!.copyWith(color: problem > 0 ? p.tones.danger : p.textMuted),
+          Text.rich(
+            TextSpan(
+              children: [
+                if (problem > 0)
+                  TextSpan(
+                    text: '$problem $problemLabel',
+                    style: TextStyle(color: p.tones.danger),
+                  ),
+                if (problem > 0 && note.isNotEmpty) const TextSpan(text: ' · '),
+                TextSpan(text: problem == 0 && note.isEmpty ? 'Nothing wrong' : note),
+              ],
+            ),
+            style: context.text.labelSmall!.copyWith(color: p.textMuted),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
@@ -268,16 +304,28 @@ class _Stat extends StatelessWidget {
   }
 }
 
-/// Servers, stacks and deployments in a bad state, in one list.
+/// Servers, stacks, deployments and builds with an outage, in one list. What
+/// was stopped or taken down on purpose isn't here.
 class _Attention extends ConsumerWidget {
   const _Attention();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final conditions = ref.watch(conditionsProvider);
     final items = <ResourceItem>[];
+    // What a server takes down with it counts in the server's own row.
+    final affected = <String, int>{};
     for (final kind in [ResourceKind.server, ResourceKind.stack, ResourceKind.deployment, ResourceKind.build]) {
-      final list = ref.watch(resourcesProvider(kind)).value ?? const [];
-      items.addAll(list.where((r) => !r.template && toneOf(r.state) == Tone.danger));
+      for (final r in ref.watch(resourcesProvider(kind)).value ?? const <ResourceItem>[]) {
+        final condition = conditions.of(r);
+        if (r.template || !condition.isOutage) continue;
+        final server = condition.serverId;
+        if (server == null) {
+          items.add(r);
+        } else {
+          affected.update(server, (n) => n + 1, ifAbsent: () => 1);
+        }
+      }
     }
     if (items.isEmpty) return const SizedBox.shrink();
     return Column(
@@ -287,7 +335,7 @@ class _Attention extends ConsumerWidget {
         for (final r in items.take(8))
           Padding(
             padding: const EdgeInsets.fromLTRB(Space.x4, 0, Space.x4, Space.x2),
-            child: _AttentionRow(item: r),
+            child: _AttentionRow(item: r, condition: conditions.of(r), affected: affected[r.id] ?? 0),
           ),
       ],
     );
@@ -295,19 +343,27 @@ class _Attention extends ConsumerWidget {
 }
 
 class _AttentionRow extends StatelessWidget {
-  const _AttentionRow({required this.item});
+  const _AttentionRow({required this.item, required this.condition, this.affected = 0});
 
   final ResourceItem item;
+  final Condition condition;
+
+  /// How many stacks and deployments can't be reached because of this server.
+  final int affected;
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    final where = item.serverName == null ? '' : ' on ${item.serverName}';
+    final why = affected > 0
+        ? '$affected ${affected == 1 ? 'stack or deployment' : 'stacks and deployments'} on it'
+        : condition.reason;
     return Panel(
       onTap: () => context.push(Routes.detail(item.kind, item.id)),
       padding: const EdgeInsets.symmetric(horizontal: Space.x4, vertical: Space.x3),
       child: Row(
         children: [
-          StatusDot(toneOf(item.state)),
+          StatusDot(condition.tone),
           const SizedBox(width: Space.x3),
           Expanded(
             child: Column(
@@ -315,7 +371,7 @@ class _AttentionRow extends StatelessWidget {
               children: [
                 Text(item.name, style: context.text.titleSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
                 Text(
-                  '${item.kind.singular} · ${Fmt.state(item.state)}${item.serverName == null ? '' : ' on ${item.serverName}'}',
+                  ['${item.kind.singular} · ${condition.label}$where', ?why].join(' · '),
                   style: context.text.bodySmall,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,

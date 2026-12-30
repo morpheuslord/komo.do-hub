@@ -93,7 +93,10 @@ void main() {
     expect(toneOf('Ok'), Tone.success);
     expect(toneOf('NotOk'), Tone.danger);
     expect(toneOf('deploying'), Tone.busy);
-    expect(toneOf('not_deployed'), Tone.warning);
+    expect(toneOf('unhealthy'), Tone.danger);
+    // Off isn't wrong by itself. test/state/conditions_test.dart has the rest.
+    expect(toneOf('down'), Tone.idle);
+    expect(toneOf('not_deployed'), Tone.idle);
     expect(toneOf('exited'), Tone.idle);
   });
 

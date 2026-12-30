@@ -7,6 +7,7 @@ import '../../core/models/resources.dart';
 import '../../core/util/json.dart';
 import '../../router.dart';
 import '../../state/actions.dart';
+import '../../state/conditions.dart';
 import '../../state/data.dart';
 import '../../ui/icons.dart';
 import '../../ui/theme/theme.dart';
@@ -194,6 +195,23 @@ class RecentUpdates extends ConsumerWidget {
   }
 }
 
+/// Why a stack or deployment isn't running, under its state.
+class ConditionReason extends StatelessWidget {
+  const ConditionReason(this.condition, {super.key});
+
+  final Condition condition;
+
+  @override
+  Widget build(BuildContext context) {
+    final detail = condition.detail;
+    if (detail == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: Space.x1),
+      child: Text(detail, style: context.text.bodyMedium!.copyWith(color: context.palette.textSecondary)),
+    );
+  }
+}
+
 // ---------------------------------------------------------------------------
 // The stack screen.
 // ---------------------------------------------------------------------------
@@ -246,7 +264,7 @@ class StackDetailScreen extends ConsumerWidget {
               padding: const EdgeInsets.only(bottom: Space.x10),
               children: [
                 ?notice,
-                _Header(stack: stack, place: placeOf(stack, names)),
+                _Header(stack: stack, condition: ref.watch(conditionsProvider).of(stack), place: placeOf(stack, names)),
                 ..._notices(stack),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(Space.x4, Space.x4, Space.x4, 0),
@@ -290,7 +308,8 @@ class StackDetailScreen extends ConsumerWidget {
     return [
       if (deployed.isNotEmpty && latest.isNotEmpty && deployed != latest)
         InlineNotice('Changes not deployed: ${_short(deployed)} is running, ${_short(latest)} is the latest commit'),
-      if (i.boolean('project_missing'))
+      // A stack that is down has no project on its server, and that's fine.
+      if (i.boolean('project_missing') && !const {'down', 'unknown'}.contains(stack.state.toLowerCase()))
         const InlineNotice('The compose project isn’t on the server. Deploy to create it', tone: NoticeTone.danger),
       if (missing.isNotEmpty)
         InlineNotice(
@@ -305,9 +324,10 @@ class StackDetailScreen extends ConsumerWidget {
 String _short(String hash) => hash.length > 7 ? hash.substring(0, 7) : hash;
 
 class _Header extends StatelessWidget {
-  const _Header({required this.stack, this.place});
+  const _Header({required this.stack, required this.condition, this.place});
 
   final ResourceItem stack;
+  final Condition condition;
   final String? place;
 
   @override
@@ -319,7 +339,8 @@ class _Header extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          StatusLabel(stack.state),
+          StatusLabel(stack.state, text: condition.label, tone: condition.tone),
+          ConditionReason(condition),
           if (facts.isNotEmpty) ...[
             const SizedBox(height: Space.x2),
             Text(facts.join(' · '), style: context.text.bodySmall),
@@ -618,7 +639,13 @@ class _ServiceTile extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: Space.x2),
-                    StatusLabel(state, dense: true),
+                    // A service without a container is only wrong while the rest
+                    // of its stack is up.
+                    StatusLabel(
+                      state,
+                      tone: c == null && toneOf(stack.state) == Tone.danger ? Tone.danger : null,
+                      dense: true,
+                    ),
                   ],
                 ),
                 if (c?.status != null) ...[

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/models/resources.dart';
 import '../../router.dart';
+import '../../state/conditions.dart';
 import '../../state/data.dart';
 import '../../ui/icons.dart';
 import '../../ui/theme/theme.dart';
@@ -38,6 +39,7 @@ class _DeploymentsScreenState extends ConsumerState<DeploymentsScreen> {
   Widget build(BuildContext context) {
     final value = ref.watch(resourcesProvider(ResourceKind.deployment));
     final names = placeNames(ref, value.value ?? const []);
+    final conditions = ref.watch(conditionsProvider);
     Future<void> refresh() => ref.read(queryProvider(Query(ResourceKind.deployment.listRequest)).notifier).refresh();
 
     return Scaffold(
@@ -73,7 +75,11 @@ class _DeploymentsScreenState extends ConsumerState<DeploymentsScreen> {
                     sliver: SliverList.separated(
                       itemCount: list.length,
                       separatorBuilder: (_, _) => const SizedBox(height: Space.x2),
-                      itemBuilder: (context, i) => DeploymentTile(deployment: list[i], place: placeOf(list[i], names)),
+                      itemBuilder: (context, i) => DeploymentTile(
+                        deployment: list[i],
+                        condition: conditions.of(list[i]),
+                        place: placeOf(list[i], names),
+                      ),
                     ),
                   ),
               ],
@@ -87,9 +93,10 @@ class _DeploymentsScreenState extends ConsumerState<DeploymentsScreen> {
 
 /// A deployment with its state, image and server.
 class DeploymentTile extends StatelessWidget {
-  const DeploymentTile({super.key, required this.deployment, this.place});
+  const DeploymentTile({super.key, required this.deployment, required this.condition, this.place});
 
   final ResourceItem deployment;
+  final Condition condition;
   final String? place;
 
   @override
@@ -97,6 +104,7 @@ class DeploymentTile extends StatelessWidget {
     final p = context.palette;
     final image = deployment.info.str('image');
     final update = deployment.info.boolean('update_available');
+    final sub = [?place, ?condition.reason].join(' · ');
     return Panel(
       onTap: () => context.push(Routes.deployment(deployment.id)),
       padding: const EdgeInsets.fromLTRB(Space.x4, Space.x3, Space.x3, Space.x3),
@@ -110,8 +118,10 @@ class DeploymentTile extends StatelessWidget {
                 const SizedBox(height: Space.x1),
                 Row(
                   children: [
-                    Flexible(child: StatusLabel(deployment.state, dense: true)),
-                    if (place != null) ...[
+                    Flexible(
+                      child: StatusLabel(deployment.state, text: condition.label, tone: condition.tone, dense: true),
+                    ),
+                    if (sub.isNotEmpty) ...[
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: Space.x2),
                         child: Text('·', style: context.text.labelSmall),
@@ -119,7 +129,7 @@ class DeploymentTile extends StatelessWidget {
                       Flexible(
                         flex: 2,
                         child: Text(
-                          place!,
+                          sub,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: context.text.labelSmall!.copyWith(color: p.textMuted),

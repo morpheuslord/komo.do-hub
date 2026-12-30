@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/models/resources.dart';
 import '../../router.dart';
 import '../../state/actions.dart';
+import '../../state/conditions.dart';
 import '../../state/data.dart';
 import '../../ui/icons.dart';
 import '../../ui/theme/theme.dart';
@@ -74,6 +75,7 @@ class _StacksScreenState extends ConsumerState<StacksScreen> {
   Widget build(BuildContext context) {
     final value = ref.watch(resourcesProvider(ResourceKind.stack));
     final names = placeNames(ref, value.value ?? const []);
+    final conditions = ref.watch(conditionsProvider);
     Future<void> refresh() => ref.read(queryProvider(Query(ResourceKind.stack.listRequest)).notifier).refresh();
 
     return Scaffold(
@@ -109,7 +111,8 @@ class _StacksScreenState extends ConsumerState<StacksScreen> {
                     sliver: SliverList.separated(
                       itemCount: list.length,
                       separatorBuilder: (_, _) => const SizedBox(height: Space.x2),
-                      itemBuilder: (context, i) => StackTile(stack: list[i], place: placeOf(list[i], names)),
+                      itemBuilder: (context, i) =>
+                          StackTile(stack: list[i], condition: conditions.of(list[i]), place: placeOf(list[i], names)),
                     ),
                   ),
               ],
@@ -123,9 +126,10 @@ class _StacksScreenState extends ConsumerState<StacksScreen> {
 
 /// A stack with its state, where it runs, its services and a quick deploy.
 class StackTile extends StatelessWidget {
-  const StackTile({super.key, required this.stack, this.place});
+  const StackTile({super.key, required this.stack, required this.condition, this.place});
 
   final ResourceItem stack;
+  final Condition condition;
   final String? place;
 
   @override
@@ -134,7 +138,8 @@ class StackTile extends StatelessWidget {
     final services = stack.info.objs('services');
     final updates = services.where((s) => s.boolean('update_available')).length;
     final count = services.isEmpty ? null : '${services.length} ${services.length == 1 ? 'service' : 'services'}';
-    final sub = [?place, ?count].join(' · ');
+    // Why it's down matters more than how many services it would have.
+    final sub = [?place, ?(condition.reason ?? count)].join(' · ');
     return Panel(
       onTap: () => context.push(Routes.stack(stack.id)),
       padding: const EdgeInsets.fromLTRB(Space.x4, Space.x3, Space.x1, Space.x3),
@@ -148,7 +153,9 @@ class StackTile extends StatelessWidget {
                 const SizedBox(height: Space.x1),
                 Row(
                   children: [
-                    Flexible(child: StatusLabel(stack.state, dense: true)),
+                    Flexible(
+                      child: StatusLabel(stack.state, text: condition.label, tone: condition.tone, dense: true),
+                    ),
                     if (sub.isNotEmpty) ...[
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: Space.x2),

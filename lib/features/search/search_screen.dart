@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/models/resources.dart';
 import '../../core/util/json.dart';
 import '../../router.dart';
+import '../../state/conditions.dart';
 import '../../state/data.dart';
 import '../../ui/icons.dart';
 import '../../ui/theme/theme.dart';
@@ -96,7 +97,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               : Divider(height: 1, color: p.hairline),
         ),
       ),
-      body: _results(context, lists, containersValue),
+      body: _results(context, lists, containersValue, ref.watch(conditionsProvider)),
     );
   }
 
@@ -104,6 +105,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     BuildContext context,
     Map<ResourceKind, AsyncValue<List<ResourceItem>>> lists,
     AsyncValue<dynamic> containersValue,
+    Conditions conditions,
   ) {
     final q = _query.trim();
     if (q.isEmpty) {
@@ -125,6 +127,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             ResourceTile(
               name: r.name,
               state: r.state,
+              stateText: conditions.of(r).label,
+              tone: conditions.of(r).tone,
               subtitle: _subtitle(r),
               onTap: () => context.push(Routes.detail(r.kind, r.id)),
             ),
