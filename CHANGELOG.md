@@ -14,6 +14,16 @@ All notable changes to Komodo Hub are in this file. The format is based on
   permission.
 - The number of lines and the size of the text above the stack editor.
 - Why a stack or deployment is down, in the lists and on its screen.
+- Live drawings of servers, stacks, deployments and containers, in both
+  themes. The overview shows every server in a rack: tap one to pull it out
+  and bring its card to the top. A server's screen shows it with its lid off,
+  with its fan, memory sticks, disk bays and cable reading CPU, memory, disks
+  and connection. A stack is a frame of containers, one for each service, and
+  a deployment stands alone with its ports and volumes.
+- Small drawings of the state in the lists of servers, stacks, deployments,
+  services and containers.
+- The overview counts servers, stacks and deployments as rows of small
+  containers too. Every bar, figure and chart from before is still there.
 
 ### Changed
 

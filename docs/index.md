@@ -14,12 +14,20 @@ The Komodo API is by the Komodo team. The app is by Chiranjeevi G (Morpheuslord)
 <figcaption>Overview</figcaption>
 </figure>
 <figure markdown>
+![Every server in a rack](screenshots/overview_rack_light.png)
+<figcaption>Rack</figcaption>
+</figure>
+<figure markdown>
 ![Server](screenshots/server_detail_light.png)
 <figcaption>Server</figcaption>
 </figure>
 <figure markdown>
 ![Stack](screenshots/stack_detail_light.png)
 <figcaption>Stack</figcaption>
+</figure>
+<figure markdown>
+![Deployment](screenshots/deployment_detail_light.png)
+<figcaption>Deployment</figcaption>
 </figure>
 <figure markdown>
 ![Containers](screenshots/containers_light.png)
@@ -41,12 +49,20 @@ The Komodo API is by the Komodo team. The app is by Chiranjeevi G (Morpheuslord)
 <figcaption>Overview</figcaption>
 </figure>
 <figure markdown>
+![Every server in a rack, dark](screenshots/overview_rack_dark.png)
+<figcaption>Rack</figcaption>
+</figure>
+<figure markdown>
 ![Server, dark](screenshots/server_detail_dark.png)
 <figcaption>Server</figcaption>
 </figure>
 <figure markdown>
 ![Stack, dark](screenshots/stack_detail_dark.png)
 <figcaption>Stack</figcaption>
+</figure>
+<figure markdown>
+![Deployment, dark](screenshots/deployment_detail_dark.png)
+<figcaption>Deployment</figcaption>
 </figure>
 <figure markdown>
 ![Containers, dark](screenshots/containers_dark.png)
@@ -78,6 +94,7 @@ Version 2 has a new app ID, `com.morpheuslord.komodohub`, so it installs next to
 ## What you can do with it
 
 - See servers, stacks and deployments at a glance, with what needs attention.
+- See your servers, stacks and deployments as live drawings.
 - Watch a server's CPU, memory, disk, network and load, now and over time.
 - Deploy, restart, stop, start, pause and pull stacks and deployments.
 - Read and follow container logs, and open a terminal on a server or container.

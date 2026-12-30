@@ -11,13 +11,46 @@ The app reads and runs things on Komodo, and creates and edits stacks and deploy
 ![Overview](screenshots/overview_light.png){ .only-light }
 ![Overview, dark](screenshots/overview_dark.png){ .only-dark }
 </figure>
+<figure markdown>
+![Every server in a rack](screenshots/overview_rack_light.png){ .only-light }
+![Every server in a rack, dark](screenshots/overview_rack_dark.png){ .only-dark }
+</figure>
 </div>
 
 - Servers, stacks and deployments: how many are running, how many are unhealthy (red), and how many are down or stopped without a problem (grey). See [Down or unhealthy](#down-or-unhealthy).
 - **Needs attention:** servers, stacks, deployments and builds with an outage, in one list. What you took down on purpose isn't in it.
-- Every server with its CPU, memory and disk use.
+- Every server in a rack, with its CPU, memory and disk on the front. Tap one to pull it out: its card moves to the top of the list below. A rack holds 14 servers, and more servers go into further racks.
+- Every server's card with its CPU, memory and disk use in bars and figures.
 - Recent updates, with a link to all of them.
 - A dot in the app bar that shows whether live updates are coming in.
+
+## Drawings
+
+Servers, stacks, deployments and containers are drawn from what Komodo reports. The bars, figures and charts stay next to them.
+
+| Part of the drawing | What it shows |
+| --- | --- |
+| Fan and its ring | CPU use. The fan turns faster under load. |
+| Memory sticks | Memory use: the lit part is in use. |
+| Drive bays | How full each disk is. |
+| Network cable | Whether Komodo reaches the server. It lies pulled out when the connection is lost. |
+| Lid | On when the server is disabled in Komodo, or when there are no figures yet. |
+| Number on a container | The service with the same number in the list. |
+| Cables and drums of a container | One cable for each published port, one drum for each volume. |
+
+The lamp and the door of a container show its state:
+
+| State | Drawing |
+| --- | --- |
+| Running | Green lamp |
+| Unhealthy, or ended with an error | Red lamp, open door |
+| Paused | Amber lamp |
+| Deploying, starting or restarting | Blue lamp, rolling into place |
+| Stopped | Lamp off |
+| Down on purpose, or not deployed | An empty space in grey |
+| Down from an outage | An empty space, barred in red |
+
+Moving parts rest when animations are turned off in Android's settings. Screen readers read each large drawing as one sentence.
 
 ## Servers
 
@@ -30,6 +63,7 @@ The app reads and runs things on Komodo, and creates and edits stacks and deploy
 
 The list shows each server and its state. A server's screen has:
 
+- A drawing of the server with its lid off (see [Drawings](#drawings)).
 - **Now:** CPU, memory, disk and swap use, network in and out, and load over 1, 5 and 15 minutes.
 - **History:** CPU and memory over 1 hour, 6 hours, 1 day or 1 week.
 - **Disks** and **System** information.
@@ -42,12 +76,16 @@ The list shows each server and its state. A server's screen has:
 
 <div class="screens" markdown>
 <figure markdown>
+![Stacks](screenshots/stacks_light.png){ .only-light }
+![Stacks, dark](screenshots/stacks_dark.png){ .only-dark }
+</figure>
+<figure markdown>
 ![Stack](screenshots/stack_detail_light.png){ .only-light }
 ![Stack, dark](screenshots/stack_detail_dark.png){ .only-dark }
 </figure>
 </div>
 
-A stack's screen shows where it runs, whether what is deployed is current (image updates and commits not yet deployed), its services and its recent updates.
+A stack's screen shows where it runs, whether what is deployed is current (image updates and commits not yet deployed), its services and its recent updates. A drawing shows every service as a container in a frame, with the number it has in the list.
 
 - Steps for the whole stack: deploy, deploy if changed, restart, start, stop, pause, unpause, pull images and destroy.
 - Steps for one service: restart, start, stop, and deploy that service.
@@ -79,7 +117,14 @@ Komodo doesn't record who removes containers on a server directly, so the app ca
 
 ## Deployments
 
-Open **More**, then **Deployments**. A deployment's screen shows its state, its details and its container.
+<div class="screens" markdown>
+<figure markdown>
+![Deployment](screenshots/deployment_detail_light.png){ .only-light }
+![Deployment, dark](screenshots/deployment_detail_dark.png){ .only-dark }
+</figure>
+</div>
+
+Open **More**, then **Deployments**. A deployment's screen shows its state, its details, its live CPU and memory, and its container.
 
 Steps: deploy, restart, start, stop, pause, unpause, pull the image and destroy.
 
@@ -167,7 +212,7 @@ You can save more than one Komodo Core and switch between them. Open **More** an
 
 | Setting | What it does |
 | --- | --- |
-| Theme | System, light or dark. Both themes are black and white; colour only marks state: healthy, busy, warning, failed. |
+| Theme | System, light or dark. Both themes are black and white. Colour marks state (healthy, busy, warning, failed) and tells CPU, memory and disk apart. |
 | Automatic refresh | How often open screens load fresh data: off, 5, 10, 30 or 60 seconds. 10 seconds by default. |
 | Live updates | Keep a websocket open so builds and deploys show as they happen. Not available with a signing key. On by default. |
 | App lock | Ask for your fingerprint, face or device PIN to open the app. Off by default. Needs a screen lock on the phone. |

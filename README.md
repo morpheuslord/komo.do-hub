@@ -56,21 +56,22 @@ Komodo Hub 2 is a rewrite in Flutter, built for Android only, for Komodo Core v2
 ## Screenshots
 
 <p align="center">
-  <img src="docs/screenshots/login_light.png" alt="Connect screen" width="200"/>
   <img src="docs/screenshots/overview_light.png" alt="Overview" width="200"/>
+  <img src="docs/screenshots/overview_rack_light.png" alt="Every server in a rack, with its CPU, memory and disk" width="200"/>
   <img src="docs/screenshots/server_detail_light.png" alt="Server" width="200"/>
   <img src="docs/screenshots/stack_detail_light.png" alt="Stack" width="200"/>
 </p>
 <p align="center">
-  <img src="docs/screenshots/overview_dark.png" alt="Overview, dark" width="200"/>
-  <img src="docs/screenshots/containers_dark.png" alt="Containers, dark" width="200"/>
-  <img src="docs/screenshots/container_detail_dark.png" alt="Container, dark" width="200"/>
+  <img src="docs/screenshots/overview_rack_dark.png" alt="Every server in a rack, dark" width="200"/>
   <img src="docs/screenshots/server_detail_dark.png" alt="Server, dark" width="200"/>
+  <img src="docs/screenshots/stacks_dark.png" alt="Stacks, dark" width="200"/>
+  <img src="docs/screenshots/deployment_detail_dark.png" alt="Deployment, dark" width="200"/>
 </p>
 
 ## What it does
 
 - **Overview:** servers, stacks and deployments at a glance, what needs attention, every server's CPU, memory and disk, and recent activity.
+- **Live drawings:** your servers in a rack, a server with its lid off, a stack as a frame of containers and a deployment on its stand. The fan, memory sticks, disk bays, lamps and doors show the same readings and states as the bars and labels next to them.
 - **Servers:** live CPU, memory, disk, swap, network and load, CPU and memory history (1 hour to 1 week), disks, system information, what runs on the server, an interactive terminal, and steps for all its containers (start, restart, pause, stop, prune).
 - **Stacks:** deploy, restart, stop, start, pause, pull, deploy if changed and destroy, per-service logs, terminal and restart, image updates and commits not yet deployed.
 - **Containers:** every container on every server, grouped and filterable, with status, health, ports, networks, volumes, labels, live stats, inspect, logs and terminal.
@@ -80,7 +81,7 @@ Komodo Hub 2 is a rewrite in Flutter, built for Android only, for Komodo Core v2
 - **Logs:** tail, follow, search, timestamps and wrap.
 - **Search** across every resource and container.
 - **Several Komodo Cores**, with quick switching.
-- **Light and dark themes**, in black and white. Colour only marks state: healthy, busy, warning, failed.
+- **Light and dark themes**, in black and white. Colour marks state (healthy, busy, warning, failed) and tells CPU, memory and disk apart.
 
 Long running steps are followed to the end: the app tells you when a deploy or build finished or failed, with a link to its log.
 
@@ -162,7 +163,7 @@ Publishing a GitHub release or pre-release runs `.github/workflows/release.yml`.
 lib/
   core/        API client, signing, websockets, models, encrypted storage, app lock
   state/       Riverpod state: session, data queries with auto refresh, running steps, settings
-  ui/          theme tokens, theme, shared widgets
+  ui/          theme tokens, theme, shared widgets, live drawings
   features/    one folder per screen group
 android/       Android project: manifest, network security config, R8 rules, icons
 test/          unit tests and screen tests against a fake Komodo
