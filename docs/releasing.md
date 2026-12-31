@@ -10,11 +10,11 @@ The release workflow stops with an error if any of them is missing. It never sig
 
 ## Cut a release
 
-1. Set the version in `pubspec.yaml`, for example `version: 2.1.0+21`. The part before `+` is the version people see; the number after `+` is Android's version code and must go up with every release.
+1. Set the version in `pubspec.yaml`, for example `version: 2.1.0+22`. The part before `+` is the version people see; the number after `+` is Android's version code and must go up with every release.
 2. In `CHANGELOG.md`, move the entries under **Unreleased** into a new section for the version, with today's date, and add its link at the bottom.
 3. Merge those changes to `main`.
 4. On GitHub, open **Releases**, then **Draft a new release**.
-5. Create a tag that matches the version: `v2.1.0` for `version: 2.1.0+21`. The leading `v` is optional, but keep to one style.
+5. Create a tag that matches the version: `v2.1.0` for `version: 2.1.0+22`. The leading `v` is optional, but keep to one style.
 6. Write the title and notes. The version's changelog section makes a good start. Tick **Set as a pre-release** for a test release.
 7. Publish it.
 
@@ -27,7 +27,7 @@ The workflow checks out the tag and compares it with the version in `pubspec.yam
 | Tag | `pubspec.yaml` |
 | --- | --- |
 | `v2.0.0` | `version: 2.0.0+20` |
-| `v2.1.0-beta.1` | `version: 2.1.0-beta.1+21` |
+| `v2.2.0-beta.1` | `version: 2.2.0-beta.1+23` |
 
 If they don't match, or the tag isn't a version like `v2.0.0`, the workflow stops without building anything.
 

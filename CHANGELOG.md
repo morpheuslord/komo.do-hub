@@ -6,6 +6,10 @@ All notable changes to Komodo Hub are in this file. The format is based on
 
 ## [Unreleased]
 
+Nothing yet.
+
+## [2.1.0] - 2026-12-31
+
 ### Added
 
 - Replace the whole compose file or environment of a stack with a file from
@@ -165,7 +169,8 @@ First stable release of the React, TypeScript and Capacitor app.
 
 First alpha pre-release.
 
-[Unreleased]: https://github.com/morpheuslord/komo.do-hub/compare/v2.0.1...HEAD
+[Unreleased]: https://github.com/morpheuslord/komo.do-hub/compare/v2.1.0...HEAD
+[2.1.0]: https://github.com/morpheuslord/komo.do-hub/releases/tag/v2.1.0
 [2.0.1]: https://github.com/morpheuslord/komo.do-hub/releases/tag/v2.0.1
 [2.0.0]: https://github.com/morpheuslord/komo.do-hub/releases/tag/v2.0.0
 [1.0.0]: https://github.com/morpheuslord/komo.do-hub/releases/tag/1.0.0
