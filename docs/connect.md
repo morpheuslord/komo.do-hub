@@ -123,12 +123,12 @@ For a self-signed certificate, or one from your own authority:
 
 From then on the app accepts that one certificate for that server. This is trust on first use: the app pins the certificate you approved.
 
-When the server's certificate changes, for example after a renewal, Android still does not trust it and it no longer matches the pin, so requests fail. Screens then show **Review certificate**, which shows the new certificate so you can check and trust it.
+When the server's certificate changes, for example after a renewal, it no longer matches the pin, so requests fail. Screens then show **Review certificate**, which says that the certificate changed and shows the new one so you can check and trust it. If you didn't change it, don't trust it: someone may be intercepting the connection.
 
 To drop a pin, open **Settings**, then **Servers**, and choose **Forget pinned certificate** in the server's menu.
 
 !!! note
-    The pin is checked only for certificates that Android does not trust. If the server later presents a certificate from an authority Android trusts, the app accepts it as it would for any other server.
+    With a pin, only that certificate counts, even if the server later presents one from an authority Android trusts. Review and trust the new one once, and the app drops the pin and checks the server as it would any other.
 
 Certificate authorities you install on the phone yourself, or that a device management profile installs, are not trusted by release builds. Pin the certificate instead.
 

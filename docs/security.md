@@ -36,9 +36,9 @@ So credentials never leave the phone in a backup. The other side of this: uninst
 
 Release builds trust only Android's system certificate authorities. Authorities that you or a device management profile install on the phone are not trusted (`network_security_config.xml`). Debug builds also trust user-installed authorities, so a local test proxy works during development.
 
-When Android does not trust a server's certificate, the app refuses to connect and offers to pin it: it shows the certificate's SHA-256 fingerprint, subject, issuer and expiry, and you decide. Once trusted, the fingerprint is saved with that server, and the app accepts that one certificate for that server only. This is trust on first use. If the certificate changes, the app refuses it again until you review and trust the new one.
+When Android does not trust a server's certificate, the app refuses to connect and offers to pin it: it shows the certificate's SHA-256 fingerprint, subject, issuer and expiry, and you decide. Once trusted, the fingerprint is saved with that server, and the app accepts that one certificate for that server only. This is trust on first use. If the certificate changes, the app refuses it, warns that someone may be intercepting the connection, and sends nothing until you review and trust the new one.
 
-The pin is checked only when Android does not trust the certificate. A certificate from an authority Android trusts is accepted as usual, whether or not a pin is saved.
+Once a certificate is pinned, no authority counts for that server, not even one Android trusts. When you move the server to a certificate from a public authority, review and trust it once, and the app drops the pin.
 
 ### Plain HTTP
 
@@ -49,15 +49,18 @@ Android's network config permits cleartext traffic, because Komodo often runs on
 - Credentials go only to the address of the server they belong to.
 - HTTP API calls, sign-in requests and one-at-a-time terminal commands never follow redirects. A redirect answer is shown as an error, so credentials can't be forwarded to another address.
 - A signing key signs each request right before it is sent, over the host, method, path, a timestamp, a random nonce and the SHA-256 of the body. Komodo accepts each signature within a short time window and each nonce once, so a captured request can't be replayed later.
-- Answers larger than 32 MiB are refused.
+- Answers larger than 32 MiB are refused, and sign-in answers larger than 1 MiB.
+- Error messages never repeat what you entered. A key with a character that can't be sent is reported without showing it.
+- Terminal output can't resize the terminal or ask it for unbounded work, so a program on a server can't freeze the app with it.
 
 ## On the screen
 
 - **Screen privacy** is on by default. The app sets Android's `FLAG_SECURE` before its first frame, which blocks screenshots and screen recording and hides the app's content in recent apps. On Android 13 and later it also turns off the recent apps screenshot. You can turn it off in **Settings**, after a warning.
-- **App lock** asks for your fingerprint, face or device PIN, pattern or password when the app opens, and again after it was in the background for the time you choose. It is off by default and needs a screen lock on the phone.
+- **App lock** asks for your fingerprint, face or device PIN, pattern or password when the app opens, and again after it was in the background for the time you choose. It is off by default and needs a screen lock on the phone. While locked, nothing typed on a connected keyboard and no screen reader reaches the screen underneath. Setting the phone's clock back does not put off the lock.
 - On the connect screen, text fields turn off autocorrect and keyboard learning, and the fields for keys, secrets and passwords also turn off suggestions.
 - Detail screens show values that usually hold secrets as `hidden`: environment variables, build arguments, file contents, webhook URLs, and fields whose names contain `secret`, `token`, `password`, `key` or `credential`.
-- Exporting a signing key asks for your fingerprint, face or device PIN first. A copied key is cleared from the clipboard after a minute, unless something else was copied since.
+- A container's inspect output hides the same values until you tap **Show secrets**.
+- Exporting a signing key asks for your fingerprint, face or device PIN first. A copied key is marked as sensitive, so Android 13 and later don't show it in the clipboard preview. It is cleared from the clipboard after a minute, unless something else was copied since. Android lets an app do that only while it is on screen, so if you left the app, the key is cleared when you come back to it.
 - Destructive steps ask first, and those that delete data ask you to type the name.
 
 ## The app itself

@@ -32,6 +32,31 @@ All notable changes to Rack Hub, called Komodo Hub up to version 2.1.0, are in t
 - The credits name the makers of Komodo, Proxmox and Portainer, and say that
   the app is not affiliated with them.
 
+### Fixed
+
+- Servers with a self-signed certificate can be added. The connection
+  failed with "TLS handshake failed" instead of offering to trust the
+  certificate.
+- One saved server that can't be read no longer hides the others.
+
+### Security
+
+- A server with a pinned certificate accepts only that certificate. Before, one
+  from any authority Android trusts was accepted too. When the certificate
+  changes, the app warns instead of asking as if it were the first time.
+- App lock keeps a connected keyboard and screen readers out of the screen
+  underneath, and setting the phone's clock back no longer puts it off. A
+  prompt that only covers the app no longer locks it.
+- A sign-in waiting for its one-time code is dropped when the address is
+  changed, so its session can't go to another server.
+- Output in a terminal can no longer freeze the app.
+- Sign-in answers and lines of command output have a size limit.
+- Error messages no longer repeat a key or secret that can't be sent.
+- A container's inspect output hides environment values and other secrets until
+  you ask for them.
+- An exported signing key is marked as sensitive on the clipboard, and is
+  cleared from it also when the minute ends while the app is in the background.
+
 ## [2.1.0] - 2026-12-31
 
 ### Added

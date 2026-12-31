@@ -143,7 +143,7 @@ Steps: deploy, restart, start, stop, pause, unpause, pull the image and destroy.
 
 Every container on every server, grouped by server. Filter by all, running or stopped, and search by name, image, server, compose project or state. A long press on a container opens its quick steps.
 
-A container's screen shows its status and health, live CPU and memory, ports, networks, volumes, labels, and the full inspect output as JSON. Steps: start, restart, pause, unpause, stop and destroy. Logs and a terminal open from here too.
+A container's screen shows its status and health, live CPU and memory, ports, networks, volumes, labels, and the full inspect output as JSON, with secrets hidden until you ask for them. Steps: start, restart, pause, unpause, stop and destroy. Logs and a terminal open from here too.
 
 ## Logs
 
