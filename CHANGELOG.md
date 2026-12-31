@@ -22,7 +22,8 @@ All notable changes to Rack Hub, called Komodo Hub up to version 2.1.0, are in t
   codes, Yubico and recovery keys, API and access tokens, LDAP and Active
   Directory, and OpenID in the phone's browser.
 - Sign in without a code on Proxmox: the app can make an API token for itself,
-  limited to what you choose, and delete it again.
+  limited to what you choose, and delete it again. It ends after a year unless
+  you choose otherwise.
 - Live drawings of nodes, virtual machines, storages, drives and clusters.
 - Logs can be saved as a file. Where the server can't search a log, the search
   field looks through the lines on screen.

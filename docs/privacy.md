@@ -18,7 +18,7 @@ Last updated: 31 December 2026.
 | Sign-in details: usernames, passwords, API keys, tokens and session tokens | To sign in to the servers you add | Saved encrypted on the phone, and sent only to the server they belong to |
 | Private signing keys | To sign requests on the phone | Stay on the phone, unless you export one |
 | One-time codes | To finish a sign-in that asks for one | Sent to that server once, and not saved |
-| What your servers report: names, states, logs, figures and configuration | To show it to you | Held in the phone's memory while the app runs |
+| What your servers report: names, states, logs, figures and configuration | To show it to you | Held in the phone's memory while the app runs. A Proxmox server's description of its own API is also kept in the app's cache until you remove the server |
 | What you change or type, such as a compose file or a terminal command | To carry it out | Sent to the server it is for |
 | A file you pick to load into an editor | To replace the text in the editor | Read once, and sent to your server only when you save |
 | A file you pick to upload, such as an installer image | To put it on your server | Read once, and sent to that server |

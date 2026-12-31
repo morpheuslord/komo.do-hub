@@ -6,7 +6,7 @@ To report a problem, see the [Security policy](security-policy.md).
 
 ## What is stored, and where
 
-The app keeps its saved servers, their credentials and its settings in [`flutter_secure_storage`](https://pub.dev/packages/flutter_secure_storage). On Android the values are encrypted with a key held in the Android Keystore. The app has no database and no plain settings file of its own.
+The app keeps its saved servers, their credentials and its settings in [`flutter_secure_storage`](https://pub.dev/packages/flutter_secure_storage). On Android the values are encrypted with a key held in the Android Keystore. The app has no database and no plain settings file of its own. The one other thing it keeps is the description a Proxmox server gives of its API, in the app's cache: one for each server, without secrets, and removed with the server.
 
 What each sign-in method stores:
 
@@ -27,9 +27,9 @@ Signing out ends the session in the app and deletes its token, but keeps the sav
 
 ### Tokens the app makes
 
-On an account with a second factor, the app can make an API token for itself on a Proxmox system, so that you aren't asked for a code each time. It does that only when you agree, shows what the token may do before it is made, lets you limit it and set when it ends, and names it after the app so that you recognise it on the server. The secret of an authenticator app is never asked for.
+On an account with a second factor, the app can make an API token for itself on a Proxmox system, so that you aren't asked for a code each time. It does that only when you agree, shows what the token may do before it is made, lets you limit it, and names it after the app so that you recognise it on the server. It ends after a year unless you choose something else. A password that was saved before stays saved, because a few steps are refused to every token. The secret of an authenticator app is never asked for.
 
-You can delete the token on the server from the app, and the app offers to when you remove the connection. If the phone is lost, delete the token in the system's own web interface.
+You can delete the token on the server from the app, and the app offers to when you remove the connection. When you sign in to the same server with a new password or token instead, the app deletes the one it made, or tells you that it couldn't. If the phone is lost, delete the token in the system's own web interface.
 
 ## No backups
 
@@ -62,7 +62,9 @@ Android's network config permits cleartext traffic, because these systems often 
 - A signing key signs each request right before it is sent, over the host, method, path, a timestamp, a random nonce and the SHA-256 of the body. Komodo accepts each signature within a short time window and each nonce once, so a captured request can't be replayed later.
 - Answers larger than 32 MiB are refused, and sign-in answers larger than 1 MiB.
 - Error messages never repeat what you entered. A key with a character that can't be sent is reported without showing it.
-- Terminal output can't resize the terminal or ask it for unbounded work, so a program on a server can't freeze the app with it.
+- Terminal output can't resize the terminal or ask it for unbounded work, so a program on a server can't freeze the app with it. The screen of a virtual machine has limits too: on its size, its pointer, its clipboard and what a compressed picture may unpack to.
+- A name that a server sends can't lead a request to another place on it: an address with `..` in it is refused.
+- The forms for a Proxmox server come from that server's own description, and never from another one's.
 
 ## On the screen
 
@@ -70,10 +72,10 @@ Android's network config permits cleartext traffic, because these systems often 
 - **App lock** asks for your fingerprint, face or device PIN, pattern or password when the app opens, and again after it was in the background for the time you choose. It is off by default and needs a screen lock on the phone. While locked, nothing typed on a connected keyboard and no screen reader reaches the screen underneath. Setting the phone's clock back does not put off the lock.
 - On the connect screen, text fields turn off autocorrect and keyboard learning, and the fields for keys, secrets and passwords also turn off suggestions.
 - Detail screens show values that usually hold secrets as `hidden`: environment variables, build arguments, file contents, webhook URLs, and fields whose names contain `secret`, `token`, `password`, `key` or `credential`.
-- A container's inspect output hides the same values until you tap **Show secrets**. So do environment values, Cloud-Init passwords, registry logins, kubeconfigs, Kubernetes secrets, encryption keys and join tokens of Proxmox and Portainer.
+- A container's inspect output hides the same values until you tap **Show secrets**. So do environment values, Cloud-Init passwords, registry logins, kubeconfigs, Kubernetes secrets, encryption keys and join tokens of Proxmox and Portainer, and passwords inside a command line or an address.
 - Text that a server sends is shown as plain text, never as a web page. Links in it open only after you have seen the address.
 - Exporting a signing key asks for your fingerprint, face or device PIN first. A copied key is marked as sensitive, so Android 13 and later don't show it in the clipboard preview. It is cleared from the clipboard after a minute, unless something else was copied since. Android lets an app do that only while it is on screen, so if you left the app, the key is cleared when you come back to it.
-- Destructive steps ask first, and those that delete data ask you to type the name. The question names the server it is about, since several can be open side by side.
+- Destructive steps ask first, and those that delete data ask you to type the name. Removing a single backup or snapshot asks without that. The question names the server it is about, since several can be open side by side.
 
 ## The app itself
 

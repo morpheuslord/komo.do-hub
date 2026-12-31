@@ -42,7 +42,7 @@ A token is the best fit for a phone: it works without a password, you can limit 
 An account with a second factor would ask for a code each time its session ends. After you have signed in with a code once, the app offers to make an API token for itself on Proxmox VE, Backup Server or Datacenter Manager, and signs in with that.
 
 - You choose what the token may do: everything your account may do, only guests, storage and backups (Proxmox VE), or view only.
-- You choose its name, such as `rackhub-3f9c`, and when it ends.
+- You choose its name, such as `rackhub-3f9c`, and when it ends: after a year unless you pick another time.
 - The token is saved encrypted on the phone. The secret of your authenticator app is never asked for or saved.
 - **Delete this app's token** in the control center deletes it on the server. The app offers that too when you remove the connection.
 
