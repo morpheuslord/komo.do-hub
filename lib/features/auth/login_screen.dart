@@ -56,7 +56,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   bool _busy = false;
   bool _showSecret = false;
   String? _error;
-  String? _pin;
+
+  /// The certificate decided on in this form, null for none, and the server
+  /// it was decided for. It says nothing about another address.
+  ({String host, int port, String? sha256})? _pin;
 
   /// A key pair made on this phone, waiting to be added in Komodo.
   Uint8List? _generatedSeed;
@@ -89,7 +92,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     _name.text = profile.name;
     _method = profile.method;
     _allowHttp = profile.allowInsecureHttp;
-    _pin = profile.pinnedCertSha256;
+    _pin = (host: profile.address.host, port: profile.address.port, sha256: profile.pinnedCertSha256);
     _pendingLogin?.dispose();
     _pendingLogin = r.login;
     _totp.clear();
@@ -135,9 +138,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       address: address,
       method: _method,
       allowInsecureHttp: address.scheme == 'http' && _allowHttp,
-      pinnedCertSha256: _pin,
+      pinnedCertSha256: _pinFor(address.host, address.port, existing),
       username: _method == AuthMethod.password ? _username.text.trim() : null,
     );
+  }
+
+  String? _pinFor(String host, int port, ServerProfile? saved) {
+    final pin = _pin;
+    return pin != null && pin.host == host && pin.port == port ? pin.sha256 : saved?.pinnedCertSha256;
   }
 
   Future<void> _submit() async {
@@ -163,7 +171,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       showMessage(context, 'Connected to Komodo $version');
       if (widget.addMode) context.go('/overview');
     } on UntrustedCertificateException catch (e) {
-      await _offerPin(e.host, e.port);
+      await _offerPin(e.host, e.port, null);
+    } on PinMismatchException catch (e) {
+      await _offerPin(e.host, e.port, e.pinned);
     } on FormatException catch (e) {
       setState(() => _error = e.message);
     } on KomodoException catch (e) {
@@ -190,6 +200,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       case AuthMethod.password:
         final username = _username.text.trim();
         final password = _password.text;
+        // A login belongs to the server that accepted the password: its token
+        // must not go to an address typed in since.
+        if (_pendingLogin != null && _pendingLogin!.profile.address != profile.address) _setPending(null);
         final pending = _pendingLogin;
         if (pending != null) {
           try {
@@ -241,16 +254,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     setState(() => _pendingLogin = login);
   }
 
-  Future<void> _offerPin(String host, int port) async {
+  Future<void> _offerPin(String host, int port, String? pinned) async {
     try {
       final cert = await probeCertificate(host, port);
       if (!mounted) return;
-      final pin = await showCertificateSheet(context, cert, host: host);
-      if (pin == null) {
+      final decision = await showCertificateSheet(context, cert, host: host, pinned: pinned);
+      if (decision == null) {
         setState(() => _error = "Not connected: the certificate wasn't trusted");
         return;
       }
-      _pin = pin;
+      _pin = (host: host, port: port, sha256: decision.pin);
       setState(() => _busy = false);
       await _submit();
     } on KomodoException catch (e) {

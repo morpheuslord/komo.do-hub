@@ -10,10 +10,22 @@ import '../../ui/theme/theme.dart';
 import '../../ui/theme/tokens.dart';
 import '../../ui/widgets/feedback.dart';
 
-/// Shows a certificate Android doesn't trust and asks whether to pin it.
-/// Returns its fingerprint when the person chooses to trust it.
-Future<String?> showCertificateSheet(BuildContext context, CertificateInfo cert, {required String host}) {
-  return showModalBottomSheet<String>(
+/// What the person decided about a certificate: the fingerprint to pin, or
+/// null for one Android trusts by itself.
+typedef CertificateDecision = ({String? pin});
+
+/// Shows the certificate a server sent and asks whether to trust it. With
+/// [pinned], another one was trusted for this server before.
+///
+/// Returns null when the person doesn't.
+Future<CertificateDecision?> showCertificateSheet(
+  BuildContext context,
+  CertificateInfo cert, {
+  required String host,
+  String? pinned,
+}) {
+  final changed = pinned != null && pinned.toLowerCase() != cert.sha256;
+  return showModalBottomSheet<CertificateDecision>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
@@ -26,16 +38,31 @@ Future<String?> showCertificateSheet(BuildContext context, CertificateInfo cert,
           children: [
             Row(
               children: [
-                Icon(Ic.shieldAlert, color: p.tones.warning, size: 22),
+                Icon(Ic.shieldAlert, color: changed ? p.tones.danger : p.tones.warning, size: 22),
                 const SizedBox(width: Space.x2),
-                Expanded(child: Text('Trust this certificate?', style: context.text.titleLarge)),
+                Expanded(
+                  child: Text(
+                    changed ? 'The certificate changed' : 'Trust this certificate?',
+                    style: context.text.titleLarge,
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: Space.x3),
             Text(
-              "Android doesn't trust the certificate $host sent. This is normal for a self-signed "
-              'certificate. Compare the fingerprint with the one on your server before you trust it. '
-              'The app will then accept only this certificate for this server.',
+              changed
+                  ? '$host sent another certificate than the one you trusted. If you didn’t change it on your '
+                        'server, someone may be intercepting the connection: don’t trust it. If you did, compare '
+                        'the fingerprint with the new one on your server first.'
+                  : "Android doesn't trust the certificate $host sent. This is normal for a self-signed "
+                        'certificate. Compare the fingerprint with the one on your server before you trust it.',
+              style: context.text.bodyMedium!.copyWith(color: p.textSecondary),
+            ),
+            const SizedBox(height: Space.x2),
+            Text(
+              cert.trusted
+                  ? 'Android trusts this certificate, so the app will check this server like any website from now on.'
+                  : 'The app will then accept only this certificate for this server.',
               style: context.text.bodyMedium!.copyWith(color: p.textSecondary),
             ),
             const SizedBox(height: Space.x4),
@@ -45,6 +72,8 @@ Future<String?> showCertificateSheet(BuildContext context, CertificateInfo cert,
               child: SelectableText(cert.displayFingerprint, style: mono(context, size: 12.5)),
             ),
             const SizedBox(height: Space.x3),
+            if (changed)
+              _line(context, 'Trusted so far', '${pinned.substring(0, pinned.length.clamp(0, 16)).toUpperCase()}…'),
             _line(context, 'Subject', cert.subject),
             _line(context, 'Issuer', cert.issuer),
             _line(context, 'Valid until', Fmt.dateTime(cert.validUntil.millisecondsSinceEpoch)),
@@ -54,8 +83,8 @@ Future<String?> showCertificateSheet(BuildContext context, CertificateInfo cert,
             ],
             const SizedBox(height: Space.x5),
             FilledButton(
-              onPressed: () => Navigator.of(context).pop(cert.sha256),
-              child: const Text('Trust this certificate'),
+              onPressed: () => Navigator.of(context).pop((pin: cert.trusted ? null : cert.sha256)),
+              child: Text(changed ? 'Trust the new certificate' : 'Trust this certificate'),
             ),
             const SizedBox(height: Space.x2),
             TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text("Don't trust")),
@@ -88,9 +117,11 @@ Future<void> reviewCertificateForActiveServer(BuildContext context, WidgetRef re
   try {
     final cert = await probeCertificate(uri.host, uri.hasPort ? uri.port : 443);
     if (!context.mounted) return;
-    final pin = await showCertificateSheet(context, cert, host: uri.host);
-    if (pin == null) return;
-    await ref.read(sessionProvider.notifier).updateProfile(profile.copyWith(pinnedCertSha256: pin));
+    final decision = await showCertificateSheet(context, cert, host: uri.host, pinned: profile.pinnedCertSha256);
+    if (decision == null) return;
+    await ref
+        .read(sessionProvider.notifier)
+        .updateProfile(profile.copyWith(pinnedCertSha256: decision.pin, clearPin: decision.pin == null));
   } catch (e) {
     showError(e);
   }

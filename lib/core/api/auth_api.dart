@@ -41,6 +41,9 @@ class LocalLogin {
   final HttpClient _http;
   final List<Cookie> _cookies = [];
 
+  /// Far more than any login answer.
+  static const _maxAnswer = 1024 * 1024;
+
   Future<LoginResult> login(String username, String password) async {
     final res = await _post('/auth/login/LoginLocalUser', {'username': username, 'password': password});
     return _result(res);
@@ -86,7 +89,7 @@ class LocalLogin {
         _cookies.removeWhere((e) => e.name == c.name);
         _cookies.add(Cookie(c.name, c.value));
       }
-      final text = await res.transform(utf8.decoder).join().timeout(const Duration(seconds: 20));
+      final text = await readBody(res, max: _maxAnswer).timeout(const Duration(seconds: 20));
       dynamic json;
       try {
         json = text.isEmpty ? null : jsonDecode(text);
@@ -102,7 +105,7 @@ class LocalLogin {
       }
       throw ServerException(msg, status: res.statusCode);
     } catch (e) {
-      throw mapIoError(e, uri);
+      throw mapIoError(e, uri, pinnedSha256: profile.pinnedCertSha256);
     }
   }
 

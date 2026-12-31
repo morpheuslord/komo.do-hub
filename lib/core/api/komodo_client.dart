@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 
 import '../models/profile.dart';
 import 'api_exception.dart';
@@ -54,8 +55,6 @@ class KomodoClient {
   Credentials get credentials => _credentials;
   final HttpClient _http;
   final RequestSigner? _signer;
-
-  static const _maxBody = 32 * 1024 * 1024;
 
   Uri get address => profile.address;
 
@@ -199,23 +198,18 @@ class KomodoClient {
       auth.forEach(req.headers.set);
       if (body.isNotEmpty) req.add(body);
       final res = await req.close().timeout(timeout);
-      final text = await _readBody(res).timeout(timeout);
-      return _decode(res.statusCode, text, uri);
+      final text = await readBody(res).timeout(timeout);
+      return text.length < _large ? _decode(res.statusCode, text, uri) : await _decodeLarge(res.statusCode, text);
     } catch (e) {
-      throw mapIoError(e, uri);
+      throw mapIoError(e, uri, pinnedSha256: profile.pinnedCertSha256);
     }
   }
 
-  Future<String> _readBody(HttpClientResponse res) async {
-    final chunks = <int>[];
-    await for (final chunk in res) {
-      chunks.addAll(chunk);
-      if (chunks.length > _maxBody) {
-        throw const ProtocolException('The answer from Komodo Core was too large');
-      }
-    }
-    return utf8.decode(chunks, allowMalformed: true);
-  }
+  /// Answers from this size on are read on another thread, so that a long log
+  /// or a big list doesn't hold up the screen.
+  static const _large = 256 * 1024;
+
+  static Future<dynamic> _decodeLarge(int status, String text) => Isolate.run(() => decodeCoreAnswer(status, text));
 
   dynamic _decode(int status, String text, Uri uri) => decodeCoreAnswer(status, text);
 
@@ -226,7 +220,7 @@ class KomodoClient {
   Stream<String> executeTerminal(Map<String, dynamic> body, {void Function(String code)? onExit}) async* {
     final res = await _authorized((c) => _openTerminal(body, c));
     var exited = false;
-    await for (final line in res.transform(utf8.decoder).transform(const LineSplitter())) {
+    await for (final line in boundedLines(res.transform(const Utf8Decoder(allowMalformed: true)))) {
       if (line.startsWith('__KOMODO_EXIT_CODE')) {
         exited = true;
         onExit?.call(line.split(':').skip(1).join(':'));
@@ -251,10 +245,10 @@ class KomodoClient {
       (await _authHeaders(c, 'POST', path, bytes)).forEach(req.headers.set);
       req.add(bytes);
       final res = await req.close().timeout(timeout);
-      if (res.statusCode >= 300) _decode(res.statusCode, await _readBody(res).timeout(timeout), uri);
+      if (res.statusCode >= 300) _decode(res.statusCode, await readBody(res).timeout(timeout), uri);
       return res;
     } catch (e) {
-      throw mapIoError(e, uri);
+      throw mapIoError(e, uri, pinnedSha256: profile.pinnedCertSha256);
     }
   }
 

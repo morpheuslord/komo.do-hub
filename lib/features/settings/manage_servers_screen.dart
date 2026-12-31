@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -417,14 +416,7 @@ class _KeyDialog extends StatelessWidget {
   final bool screenPrivacy;
 
   Future<void> _copy(BuildContext context) async {
-    await copyToClipboard(context, pem, what: 'Signing key');
-    // Clear it again after a minute, unless something else was copied since.
-    unawaited(
-      Future<void>.delayed(const Duration(seconds: 60), () async {
-        final now = await Clipboard.getData(Clipboard.kTextPlain);
-        if (now?.text == pem) await Clipboard.setData(const ClipboardData(text: ''));
-      }),
-    );
+    await copyToClipboard(context, pem, what: 'Signing key', secret: true, clearAfter: const Duration(minutes: 1));
   }
 
   @override

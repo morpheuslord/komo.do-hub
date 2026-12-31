@@ -19,9 +19,9 @@ import 'transport.dart';
 /// the socket never opened. This does the HTTP upgrade itself, then hands
 /// the socket to [WebSocket.fromUpgradedSocket].
 ///
-/// TLS goes through Android's system trust store, and a certificate it
-/// doesn't trust is accepted only when its SHA-256 equals [pinnedSha256],
-/// the same rule as every other request. Redirects are never followed.
+/// TLS follows the same rule as every other request: Android's system trust
+/// store without a pin, and only the certificate of [pinnedSha256] with one.
+/// Redirects are never followed.
 Future<WebSocket> connectWebSocket(
   Uri base,
   String path, {
@@ -52,8 +52,8 @@ Future<WebSocket> connectWebSocket(
       socket = await SecureSocket.secure(
         socket,
         host: base.host,
-        context: SecurityContext(withTrustedRoots: true),
-        onBadCertificate: (cert) => pinnedSha256 != null && certFingerprint(cert) == pinnedSha256.toLowerCase(),
+        context: trustContext(pinnedSha256),
+        onBadCertificate: (cert) => matchesPin(cert, pinnedSha256),
       ).timeout(left());
     }
     final key = base64.encode(List<int>.generate(16, (_) => Random.secure().nextInt(256)));
@@ -76,7 +76,7 @@ Future<WebSocket> connectWebSocket(
     return WebSocket.fromUpgradedSocket(upgraded, serverSide: false);
   } catch (e) {
     socket?.destroy();
-    throw mapIoError(e, base);
+    throw mapIoError(e, base, pinnedSha256: pinnedSha256);
   }
 }
 

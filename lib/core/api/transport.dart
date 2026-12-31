@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart' show sha256;
 
@@ -14,6 +16,7 @@ class CertificateInfo {
     required this.issuer,
     required this.validFrom,
     required this.validUntil,
+    this.trusted = false,
   });
 
   /// Lowercase hex SHA-256 of the DER certificate.
@@ -22,6 +25,9 @@ class CertificateInfo {
   final String issuer;
   final DateTime validFrom;
   final DateTime validUntil;
+
+  /// Android's own authorities vouch for it, so it needs no pin.
+  final bool trusted;
 
   bool get isExpired => DateTime.now().isAfter(validUntil);
 
@@ -40,21 +46,64 @@ String certFingerprint(X509Certificate cert) => sha256.convert(cert.der).toStrin
 
 /// Builds the [HttpClient] used for every request to one Komodo Core.
 ///
-/// Certificates go through Android's system trust store. A certificate that
-/// is not trusted there is accepted only when its SHA-256 matches the one the
-/// person pinned for this server. Redirects are never followed by callers,
-/// so credentials are never sent to another address.
+/// Without a pin, certificates go through Android's system trust store. With
+/// one, only the certificate the person pinned for this server is accepted,
+/// and no authority counts. Redirects are never followed by callers, so
+/// credentials are never sent to another address.
 HttpClient buildHttpClient({String? pinnedSha256, Duration connectTimeout = const Duration(seconds: 10)}) {
-  final client = HttpClient(context: SecurityContext(withTrustedRoots: true))
+  final client = HttpClient(context: trustContext(pinnedSha256))
     ..connectionTimeout = connectTimeout
     ..idleTimeout = const Duration(seconds: 20)
     ..autoUncompress = true
     ..userAgent = 'RackHub-Android';
-  client.badCertificateCallback = (cert, host, port) {
-    if (pinnedSha256 == null) return false;
-    return certFingerprint(cert) == pinnedSha256.toLowerCase();
-  };
+  client.badCertificateCallback = (cert, host, port) => matchesPin(cert, pinnedSha256);
   return client;
+}
+
+/// Who may vouch for a server: Android's authorities, or nobody once the
+/// person pinned a certificate, so that every other one is refused.
+SecurityContext trustContext(String? pinnedSha256) => SecurityContext(withTrustedRoots: pinnedSha256 == null);
+
+bool matchesPin(X509Certificate cert, String? pinnedSha256) =>
+    pinnedSha256 != null && certFingerprint(cert) == pinnedSha256.toLowerCase();
+
+/// Reads an answer of at most [max] bytes as text.
+Future<String> readBody(Stream<List<int>> body, {int max = 32 * 1024 * 1024}) async {
+  final bytes = BytesBuilder(copy: false);
+  await for (final chunk in body) {
+    bytes.add(chunk);
+    if (bytes.length > max) throw const ProtocolException('The answer from Komodo Core was too large');
+  }
+  return utf8.decode(bytes.takeBytes(), allowMalformed: true);
+}
+
+/// Splits [text] into lines like [LineSplitter], but passes on a line that
+/// reaches [max] characters in pieces, so output without line ends can't
+/// pile up in memory.
+Stream<String> boundedLines(Stream<String> text, {int max = 16 * 1024}) async* {
+  var rest = '';
+  await for (final chunk in text) {
+    final parts = (rest + chunk).split('\n');
+    rest = parts.removeLast();
+    for (final line in parts) {
+      yield* Stream.fromIterable(_pieces(line.endsWith('\r') ? line.substring(0, line.length - 1) : line, max));
+    }
+    while (rest.length > max) {
+      yield rest.substring(0, max);
+      rest = rest.substring(max);
+    }
+  }
+  if (rest.isNotEmpty) yield rest;
+}
+
+Iterable<String> _pieces(String line, int max) sync* {
+  if (line.length <= max) {
+    yield line;
+    return;
+  }
+  for (var i = 0; i < line.length; i += max) {
+    yield line.substring(i, i + max > line.length ? line.length : i + max);
+  }
 }
 
 /// Connects once to read the certificate a server presents, without sending
@@ -62,6 +111,7 @@ HttpClient buildHttpClient({String? pinnedSha256, Duration connectTimeout = cons
 /// can compare its fingerprint and decide.
 Future<CertificateInfo> probeCertificate(String host, int port) async {
   X509Certificate? seen;
+  X509Certificate? own;
   SecureSocket? socket;
   try {
     socket = await SecureSocket.connect(
@@ -73,7 +123,7 @@ Future<CertificateInfo> probeCertificate(String host, int port) async {
         return true;
       },
     );
-    seen ??= socket.peerCertificate;
+    own = socket.peerCertificate;
   } on SocketException catch (e) {
     throw NetworkException(e.message.isEmpty ? 'Connection failed' : e.message);
   } on HandshakeException catch (e) {
@@ -81,7 +131,7 @@ Future<CertificateInfo> probeCertificate(String host, int port) async {
   } finally {
     await socket?.close();
   }
-  final cert = seen;
+  final cert = seen ?? own;
   if (cert == null) throw const NetworkException('The server sent no certificate');
   return CertificateInfo(
     sha256: certFingerprint(cert),
@@ -89,15 +139,26 @@ Future<CertificateInfo> probeCertificate(String host, int port) async {
     issuer: cert.issuer,
     validFrom: cert.startValidity,
     validUntil: cert.endValidity,
+    trusted: seen == null,
   );
 }
 
 /// Maps low level IO errors to [KomodoException]s.
-KomodoException mapIoError(Object error, Uri uri) {
+///
+/// With [pinnedSha256] a certificate that is refused is a change, not a first
+/// meeting.
+KomodoException mapIoError(Object error, Uri uri, {String? pinnedSha256}) {
   return switch (error) {
     KomodoException() => error,
     TimeoutException() => const NetworkException('Komodo Core took too long to answer', timedOut: true),
-    HandshakeException(:final message) when _isTrustFailure(message) => UntrustedCertificateException(
+    TlsException() when pinnedSha256 != null && _isTrustFailure(error) => PinMismatchException(
+      '${uri.host} sent another certificate than the one you trusted. Nothing was sent to it. '
+      'Check on your server that it was changed before you trust the new one',
+      pinned: pinnedSha256,
+      host: uri.host,
+      port: uri.hasPort ? uri.port : 443,
+    ),
+    TlsException() when _isTrustFailure(error) => UntrustedCertificateException(
       "Android doesn't trust the certificate of ${uri.host}",
       host: uri.host,
       port: uri.hasPort ? uri.port : 443,
@@ -106,12 +167,19 @@ KomodoException mapIoError(Object error, Uri uri) {
     TlsException(:final message) => NetworkException('TLS error: $message'),
     SocketException(:final message, :final osError) => NetworkException(_socketMessage(message, osError, uri)),
     HttpException(:final message) => NetworkException(message),
-    _ => NetworkException('$error'),
+    // Never the error itself: Dart puts the text it couldn't use in it, and
+    // that can be a key with a stray character.
+    FormatException() || ArgumentError() => const ClientException(
+      'Something you entered has characters that can’t be sent. Check the key, the secret or the address',
+    ),
+    _ => const NetworkException('The request failed'),
   };
 }
 
-bool _isTrustFailure(String message) {
-  final m = message.toUpperCase();
+/// The message only says that the handshake failed; the reason is in the
+/// system's part of the error.
+bool _isTrustFailure(TlsException error) {
+  final m = '${error.message} ${error.osError?.message}'.toUpperCase();
   return m.contains('CERTIFICATE_VERIFY_FAILED') || m.contains('UNABLE TO GET LOCAL ISSUER') || m.contains('SELF');
 }
 

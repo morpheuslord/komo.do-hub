@@ -71,7 +71,12 @@ final class UntrustedCertificateException extends KomodoException {
 
 /// The certificate changed from the one pinned for this server.
 final class PinMismatchException extends KomodoException {
-  const PinMismatchException(super.message);
+  const PinMismatchException(super.message, {required this.host, required this.port, required this.pinned});
+
+  /// The SHA-256 of the certificate that was expected.
+  final String pinned;
+  final String host;
+  final int port;
 
   @override
   String get title => 'Certificate changed';
