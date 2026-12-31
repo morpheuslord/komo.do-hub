@@ -348,7 +348,11 @@ abstract class SystemClient {
     });
   }
 
+  /// The whole address of [path]. Names a system sent are part of many paths,
+  /// so one that would lead to another place is refused: a step on `..` would
+  /// be a step on what holds it.
   Uri resolve(String path, [Map<String, Object?> query = const {}]) {
+    if (leavesItsPlace(path)) throw const ClientException('That name can’t be part of an address');
     final q = <String, List<String>>{
       for (final e in query.entries)
         if (e.value != null) e.key: e.value is List ? [for (final v in e.value! as List) '$v'] : ['${e.value}'],
@@ -455,6 +459,16 @@ abstract class SystemClient {
     _closed = true;
     _http.close(force: true);
   }
+}
+
+/// Whether a part of [path] is `.` or `..`, written plainly or encoded.
+bool leavesItsPlace(String path) {
+  if (!path.contains(RegExp(r'\.|%2e', caseSensitive: false))) return false;
+  final plain = path
+      .replaceAll(RegExp('%2e', caseSensitive: false), '.')
+      .replaceAll(RegExp('%2f|%5c', caseSensitive: false), '/')
+      .replaceAll(r'\', '/');
+  return plain.split('/').any((s) => s == '.' || s == '..');
 }
 
 /// One whole HTTP answer.
