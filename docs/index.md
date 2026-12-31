@@ -1,8 +1,8 @@
-# Komodo Hub
+# Rack Hub
 
-Komodo Hub is an Android app for [Komodo](https://komo.do), the self-hosted manager for Docker servers, stacks, deployments and builds. It lets you watch and control your Komodo Core from your phone.
+Rack Hub is an Android app for [Komodo](https://komo.do), [Proxmox](https://www.proxmox.com) and [Portainer](https://www.portainer.io). It lets you watch and control your servers, virtual machines and containers from your phone.
 
-The Komodo API is by the Komodo team. The app is by Chiranjeevi G (Morpheuslord).
+It was called Komodo Hub up to version 2.1.0. Komodo is still the system it opens with. Rack Hub installs as a new app, so [add your servers again](install.md#moving-from-komodo-hub-or-komodo-manager) when you move to it.
 
 <div class="screens only-light" markdown>
 <figure markdown>
@@ -76,9 +76,9 @@ The Komodo API is by the Komodo team. The app is by Chiranjeevi G (Morpheuslord)
 
 ## Why it exists
 
-Komodo has a web interface, and it works on a phone browser. But when a deploy fails at night or a container falls over while you are away from a desk, you want something quicker: open an app, see what is wrong, read the log, restart the thing, and go back to what you were doing.
+Komodo, Proxmox and Portainer have web interfaces, and they open in a phone browser. But when a deploy fails at night or a container falls over while you are away from a desk, you want something quicker: open an app, see what is wrong, read the log, restart the thing, and go back to what you were doing.
 
-Komodo Hub is that app. It talks to the Komodo Core API directly. There is no server of its own in between, and no account to create.
+Rack Hub is that app. It talks to the API of each of your systems directly. There is no server of its own in between, and no account to create.
 
 ## Why a rewrite
 
@@ -89,7 +89,7 @@ The rewrite had two goals:
 - **Keep up with Komodo.** Komodo v2 brought Docker Swarm support and two-factor sign-in, and v2.4 added signing keys. The new app is built against the v2 API.
 - **A stricter security model.** An app that holds keys to your servers should protect them. Credentials are encrypted with a key in the Android Keystore, backups are off, only system certificate authorities are trusted, a self-signed certificate is accepted only after you pin it, and release builds are obfuscated. See [Security model](security.md).
 
-Version 2 has a new app ID, `com.morpheuslord.komodohub`, so it installs next to the 1.x app instead of replacing it. Add your server again in the new app, then uninstall the old one.
+The app ID is `com.morpheuslord.rackhub`, so Rack Hub installs next to Komodo Hub 2.x and Komodo Manager 1.x instead of replacing them. See [Install](install.md#moving-from-komodo-hub-or-komodo-manager) for moving over.
 
 ## What you can do with it
 
@@ -106,7 +106,9 @@ Version 2 has a new app ID, `com.morpheuslord.komodohub`, so it installs next to
 
 ## Credits
 
-Komodo Hub uses the API of [Komodo](https://komo.do), by the Komodo team. The app is by [Chiranjeevi G (Morpheuslord)](https://github.com/morpheuslord). Version 2.0.0, the Flutter rewrite, was built with help from [Claude Code](https://claude.com/claude-code) by Anthropic, with Chiranjeevi G directing, reviewing and maintaining it. The main commits Claude Code helped write carry a `Co-Authored-By: Claude Code` line.
+The app is by [Chiranjeevi G (Morpheuslord)](https://github.com/morpheuslord). It uses the APIs of [Komodo](https://komo.do), by the Komodo team; [Proxmox](https://www.proxmox.com), by Proxmox Server Solutions GmbH; and [Portainer](https://www.portainer.io), by Portainer.io. Rack Hub is an independent project and is not affiliated with, endorsed by or sponsored by any of them.
+
+Version 2.0.0, the Flutter rewrite, was built with help from [Claude Code](https://claude.com/claude-code) by Anthropic, with Chiranjeevi G directing, reviewing and maintaining it. The main commits Claude Code helped write carry a `Co-Authored-By: Claude Code` line.
 
 ## Where to go next
 

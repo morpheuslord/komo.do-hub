@@ -1,11 +1,11 @@
-site_name: Komodo Hub
-site_description: An Android app for Komodo, the self-hosted deploy manager for Docker servers, stacks, deployments and builds.
+site_name: Rack Hub
+site_description: An Android app for managing Komodo, Proxmox and Portainer from your phone.
 site_author: Chiranjeevi G (Morpheuslord)
 site_url: https://morpheuslord.github.io/komo.do-hub/
 repo_url: https://github.com/morpheuslord/komo.do-hub
 repo_name: morpheuslord/komo.do-hub
 edit_uri: edit/main/docs/
-copyright: Apache License 2.0. API by the Komodo team, app by Chiranjeevi G (Morpheuslord).
+copyright: Apache License 2.0. App by Chiranjeevi G (Morpheuslord). APIs by the Komodo team, Proxmox Server Solutions and Portainer.io. Not affiliated with any of them.
 
 docs_dir: docs
 exclude_docs: |

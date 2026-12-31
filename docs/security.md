@@ -1,6 +1,6 @@
 # Security model
 
-Komodo Hub holds credentials that can deploy, stop and delete things on your servers, and open shells on them. This page describes what the app does to protect them. It describes the code as it is; where something is outside the app's control, it says so.
+Rack Hub holds credentials that can deploy, stop and delete things on your servers, and open shells on them. This page describes what the app does to protect them. It describes the code as it is; where something is outside the app's control, it says so.
 
 To report a problem, see the [Security policy](security-policy.md).
 

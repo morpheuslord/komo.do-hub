@@ -1,7 +1,7 @@
-# Contributing to komo.do-hub
+# Contributing to Rack Hub
 
-Thanks for your interest in contributing to **komo.do-hub**!
-Komodo Hub is a Flutter app for Android. See the README for how to build it.
+Thanks for your interest in contributing to **Rack Hub**!
+Rack Hub is a Flutter app for Android. See the README for how to build it.
 
 ## How You Can Contribute
 

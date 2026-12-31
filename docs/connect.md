@@ -32,7 +32,7 @@ In Komodo's web interface:
 
 1. Open your profile page.
 2. Under **API Keys**, choose **New API Key**.
-3. Give it a name, such as `Komodo Hub on my phone`, and pick when it expires.
+3. Give it a name, such as `Rack Hub on my phone`, and pick when it expires.
 4. Optional: fill in **Source IP whitelist** to accept the key only from certain addresses or networks. Leave it empty to accept it from anywhere. A phone moves between networks, so a whitelist fits best if you always reach Komodo over a VPN.
 5. Create it, and copy the **API key** and **API secret**.
 

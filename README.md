@@ -1,14 +1,14 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/brand/logo-mark-white.svg">
-    <img src="assets/brand/logo-mark.svg" alt="Komodo Hub logo" width="112" height="112">
+    <img src="assets/brand/logo-mark.svg" alt="Rack Hub logo" width="112" height="112">
   </picture>
 </p>
 
-<h1 align="center">Komodo Hub</h1>
+<h1 align="center">Rack Hub</h1>
 
 <p align="center">
-  <strong>An Android console for <a href="https://komo.do">Komodo</a>: watch and control your servers, stacks, deployments, containers and builds from your phone.</strong>
+  <strong>An Android console for <a href="https://komo.do">Komodo</a>, <a href="https://www.proxmox.com">Proxmox</a> and <a href="https://www.portainer.io">Portainer</a>: watch and control your servers, virtual machines and containers from your phone.</strong>
 </p>
 
 <p align="center">
@@ -42,16 +42,16 @@
 </p>
 
 <p align="center">
-  <sub>API by the Komodo team · App by Chiranjeevi G (Morpheuslord)</sub>
+  <sub>App by Chiranjeevi G (Morpheuslord) · Called Komodo Hub up to version 2.1.0</sub>
 </p>
 
 ---
 
 ## Why
 
-Komodo runs your Docker servers, stacks, deployments and builds, and its web UI works best at a desk. When a deploy fails or a server fills its disk, you want to see it and act on it from wherever you are. Komodo Hub puts your Komodo Core in your pocket: what needs attention, the logs behind it, and the steps to fix it, with credentials kept encrypted on the phone and nothing sent anywhere but your own Core.
+Komodo, Proxmox and Portainer run your servers, virtual machines and containers, and their web interfaces work best at a desk. When a deploy fails or a server fills its disk, you want to see it and act on it from wherever you are. Rack Hub puts it all in your pocket: what needs attention, the logs behind it, and the steps to fix it, with credentials kept encrypted on the phone and nothing sent anywhere but your own servers.
 
-Komodo Hub 2 is a rewrite in Flutter, built for Android only, for Komodo Core v2 (tested against the v2.4 API). Full guides are on the [documentation site](https://morpheuslord.github.io/komo.do-hub/).
+Rack Hub started as Komodo Hub, an app for Komodo alone, and Komodo is still the system it opens with. Version 2 is a rewrite in Flutter, built for Android only, for Komodo Core v2 (tested against the v2.4 API). Full guides are on the [documentation site](https://morpheuslord.github.io/komo.do-hub/).
 
 ## Screenshots
 
@@ -169,9 +169,13 @@ android/       Android project: manifest, network security config, R8 rules, ico
 test/          unit tests and screen tests against a fake Komodo
 ```
 
-## Upgrading from Komodo Manager 1.x
+## Moving from Komodo Hub or Komodo Manager
 
-Version 2 is a new app with a new package name (`com.morpheuslord.komodohub`), so it installs next to the old one. Add your server again, then uninstall the old app.
+Rack Hub has its own app ID, `com.morpheuslord.rackhub`, so it installs next to Komodo Hub 2.x and Komodo Manager 1.x instead of updating them, and it can't read their data.
+
+1. If you sign in with a signing key that exists only in Komodo Hub, [export it](docs/connect.md#back-up-a-signing-key).
+2. Install Rack Hub and add your servers again.
+3. Check that they connect, then uninstall the old app.
 
 ## Documentation
 
@@ -181,10 +185,12 @@ The [documentation site](https://morpheuslord.github.io/komo.do-hub/) covers ins
 
 Apache License 2.0, see [LICENSE](LICENSE).
 
-The fonts Space Grotesk and Space Mono are under the SIL Open Font License (`assets/fonts/OFL.txt`). Icons are [Lucide](https://lucide.dev) (ISC). The Komodo Hub logo in `assets/brand/` is this project's own mark, not the Komodo project's logo.
+The fonts Space Grotesk and Space Mono are under the SIL Open Font License (`assets/fonts/OFL.txt`). Icons are [Lucide](https://lucide.dev) (ISC). The Rack Hub logo in `assets/brand/` is this project's own mark. Komodo, Proxmox and Portainer are the names of their owners' products, and Rack Hub is not affiliated with, endorsed by or sponsored by any of them.
 
 ## Credits
 
-- **Komodo:** [the Komodo team](https://komo.do)
 - **App:** [Chiranjeevi G (Morpheuslord)](https://github.com/morpheuslord)
-- **Built with:** [Claude Code](https://claude.com/claude-code) by Anthropic. Komodo Hub 2.0.0, the Flutter rewrite, was written with Claude Code's help, and Chiranjeevi G directed, reviewed and maintains it. The main commits it helped write carry a `Co-Authored-By: Claude Code` line.
+- **Komodo and its API:** [the Komodo team](https://komo.do)
+- **Proxmox and its APIs:** [Proxmox Server Solutions GmbH](https://www.proxmox.com)
+- **Portainer and its API:** [Portainer.io](https://www.portainer.io)
+- **Built with:** [Claude Code](https://claude.com/claude-code) by Anthropic. Version 2.0.0, the Flutter rewrite, was written with Claude Code's help, and Chiranjeevi G directed, reviewed and maintains it. The main commits it helped write carry a `Co-Authored-By: Claude Code` line.

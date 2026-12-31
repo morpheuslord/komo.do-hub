@@ -1,6 +1,6 @@
 # Install
 
-Komodo Hub is not on Google Play. You install the APK from the project's GitHub Releases.
+Rack Hub is not on Google Play. You install the APK from the project's GitHub Releases.
 
 ## Requirements
 
@@ -13,11 +13,11 @@ Each release has one APK per CPU type. Pick the one that matches your phone:
 
 | File | For |
 | --- | --- |
-| `komodo-hub-<version>-arm64-v8a.apk` | Almost every phone from the last several years. Start with this one. |
-| `komodo-hub-<version>-armeabi-v7a.apk` | Older 32-bit ARM phones. |
-| `komodo-hub-<version>-x86_64.apk` | The Android emulator and x86 devices such as some Chromebooks. |
+| `rack-hub-<version>-arm64-v8a.apk` | Almost every phone from the last several years. Start with this one. |
+| `rack-hub-<version>-armeabi-v7a.apk` | Older 32-bit ARM phones. |
+| `rack-hub-<version>-x86_64.apk` | The Android emulator and x86 devices such as some Chromebooks. |
 
-The release also has `komodo-hub-<version>.aab`, an Android App Bundle. That is for app stores, not for installing on a phone.
+The release also has `rack-hub-<version>.aab`, an Android App Bundle. That is for app stores, not for installing on a phone.
 
 If you are not sure which CPU your phone has, try `arm64-v8a` first. Android refuses to install an APK that can't run on the phone's CPU, so a wrong pick does no harm.
 
@@ -46,9 +46,13 @@ Install a newer APK over the old one. Your servers and settings stay.
 
 Android only accepts an update signed with the same key as the installed app. Release APKs are always signed with the project's release key, so this works from one release to the next. An APK you built yourself, or a test build from CI, is signed with a different key; to switch between those and a release, uninstall first.
 
-## Upgrading from Komodo Manager 1.x
+## Moving from Komodo Hub or Komodo Manager
 
-Version 2 has a new app ID, `com.morpheuslord.komodohub`. It installs next to the old app and does not read its data. Add your server again in Komodo Hub, check that it works, then uninstall the old app.
+Rack Hub has its own app ID, `com.morpheuslord.rackhub`. It installs next to Komodo Hub 2.x and Komodo Manager 1.x, does not update them and can't read their data.
+
+1. If you sign in with a signing key that exists only in Komodo Hub, [export it](connect.md#back-up-a-signing-key) there.
+2. Install Rack Hub and add your servers again.
+3. Check that they connect, then uninstall the old app.
 
 ## Uninstall
 

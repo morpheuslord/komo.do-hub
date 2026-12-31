@@ -43,29 +43,29 @@ If they don't match, or the tag isn't a version like `v2.0.0`, the workflow stop
 8. Uploads them to the release, replacing files of the same name.
 9. Keeps the Dart symbols and the R8 mapping as a private workflow artifact for 90 days. They are never attached to the release.
 
-A release ends up with these files, for version `2.1.0`:
+A release ends up with these files, for version `2.2.0`:
 
 ```text
-komodo-hub-2.1.0-arm64-v8a.apk
-komodo-hub-2.1.0-armeabi-v7a.apk
-komodo-hub-2.1.0-x86_64.apk
-komodo-hub-2.1.0.aab
+rack-hub-2.2.0-arm64-v8a.apk
+rack-hub-2.2.0-armeabi-v7a.apk
+rack-hub-2.2.0-x86_64.apk
+rack-hub-2.2.0.aab
 SHA256SUMS
 ```
 
-Each of them also has a Sigstore bundle beside it, like `komodo-hub-2.1.0-arm64-v8a.apk.sigstore.json`.
+Files up to version 2.1.0 start with `komodo-hub-` instead. Each of them also has a Sigstore bundle beside it, like `rack-hub-2.2.0-arm64-v8a.apk.sigstore.json`.
 
 ## Check a download
 
 Anyone can check that an APK came from this repository's Release workflow, with [cosign](https://docs.sigstore.dev/cosign/system_config/installation/) or the GitHub CLI:
 
 ```bash
-cosign verify-blob komodo-hub-2.1.0-arm64-v8a.apk \
-  --bundle komodo-hub-2.1.0-arm64-v8a.apk.sigstore.json \
+cosign verify-blob rack-hub-2.2.0-arm64-v8a.apk \
+  --bundle rack-hub-2.2.0-arm64-v8a.apk.sigstore.json \
   --certificate-identity-regexp '^https://github\.com/morpheuslord/komo\.do-hub/\.github/workflows/release\.yml@refs/' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 
-gh attestation verify komodo-hub-2.1.0-arm64-v8a.apk --repo morpheuslord/komo.do-hub
+gh attestation verify rack-hub-2.2.0-arm64-v8a.apk --repo morpheuslord/komo.do-hub
 ```
 
 ## Build an existing release again

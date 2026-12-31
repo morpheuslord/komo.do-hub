@@ -135,9 +135,9 @@ docs/          this documentation site
 This site is built with [MkDocs](https://www.mkdocs.org) and the Material theme, pinned in `docs/requirements.txt`. To preview it, use a virtual environment outside the repository:
 
 ```bash
-python3 -m venv ~/.venvs/komodo-hub-docs
-~/.venvs/komodo-hub-docs/bin/pip install -r docs/requirements.txt
-~/.venvs/komodo-hub-docs/bin/mkdocs serve
+python3 -m venv ~/.venvs/rack-hub-docs
+~/.venvs/rack-hub-docs/bin/pip install -r docs/requirements.txt
+~/.venvs/rack-hub-docs/bin/mkdocs serve
 ```
 
 Then open `http://127.0.0.1:8000`. `mkdocs build --strict` writes the site to `site/`, which is ignored by git.
