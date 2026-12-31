@@ -1,10 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/security/privacy.dart';
-import 'features/auth/lock_screen.dart';
+import 'features/auth/lock_gate.dart';
 import 'router.dart';
 import 'state/actions.dart';
 import 'state/data.dart';
@@ -19,7 +20,7 @@ class KomodoHubApp extends ConsumerStatefulWidget {
 }
 
 class _KomodoHubAppState extends ConsumerState<KomodoHubApp> with WidgetsBindingObserver {
-  DateTime? _backgroundedAt;
+  final _away = AwayTimer();
   late bool _locked = ref.read(settingsProvider).appLock;
 
   @override
@@ -41,19 +42,29 @@ class _KomodoHubAppState extends ConsumerState<KomodoHubApp> with WidgetsBinding
       case AppLifecycleState.resumed:
         foreground.set(true);
         final settings = ref.read(settingsProvider);
-        final away = _backgroundedAt == null ? Duration.zero : DateTime.now().difference(_backgroundedAt!);
-        if (settings.appLock && away.inSeconds >= settings.lockAfterSeconds) {
+        final left = _away.running;
+        final away = _away.stop();
+        if (settings.appLock && left && away.inSeconds >= settings.lockAfterSeconds) {
           setState(() => _locked = true);
         }
-        _backgroundedAt = null;
       case AppLifecycleState.paused:
       case AppLifecycleState.hidden:
-        _backgroundedAt ??= DateTime.now();
+        // The unlock prompt itself can cover the app. That isn't leaving it.
+        if (!_locked) _away.start();
         foreground.set(false);
       case AppLifecycleState.inactive:
       case AppLifecycleState.detached:
         break;
     }
+  }
+
+  /// While locked, back leaves the app instead of the screen underneath.
+  /// This observer registers before the router's, so it is asked first.
+  @override
+  Future<bool> didPopRoute() async {
+    if (!_locked) return false;
+    unawaited(SystemNavigator.pop());
+    return true;
   }
 
   @override
@@ -71,11 +82,10 @@ class _KomodoHubAppState extends ConsumerState<KomodoHubApp> with WidgetsBinding
       routerConfig: router,
       scaffoldMessengerKey: messengerKey,
       builder: (context, child) {
-        return Stack(
-          children: [
-            ?child,
-            if (_locked) Positioned.fill(child: LockScreen(onUnlocked: () => setState(() => _locked = false))),
-          ],
+        return LockGate(
+          locked: _locked,
+          onUnlocked: () => setState(() => _locked = false),
+          child: child ?? const SizedBox.shrink(),
         );
       },
     );

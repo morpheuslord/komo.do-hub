@@ -68,10 +68,18 @@ class Vault {
     final raw = await _store.read(_profilesKey);
     if (raw == null) return [];
     try {
-      final list = jsonDecode(raw) as List;
-      return [for (final p in list) ServerProfile.fromJson(Map<String, dynamic>.from(p as Map))];
+      return [for (final p in jsonDecode(raw) as List) ?_profile(p)];
     } catch (_) {
       return [];
+    }
+  }
+
+  /// One that can't be read doesn't take the others with it.
+  static ServerProfile? _profile(Object? json) {
+    try {
+      return ServerProfile.fromJson(Map<String, dynamic>.from(json as Map));
+    } catch (_) {
+      return null;
     }
   }
 

@@ -82,7 +82,8 @@ class TextFilePicker(private val activity: ComponentActivity) {
         }
     } catch (_: IOException) {
         Answer.Failed("unreadable")
-    } catch (_: SecurityException) {
+    } catch (_: RuntimeException) {
+        // The file comes from another app, which can fail in any way: no access, a bad cursor.
         Answer.Failed("unreadable")
     }
 
