@@ -94,7 +94,7 @@ class _ManageServersScreenState extends ConsumerState<ManageServersScreen> {
       context,
       title: 'Forget the trusted certificate?',
       message:
-          'Komodo Hub stops trusting the certificate with SHA-256 fingerprint\n\n'
+          'Rack Hub stops trusting the certificate with SHA-256 fingerprint\n\n'
           '${_fingerprint(profile.pinnedCertSha256!)}\n\n'
           'If Android doesn’t trust the certificate ${profile.name} uses, you’ll be asked to check it again '
           'on the next connection',

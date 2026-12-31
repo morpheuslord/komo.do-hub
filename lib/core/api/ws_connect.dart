@@ -66,7 +66,7 @@ Future<WebSocket> connectWebSocket(
         'Connection: Upgrade\r\n'
         'Sec-WebSocket-Key: $key\r\n'
         'Sec-WebSocket-Version: 13\r\n'
-        'User-Agent: KomodoHub-Android\r\n'
+        'User-Agent: RackHub-Android\r\n'
         '\r\n',
       ),
     );

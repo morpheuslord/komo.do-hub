@@ -293,7 +293,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 padding: const EdgeInsets.fromLTRB(Space.x5, Space.x6, Space.x5, Space.x10),
                 children: [
                   if (!widget.addMode) ...[
-                    const Align(alignment: Alignment.centerLeft, child: KomodoMark(size: 44)),
+                    const Align(alignment: Alignment.centerLeft, child: AppMark(size: 44)),
                     const SizedBox(height: Space.x5),
                   ],
                   if (request != null)
@@ -406,7 +406,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   ),
                   const SizedBox(height: Space.x8),
                   Text(
-                    'API by the Komodo team · App by Morpheuslord',
+                    'App by Morpheuslord',
                     textAlign: TextAlign.center,
                     style: monoStyle(context, size: 11, color: p.textMuted),
                   ),

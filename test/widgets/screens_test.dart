@@ -70,6 +70,7 @@ void main() {
         );
         expect(tester.takeException(), isNull);
         if (screenshots) {
+          await loadLogo(tester);
           await expectLater(find.byType(MaterialApp), matchesGoldenFile('../goldens/$name.png'));
         }
         if (entry.key == 'overview') {

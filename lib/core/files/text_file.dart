@@ -24,7 +24,7 @@ class TextFileException implements Exception {
 ///
 /// The picker gives the app that one file, so it needs no storage permission.
 abstract final class TextFilePicker {
-  static const channel = MethodChannel('komodo_hub/text_file');
+  static const channel = MethodChannel('rack_hub/text_file');
 
   /// Far more than any compose file, and little enough to edit on a phone.
   static const maxBytes = 1024 * 1024;

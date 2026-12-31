@@ -19,7 +19,7 @@ abstract class KeyValueStore {
 
 class SecureKeyValueStore implements KeyValueStore {
   SecureKeyValueStore()
-    : _storage = const FlutterSecureStorage(aOptions: AndroidOptions(storageNamespace: 'komodo_hub_vault'));
+    : _storage = const FlutterSecureStorage(aOptions: AndroidOptions(storageNamespace: 'rack_hub_vault'));
 
   final FlutterSecureStorage _storage;
 

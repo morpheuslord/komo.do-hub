@@ -1,7 +1,7 @@
 import 'package:flutter/animation.dart';
 import 'package:flutter/painting.dart';
 
-/// Design tokens for Komodo Hub.
+/// Design tokens for Rack Hub.
 ///
 /// The interface is black and white. Colour appears only where it means
 /// something: the state of a server, container or job, a warning or an

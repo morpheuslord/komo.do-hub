@@ -63,7 +63,7 @@ class _KomodoHubAppState extends ConsumerState<KomodoHubApp> with WidgetsBinding
     ref.listen(settingsProvider.select((s) => s.screenPrivacy), (_, secure) => unawaited(ScreenPrivacy.set(secure)));
 
     return MaterialApp.router(
-      title: 'Komodo Hub',
+      title: 'Rack Hub',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(Palette.light),
       darkTheme: buildTheme(Palette.dark),

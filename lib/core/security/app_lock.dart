@@ -18,7 +18,7 @@ class AppLockAuth {
     }
   }
 
-  Future<bool> unlock({String reason = 'Unlock Komodo Hub'}) async {
+  Future<bool> unlock({String reason = 'Unlock Rack Hub'}) async {
     try {
       return await _auth.authenticate(localizedReason: reason, biometricOnly: false, persistAcrossBackgrounding: true);
     } on LocalAuthException {

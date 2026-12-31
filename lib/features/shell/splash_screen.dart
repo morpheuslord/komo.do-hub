@@ -8,6 +8,6 @@ class SplashScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(body: Center(child: KomodoMark(size: 64)));
+    return const Scaffold(body: Center(child: AppMark(size: 64)));
   }
 }

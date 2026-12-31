@@ -1,5 +1,5 @@
 name: komodo_hub
-description: Android console for Komodo, the build and deployment manager.
+description: Android console for Komodo, Proxmox and Portainer.
 publish_to: 'none'
 version: 2.1.0+22
 

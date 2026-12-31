@@ -1,4 +1,4 @@
-package com.morpheuslord.komodohub
+package com.morpheuslord.rackhub
 
 import android.content.ActivityNotFoundException
 import android.net.Uri
@@ -113,7 +113,7 @@ class TextFilePicker(private val activity: ComponentActivity) {
     }
 
     private companion object {
-        const val CHANNEL = "komodo_hub/text_file"
+        const val CHANNEL = "rack_hub/text_file"
         const val BUFFER_BYTES = 16 * 1024
     }
 }

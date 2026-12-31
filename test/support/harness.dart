@@ -111,3 +111,11 @@ Future<void> pumpScreen(
   );
   await settle(tester);
 }
+
+/// Decodes the logo, which a test does not wait for by itself, so that
+/// screenshots show it.
+Future<void> loadLogo(WidgetTester tester) async {
+  final context = tester.element(find.byType(MaterialApp));
+  await tester.runAsync(() => precacheImage(const AssetImage('assets/images/logo-mark.png'), context));
+  await tester.pump();
+}

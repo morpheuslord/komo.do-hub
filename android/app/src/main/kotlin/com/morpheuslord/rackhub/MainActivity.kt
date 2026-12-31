@@ -1,4 +1,4 @@
-package com.morpheuslord.komodohub
+package com.morpheuslord.rackhub
 
 import android.os.Bundle
 import android.view.WindowManager
@@ -47,6 +47,6 @@ class MainActivity : FlutterFragmentActivity() {
     }
 
     private companion object {
-        const val CHANNEL = "komodo_hub/privacy"
+        const val CHANNEL = "rack_hub/privacy"
     }
 }

@@ -81,7 +81,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         context,
         title: 'Turn off screen privacy?',
         message:
-            'Komodo Hub will show its last screen in recent apps, and screenshots and screen recordings '
+            'Rack Hub will show its last screen in recent apps, and screenshots and screen recordings '
             'can capture server names, logs, terminal output and keys you export',
         confirmLabel: 'Turn off',
       );
@@ -178,7 +178,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             subtitle: Text(
               _lockAvailable == false
                   ? 'This device has no screen lock. Set a PIN, pattern or fingerprint in Android settings to use app lock'
-                  : 'Ask for your fingerprint, face or device PIN to open Komodo Hub',
+                  : 'Ask for your fingerprint, face or device PIN to open Rack Hub',
             ),
           ),
           if (s.appLock)
@@ -227,7 +227,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('API by the Komodo team · App by Morpheuslord', style: context.text.bodyMedium),
+                Text('App by Morpheuslord', style: context.text.bodyMedium),
+                const SizedBox(height: Space.x1),
+                Text(
+                  'APIs by the Komodo team, Proxmox Server Solutions and Portainer.io. '
+                  'Rack Hub is not affiliated with any of them.',
+                  style: context.text.bodySmall,
+                ),
                 const SizedBox(height: Space.x2),
                 SelectableText(
                   'github.com/moghtech/komodo\ngithub.com/morpheuslord/komo.do-hub',
@@ -243,9 +249,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             trailing: Icon(Ic.chevronRight, size: 18, color: p.textMuted),
             onTap: () => showLicensePage(
               context: context,
-              applicationName: 'Komodo Hub',
+              applicationName: 'Rack Hub',
               applicationVersion: _package?.version,
-              applicationIcon: const Padding(padding: EdgeInsets.all(Space.x4), child: KomodoMark(size: 40)),
+              applicationIcon: const Padding(padding: EdgeInsets.all(Space.x4), child: AppMark(size: 40)),
             ),
           ),
         ],

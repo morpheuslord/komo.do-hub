@@ -1,4 +1,4 @@
-# R8 rules for Komodo Hub. The Flutter Gradle plugin adds the rules the
+# R8 rules for Rack Hub. The Flutter Gradle plugin adds the rules the
 # Flutter embedding needs; plugins ship their own consumer rules.
 
 # Strip Android logging from release builds.
@@ -11,7 +11,7 @@
 }
 
 # Keep the activity named in the manifest.
--keep class com.morpheuslord.komodohub.MainActivity { *; }
+-keep class com.morpheuslord.rackhub.MainActivity { *; }
 
 # Play Core is referenced by the Flutter embedding for deferred components,
 # which this app doesn't use.

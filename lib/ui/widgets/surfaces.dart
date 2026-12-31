@@ -325,9 +325,9 @@ class SkeletonList extends StatelessWidget {
   }
 }
 
-/// The Komodo mark, drawn in the ink colour of the theme.
-class KomodoMark extends StatelessWidget {
-  const KomodoMark({super.key, this.size = 32});
+/// The Rack Hub mark, drawn in the ink colour of the theme.
+class AppMark extends StatelessWidget {
+  const AppMark({super.key, this.size = 32});
 
   final double size;
 
@@ -337,7 +337,7 @@ class KomodoMark extends StatelessWidget {
       child: ColorFiltered(
         colorFilter: ColorFilter.mode(context.palette.ink, BlendMode.srcIn),
         child: Image.asset(
-          'assets/images/komodo-mark.png',
+          'assets/images/logo-mark.png',
           width: size,
           height: size,
           filterQuality: FilterQuality.medium,

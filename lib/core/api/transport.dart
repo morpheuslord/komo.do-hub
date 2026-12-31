@@ -49,7 +49,7 @@ HttpClient buildHttpClient({String? pinnedSha256, Duration connectTimeout = cons
     ..connectionTimeout = connectTimeout
     ..idleTimeout = const Duration(seconds: 20)
     ..autoUncompress = true
-    ..userAgent = 'KomodoHub-Android';
+    ..userAgent = 'RackHub-Android';
   client.badCertificateCallback = (cert, host, port) {
     if (pinnedSha256 == null) return false;
     return certFingerprint(cert) == pinnedSha256.toLowerCase();

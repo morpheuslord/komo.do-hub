@@ -1,12 +1,23 @@
 # Changelog
 
-All notable changes to Komodo Hub are in this file. The format is based on
+All notable changes to Rack Hub, called Komodo Hub up to version 2.1.0, are in this file. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-Nothing yet.
+### Changed
+
+- The app is now called Rack Hub, with a new logo and icon, because it manages
+  more than Komodo.
+- The app ID is `com.morpheuslord.rackhub`, so Rack Hub installs beside Komodo
+  Hub instead of updating it, and can't read its data. Add your servers again
+  in Rack Hub, then uninstall Komodo Hub. Export a signing key that exists only
+  in Komodo Hub first.
+- Release files are named `rack-hub-<version>-<cpu>.apk` instead of
+  `komodo-hub-<version>-<cpu>.apk`.
+- The credits name the makers of Komodo, Proxmox and Portainer, and say that
+  the app is not affiliated with them.
 
 ## [2.1.0] - 2026-12-31
 

@@ -59,9 +59,9 @@ class _LockScreenState extends State<LockScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const KomodoMark(size: 56),
+                const AppMark(size: 56),
                 const SizedBox(height: Space.x6),
-                Text('Komodo Hub is locked', style: context.text.titleLarge),
+                Text('Rack Hub is locked', style: context.text.titleLarge),
                 const SizedBox(height: Space.x2),
                 Text(
                   _failed ? "That didn't unlock it. Try again" : 'Unlock to see your servers',

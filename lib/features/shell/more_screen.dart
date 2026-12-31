@@ -38,7 +38,7 @@ class MoreScreen extends ConsumerWidget {
                 onTap: () => context.push(Routes.manageServers),
                 child: Row(
                   children: [
-                    const KomodoMark(size: 28),
+                    const AppMark(size: 28),
                     const SizedBox(width: Space.x3),
                     Expanded(
                       child: Column(

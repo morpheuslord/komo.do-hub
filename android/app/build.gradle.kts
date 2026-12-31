@@ -21,7 +21,7 @@ val keystoreProperties = Properties().apply {
 val hasReleaseKey = keystoreProperties.getProperty("storeFile") != null
 
 android {
-    namespace = "com.morpheuslord.komodohub"
+    namespace = "com.morpheuslord.rackhub"
     compileSdk = 36
     ndkVersion = flutter.ndkVersion
 
@@ -31,7 +31,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.morpheuslord.komodohub"
+        applicationId = "com.morpheuslord.rackhub"
         // Android 8.0: needed for the Keystore-backed encryption of
         // flutter_secure_storage and the biometric prompt.
         minSdk = 26
