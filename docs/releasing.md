@@ -15,11 +15,11 @@ The release workflow stops with an error if any of them is missing. It never sig
 
 ## Cut a release
 
-1. Set the version in `pubspec.yaml`, for example `version: 2.1.0+22`. The part before `+` is the version people see; the number after `+` is Android's version code and must go up with every release.
+1. Set the version in `pubspec.yaml`, for example `version: 3.0.0+24`. The part before `+` is the version people see; the number after `+` is Android's version code and must go up with every release.
 2. In `CHANGELOG.md`, move the entries under **Unreleased** into a new section for the version, with today's date, and add its link at the bottom.
 3. Merge those changes to `main`.
 4. On GitHub, open **Releases**, then **Draft a new release**.
-5. Create a tag that matches the version: `v2.1.0` for `version: 2.1.0+22`. The leading `v` is optional, but keep to one style.
+5. Create a tag that matches the version: `v3.0.0` for `version: 3.0.0+24`. The leading `v` is optional, but keep to one style.
 6. Write the title and notes. The version's changelog section makes a good start. Tick **Set as a pre-release** for a test release.
 7. Publish it.
 
@@ -32,7 +32,7 @@ The workflow checks out the tag and compares it with the version in `pubspec.yam
 | Tag | `pubspec.yaml` |
 | --- | --- |
 | `v2.0.0` | `version: 2.0.0+20` |
-| `v2.2.0-beta.1` | `version: 2.2.0-beta.1+23` |
+| `v3.1.0-beta.1` | `version: 3.1.0-beta.1+25` |
 
 If they don't match, or the tag isn't a version like `v2.0.0`, the workflow stops without building anything.
 
@@ -48,29 +48,29 @@ If they don't match, or the tag isn't a version like `v2.0.0`, the workflow stop
 8. Uploads them to the release, replacing files of the same name.
 9. Keeps the Dart symbols and the R8 mapping as a private workflow artifact for 90 days. They are never attached to the release.
 
-A release ends up with these files, for version `2.2.0`:
+A release ends up with these files, for version `3.0.0`:
 
 ```text
-rack-hub-2.2.0-arm64-v8a.apk
-rack-hub-2.2.0-armeabi-v7a.apk
-rack-hub-2.2.0-x86_64.apk
-rack-hub-2.2.0.aab
+rack-hub-3.0.0-arm64-v8a.apk
+rack-hub-3.0.0-armeabi-v7a.apk
+rack-hub-3.0.0-x86_64.apk
+rack-hub-3.0.0.aab
 SHA256SUMS
 ```
 
-Files up to version 2.1.0 start with `komodo-hub-` instead. Each of them also has a Sigstore bundle beside it, like `rack-hub-2.2.0-arm64-v8a.apk.sigstore.json`.
+Files up to version 2.1.0 start with `komodo-hub-` instead. Each of them also has a Sigstore bundle beside it, like `rack-hub-3.0.0-arm64-v8a.apk.sigstore.json`.
 
 ## Check a download
 
 Anyone can check that an APK came from this repository's Release workflow, with [cosign](https://docs.sigstore.dev/cosign/system_config/installation/) or the GitHub CLI:
 
 ```bash
-cosign verify-blob rack-hub-2.2.0-arm64-v8a.apk \
-  --bundle rack-hub-2.2.0-arm64-v8a.apk.sigstore.json \
+cosign verify-blob rack-hub-3.0.0-arm64-v8a.apk \
+  --bundle rack-hub-3.0.0-arm64-v8a.apk.sigstore.json \
   --certificate-identity-regexp '^https://github\.com/morpheuslord/komo\.do-hub/\.github/workflows/release\.yml@refs/' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 
-gh attestation verify rack-hub-2.2.0-arm64-v8a.apk --repo morpheuslord/komo.do-hub
+gh attestation verify rack-hub-3.0.0-arm64-v8a.apk --repo morpheuslord/komo.do-hub
 ```
 
 ## Build an existing release again

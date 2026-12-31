@@ -6,6 +6,10 @@ All notable changes to Rack Hub, called Komodo Hub up to version 2.1.0, are in t
 
 ## [Unreleased]
 
+Nothing yet.
+
+## [3.0.0] - 2026-12-31
+
 ### Added
 
 - Proxmox VE, Proxmox Backup Server and Proxmox Datacenter Manager. Their web
@@ -243,7 +247,8 @@ First stable release of the React, TypeScript and Capacitor app.
 
 First alpha pre-release.
 
-[Unreleased]: https://github.com/morpheuslord/komo.do-hub/compare/v2.1.0...HEAD
+[Unreleased]: https://github.com/morpheuslord/komo.do-hub/compare/v3.0.0...HEAD
+[3.0.0]: https://github.com/morpheuslord/komo.do-hub/releases/tag/v3.0.0
 [2.1.0]: https://github.com/morpheuslord/komo.do-hub/releases/tag/v2.1.0
 [2.0.1]: https://github.com/morpheuslord/komo.do-hub/releases/tag/v2.0.1
 [2.0.0]: https://github.com/morpheuslord/komo.do-hub/releases/tag/v2.0.0

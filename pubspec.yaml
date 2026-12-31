@@ -1,7 +1,7 @@
 name: komodo_hub
 description: Android console for Komodo, Proxmox and Portainer.
 publish_to: 'none'
-version: 2.1.0+22
+version: 3.0.0+24
 
 environment:
   sdk: ^3.10.0
