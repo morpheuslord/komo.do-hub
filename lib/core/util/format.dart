@@ -44,6 +44,21 @@ abstract final class Fmt {
     return DateFormat.yMMMd().format(t);
   }
 
+  /// How long ago in whole words, "3 days ago", for something that must not
+  /// read as if it were happening now.
+  static String agoWords(int unixMs, {DateTime? now}) {
+    final d = (now ?? DateTime.now()).difference(DateTime.fromMillisecondsSinceEpoch(unixMs));
+    String of(int n, String one) => '$n $one${n == 1 ? '' : 's'} ago';
+    if (d.inSeconds < 45) return 'just now';
+    if (d.inMinutes < 1) return of(1, 'minute');
+    if (d.inMinutes < 60) return of(d.inMinutes, 'minute');
+    if (d.inHours < 24) return of(d.inHours, 'hour');
+    if (d.inDays < 14) return of(d.inDays, 'day');
+    if (d.inDays < 60) return of(d.inDays ~/ 7, 'week');
+    if (d.inDays < 365) return of(d.inDays ~/ 30, 'month');
+    return of(d.inDays ~/ 365, 'year');
+  }
+
   /// "in 5 min" for a time in the future.
   static String in_(int? unixMs, {DateTime? now}) {
     if (unixMs == null || unixMs <= 0) return '–';

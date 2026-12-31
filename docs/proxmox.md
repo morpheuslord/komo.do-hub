@@ -57,6 +57,7 @@ The web interface was gone through page by page, so what you find there is here 
 - **Storage:** add, change and remove storages of every kind. Upload and download images and templates, look into a backup and take single files out of it.
 - **Backups:** jobs, backups of one guest, restore, protect, notes, and which guests no job covers.
 - **Cluster:** create or join one, high availability, replication, Ceph with its monitors, OSDs, pools and CephFS, software defined networks, and mappings of hardware.
+- **Tasks:** what ran, with its log. From version 3.0.1 a failure says how long ago it was, and turns grey once the server shows that it is settled, such as when the same step worked later.
 - **Rights:** users, groups, tokens, two-factor, pools, roles, realms and permissions.
 - **Notifications and metric servers.**
 
@@ -113,6 +114,12 @@ Yes. Open the virtual machine or container, then **Snapshots**. You can take one
 ### Does it work with two-factor sign-in?
 
 Yes, with one-time codes, Yubico keys and recovery keys. After the first sign-in the app can make an API token for itself, so that it doesn't ask for a code each time. Passkeys work only on the server's own web address.
+
+### Can I join a cluster when root uses two-factor sign-in?
+
+Yes, from version 3.0.1. Proxmox VE takes the code only in a shell, so a join from its web interface or from an app stops with "TFA-enabled login currently works only with a TTY". On the page **Join a cluster**, choose **Join in the shell**. The app gets the `pvecm add` command ready and opens the shell of the node that joins. Press Enter there yourself, then type the root password of the other node and the code. One-time codes, recovery keys and Yubico keys work in the shell, passkeys and security keys don't.
+
+As with every join, the settings of the node are replaced by those of the cluster, and a node with guests can't join.
 
 ### How do I reach Proxmox VE away from home?
 

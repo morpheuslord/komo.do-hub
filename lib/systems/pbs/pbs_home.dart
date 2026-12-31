@@ -20,6 +20,7 @@ import '../proxmox/drives.dart';
 import '../proxmox/host_areas.dart';
 import '../proxmox/host_overview.dart';
 import '../proxmox/proxmox_client.dart';
+import '../proxmox/tasks/past.dart';
 import '../proxmox/tasks/task_screen.dart';
 import '../proxmox/words.dart';
 import '../state/system_api.dart';
@@ -132,18 +133,24 @@ class _OverviewState extends ConsumerState<_Overview> {
     final got = watchGet(ref, system, '/nodes/localhost/tasks', query);
     final tasks = [for (final j in jList(got.value)) PxTask(j)];
     final running = tasks.where((t) => t.running).toList();
-    final summary = <String, (int, int, int)>{};
+    final worked = Worked(tasks);
+    bool settled(PxTask t) => settledBy(t, worked: worked) != null;
+    final summary = <String, ({int fine, int warned, int failed, int settled})>{};
     for (final t in tasks) {
       final k = _kind(t.type);
       if (k == null || t.running) continue;
-      final (ok, warned, failed) = summary[k] ?? (0, 0, 0);
-      summary[k] = switch (t.tone) {
-        Tone.success => (ok + 1, warned, failed),
-        Tone.warning => (ok, warned + 1, failed),
-        _ => (ok, warned, failed + 1),
-      };
+      final n = summary[k] ?? (fine: 0, warned: 0, failed: 0, settled: 0);
+      final past = settled(t);
+      summary[k] = (
+        fine: n.fine + (t.tone == Tone.success ? 1 : 0),
+        warned: n.warned + (t.tone == Tone.warning ? 1 : 0),
+        failed: n.failed + (t.tone == Tone.danger && !past ? 1 : 0),
+        settled: n.settled + (past ? 1 : 0),
+      );
     }
-    final failed = tasks.where((t) => t.tone == Tone.danger).take(5).toList();
+    // What still matters comes first.
+    final bad = tasks.where((t) => t.tone == Tone.danger);
+    final failed = [...bad.where((t) => !settled(t)), ...bad.where(settled)].take(5).toList();
     final longest = tasks.where((t) => !t.running && _length(t) >= 60000).toList()
       ..sort((a, b) => _length(b).compareTo(_length(a)));
     final broken = stores.where((d) => d.broken > 0 || (d.error.isNotEmpty && !d.away)).toList();
@@ -202,11 +209,18 @@ class _OverviewState extends ConsumerState<_Overview> {
                       valueWidget: Wrap(
                         spacing: Space.x3,
                         children: [
-                          StatusLabel('', dense: true, text: '${e.value.$1} fine', tone: Tone.success),
-                          if (e.value.$2 > 0)
-                            StatusLabel('', dense: true, text: '${e.value.$2} with warnings', tone: Tone.warning),
-                          if (e.value.$3 > 0)
-                            StatusLabel('', dense: true, text: '${e.value.$3} failed', tone: Tone.danger),
+                          StatusLabel('', dense: true, text: '${e.value.fine} fine', tone: Tone.success),
+                          if (e.value.warned > 0)
+                            StatusLabel('', dense: true, text: '${e.value.warned} with warnings', tone: Tone.warning),
+                          if (e.value.failed > 0)
+                            StatusLabel('', dense: true, text: '${e.value.failed} failed', tone: Tone.danger),
+                          if (e.value.settled > 0)
+                            StatusLabel(
+                              '',
+                              dense: true,
+                              text: '${e.value.settled} failed, worked later',
+                              tone: Tone.idle,
+                            ),
                         ],
                       ),
                     ),
@@ -217,11 +231,11 @@ class _OverviewState extends ConsumerState<_Overview> {
           ],
           if (running.isNotEmpty) ...[
             const PageHeader('Running now'),
-            for (final t in running) TaskTile(system: system, task: t),
+            for (final t in running) TaskTile(system: system, task: t, worked: worked),
           ],
           if (failed.isNotEmpty) ...[
             const PageHeader('Failed lately'),
-            for (final t in failed) TaskTile(system: system, task: t),
+            for (final t in failed) TaskTile(system: system, task: t, worked: worked),
           ],
           if (longest.isNotEmpty) ...[
             const PageHeader('Took longest'),
@@ -243,7 +257,7 @@ class _OverviewState extends ConsumerState<_Overview> {
               child: const Text('All'),
             ),
           ),
-          for (final t in tasks.where((t) => !t.running).take(5)) TaskTile(system: system, task: t),
+          for (final t in tasks.where((t) => !t.running).take(5)) TaskTile(system: system, task: t, worked: worked),
           if (got.hasValue && tasks.isEmpty) Text('None in this time', style: context.text.bodySmall),
         ],
       ),

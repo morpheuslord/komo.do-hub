@@ -13,6 +13,7 @@ import '../../ui/widgets/list_tools.dart';
 import '../../ui/widgets/status.dart';
 import '../../ui/widgets/surfaces.dart';
 import '../areas/area_screens.dart';
+import '../proxmox/tasks/past.dart';
 import '../proxmox/tasks/task_screen.dart';
 import '../proxmox/words.dart';
 import '../state/system_api.dart';
@@ -145,6 +146,8 @@ class _OverviewState extends ConsumerState<_Overview> {
         if (g.hastate == 'error') g.name,
     ];
     final tasks = watchGet(ref, system, '/cluster/tasks');
+    final recent = [for (final j in jList(tasks.value)) PxTask(j)];
+    final worked = Worked(recent);
     double sum(double Function(NodeRow) f) => all.nodes.where((n) => n.online).fold(0, (a, n) => a + f(n));
     final cores = sum((n) => n.cores.toDouble());
     final memory = sum((n) => n.j.number('maxmem'));
@@ -247,8 +250,8 @@ class _OverviewState extends ConsumerState<_Overview> {
               child: const Text('All'),
             ),
           ),
-          for (final t in jList(tasks.value).take(6)) TaskTile(system: system, task: PxTask(t)),
-          if (tasks.hasValue && jList(tasks.value).isEmpty) Text('None yet', style: context.text.bodySmall),
+          for (final t in recent.take(6)) TaskTile(system: system, task: t, worked: worked),
+          if (tasks.hasValue && recent.isEmpty) Text('None yet', style: context.text.bodySmall),
           if (cluster == null && all.nodes.length == 1)
             Padding(
               padding: const EdgeInsets.only(top: Space.x4),

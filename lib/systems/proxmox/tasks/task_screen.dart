@@ -14,61 +14,16 @@ import '../../../ui/widgets/feedback.dart';
 import '../../../ui/widgets/list_tools.dart';
 import '../../../ui/widgets/status.dart';
 import '../../../ui/widgets/surfaces.dart';
+import '../../pve/join_shell.dart';
 import '../../state/system_api.dart';
 import '../../state/systems.dart';
 import '../../ui/pages.dart';
 import '../proxmox_api.dart';
 import '../proxmox_client.dart';
-import 'task_words.dart';
+import 'past.dart';
+import 'px_task.dart';
 
-/// One task as every Proxmox product lists it.
-class PxTask {
-  const PxTask(this.j);
-  final J j;
-
-  String get upid => j.str('upid');
-  String get type => j.str('type', j.str('worker_type', _part(5)));
-  String get id => j
-      .str('id', j.str('worker_id', _part(6)))
-      .replaceAllMapped(RegExp(r'\\x([0-9a-f]{2})'), (m) => String.fromCharCode(int.parse(m[1]!, radix: 16)));
-  String get user => j.str('user', _part(7));
-  String get node => j.str('node', _part(1));
-  int get start => (j.intOrNull('starttime') ?? int.tryParse(_part(4), radix: 16) ?? 0) * 1000;
-  int? get end => j.intOrNull('endtime') == null ? null : j.integer('endtime') * 1000;
-  String get status => j.str('status', j.str('exitstatus'));
-  bool get running => end == null && (status.isEmpty || status == 'running');
-
-  /// The remote it ran on, in Datacenter Manager.
-  String get remote => upid.contains('!UPID:') ? upid.substring(0, upid.indexOf('!UPID:')) : '';
-
-  String get title => taskWords(type, id);
-
-  Tone get tone => running
-      ? Tone.busy
-      : status == 'OK'
-      ? Tone.success
-      : status.startsWith('WARNINGS')
-      ? Tone.warning
-      : Tone.danger;
-
-  String get words => running
-      ? 'Running'
-      : status == 'OK'
-      ? 'Finished'
-      : status.startsWith('WARNINGS')
-      ? 'Finished with warnings'
-      : status.isEmpty
-      ? 'Unknown'
-      : status;
-
-  String _part(int i) {
-    final text = upid.contains('!UPID:') ? upid.substring(upid.indexOf('!') + 1) : upid;
-    final p = text.split(':');
-    // Backup Server and Datacenter Manager count tasks in one field more.
-    final at = p.length > 9 && i > 3 ? i + 1 : i;
-    return at < p.length ? p[at] : '';
-  }
-}
+export 'px_task.dart';
 
 /// The log of one task while it runs and after, with a way to stop it.
 class TaskScreen extends ConsumerStatefulWidget {
@@ -110,6 +65,17 @@ class _TaskScreenState extends ConsumerState<TaskScreen> {
 
   bool get _running => _status == null || _status!.str('status') == 'running';
 
+  /// The tasks of the same kind since [task], where a later one can settle
+  /// it.
+  Worked _worked(PxTask task) {
+    if (!canRepeat(task)) return Worked.none;
+    final since = {'since': task.start ~/ 1000, 'typefilter': task.type, 'limit': 500};
+    final (path, query) = task.remote.isNotEmpty
+        ? ('/remotes/tasks/list', {'remote': task.remote, ...since})
+        : (taskListPath(ref.watch(systemProfileProvider(widget.system))?.type ?? '', task.node), since);
+    return Worked([for (final j in jList(watchGet(ref, widget.system, path, query).value)) PxTask(j)]);
+  }
+
   Future<void> _load() async {
     if (_busy) return;
     _busy = true;
@@ -150,9 +116,13 @@ class _TaskScreenState extends ConsumerState<TaskScreen> {
     final shown = PxTask(
       J.of({
         'upid': widget.upid,
-        if (s != null && !_running) ...{'endtime': 1, 'status': end},
+        if (s != null && !_running) ...{'endtime': task.start ~/ 1000, 'status': end},
       }),
     );
+    final failed = s != null && shown.failed;
+    final settled = failed ? watchSettled(ref, widget.system, shown, _worked(task)) : null;
+    // The other node asked for a second factor, which only a shell can give.
+    final codeAsked = failed && task.type == 'clusterjoin' && asksForCode(end);
     return Scaffold(
       appBar: AppBar(
         title: Text(task.title, maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -184,56 +154,97 @@ class _TaskScreenState extends ConsumerState<TaskScreen> {
             ),
         ],
       ),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(Space.x4, Space.x2, Space.x4, Space.x3),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (s != null) StatusLabel('', text: shown.words, tone: shown.tone),
-                const SizedBox(height: Space.x1),
-                Text(
-                  [
-                    if (task.remote.isNotEmpty) task.remote,
-                    if (task.node.isNotEmpty) task.node,
-                    task.user,
-                    if (s != null) Fmt.dateTime(s.integer('starttime') * 1000),
-                  ].join(' · '),
-                  style: monoStyle(context, size: 11.5, color: context.palette.textMuted),
-                ),
-              ],
-            ),
-          ),
-          const Divider(height: 1),
-          if (_error != null && _lines.isNotEmpty) InlineNotice('Couldn’t refresh: ${describeError(_error!).$2}'),
-          Expanded(
-            child: _lines.isEmpty
-                ? (_error != null
-                      ? SystemError(system: widget.system, error: _error!, onRetry: _load)
-                      : _status == null
-                      ? const Center(child: CircularProgressIndicator(strokeWidth: 1.5))
-                      : const EmptyState(icon: Ic.scrollText, title: 'Nothing in the log yet'))
-                : SelectionArea(
-                    child: ListView.builder(
-                      controller: _scroll,
-                      reverse: true,
-                      padding: const EdgeInsets.fromLTRB(Space.x4, Space.x3, Space.x4, Space.x8),
-                      itemCount: _lines.length,
-                      itemBuilder: (context, i) {
-                        final line = _lines[_lines.length - 1 - i];
-                        final bad =
-                            line.contains(RegExp('error|failed', caseSensitive: false)) && !line.contains('0 error');
-                        return Text(
-                          line.isEmpty ? ' ' : line,
-                          style: monoStyle(context, size: 12, color: bad ? context.palette.tones.danger : null),
-                        );
-                      },
+      body: LayoutBuilder(
+        builder: (context, box) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ConstrainedBox(
+              // A long error scrolls, and leaves the log its place.
+              constraints: BoxConstraints(maxHeight: box.maxHeight * .6),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(Space.x4, Space.x2, Space.x4, Space.x3),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (s != null)
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: StatusLabel(
+                          '',
+                          text: failed ? shown.failedWords() : shown.words,
+                          tone: settled == null ? shown.tone : Tone.idle,
+                        ),
+                      ),
+                    const SizedBox(height: Space.x1),
+                    Text(
+                      [
+                        if (task.remote.isNotEmpty) task.remote,
+                        if (task.node.isNotEmpty) task.node,
+                        task.user,
+                        if (s != null) Fmt.dateTime(s.integer('starttime') * 1000),
+                      ].join(' · '),
+                      style: monoStyle(context, size: 11.5, color: context.palette.textMuted),
                     ),
-                  ),
-          ),
-        ],
+                    if (settled != null)
+                      InlineNotice(
+                        '$settled, so this error is in the past',
+                        tone: NoticeTone.info,
+                        margin: const EdgeInsets.only(top: Space.x3),
+                      ),
+                    if (failed) ...[
+                      const SizedBox(height: Space.x3),
+                      SelectableText(
+                        end,
+                        style: context.text.bodyMedium!.copyWith(
+                          color: settled == null ? context.palette.tones.danger : context.palette.textSecondary,
+                        ),
+                      ),
+                    ],
+                    if (codeAsked) ...[
+                      const SizedBox(height: Space.x3),
+                      JoinNeedsShell(
+                        system: widget.system,
+                        node: task.node,
+                        host: joinedHost(_lines),
+                        remote: task.remote.isNotEmpty,
+                        settled: settled != null,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+            const Divider(height: 1),
+            if (_error != null && _lines.isNotEmpty) InlineNotice('Couldn’t refresh: ${describeError(_error!).$2}'),
+            Expanded(
+              child: _lines.isEmpty
+                  ? (_error != null
+                        ? SystemError(system: widget.system, error: _error!, onRetry: _load)
+                        : _status == null
+                        ? const Center(child: CircularProgressIndicator(strokeWidth: 1.5))
+                        : const EmptyState(icon: Ic.scrollText, title: 'Nothing in the log yet'))
+                  : SelectionArea(
+                      child: ListView.builder(
+                        controller: _scroll,
+                        reverse: true,
+                        padding: const EdgeInsets.fromLTRB(Space.x4, Space.x3, Space.x4, Space.x8),
+                        itemCount: _lines.length,
+                        itemBuilder: (context, i) {
+                          final line = _lines[_lines.length - 1 - i];
+                          final bad =
+                              settled == null &&
+                              line.contains(RegExp('error|failed', caseSensitive: false)) &&
+                              !line.contains('0 error');
+                          return Text(
+                            line.isEmpty ? ' ' : line,
+                            style: monoStyle(context, size: 12, color: bad ? context.palette.tones.danger : null),
+                          );
+                        },
+                      ),
+                    ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -275,6 +286,9 @@ class _TaskListScreenState extends ConsumerState<TaskListScreen> {
   /// Only Proxmox VE tells running tasks apart by where it keeps them.
   bool get _hasSource => widget.path.startsWith('/nodes/') && !widget.path.startsWith('/nodes/localhost');
 
+  /// Without the filters: what worked since is only in here.
+  Map<String, Object?> get _all => {...widget.query, 'limit': _limit};
+
   Map<String, Object?> get _query => {
     ...widget.query,
     if (widget.canFilter) ...{
@@ -287,6 +301,8 @@ class _TaskListScreenState extends ConsumerState<TaskListScreen> {
   @override
   Widget build(BuildContext context) {
     final value = watchGet(ref, widget.system, widget.path, _query);
+    final any = widget.canFilter && _failed ? watchGet(ref, widget.system, widget.path, _all) : value;
+    final worked = Worked([for (final j in jList(any.value)) PxTask(j)]);
     return Scaffold(
       appBar: AppBar(title: Text(widget.title)),
       body: Column(
@@ -342,7 +358,12 @@ class _TaskListScreenState extends ConsumerState<TaskListScreen> {
                             onPressed: () => setState(() => _limit += 200),
                             child: const Text('Show older tasks'),
                           )
-                        : TaskTile(system: widget.system, task: shown[i], remoteKind: widget.remoteKind),
+                        : TaskTile(
+                            system: widget.system,
+                            task: shown[i],
+                            worked: worked,
+                            remoteKind: widget.remoteKind,
+                          ),
                   ),
                 );
               },
@@ -354,16 +375,21 @@ class _TaskListScreenState extends ConsumerState<TaskListScreen> {
   }
 }
 
-class TaskTile extends StatelessWidget {
-  const TaskTile({super.key, required this.system, required this.task, this.remoteKind});
+class TaskTile extends ConsumerWidget {
+  const TaskTile({super.key, required this.system, required this.task, required this.worked, this.remoteKind});
 
   final String system;
   final PxTask task;
+
+  /// From the list the task is in, to tell a failure that a later try made
+  /// up for.
+  final Worked worked;
   final String? remoteKind;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final t = task, end = task.end;
+    final settled = watchSettled(ref, system, t, worked);
     return Panel(
       onTap: () => openPage(context, TaskScreen(system: system, upid: t.upid, remoteKind: remoteKind)),
       padding: const EdgeInsets.fromLTRB(Space.x4, Space.x3, Space.x2, Space.x3),
@@ -375,11 +401,20 @@ class TaskTile extends StatelessWidget {
               children: [
                 Text(t.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: context.text.titleSmall),
                 const SizedBox(height: Space.x1),
-                StatusLabel('', text: t.words, tone: t.tone, dense: true),
+                StatusLabel(
+                  '',
+                  text: t.failed ? t.failedWords() : t.words,
+                  tone: settled == null ? t.tone : Tone.idle,
+                  dense: true,
+                ),
+                if (t.failed) ...[
+                  const SizedBox(height: 2),
+                  Text(settled ?? t.words, maxLines: 2, overflow: TextOverflow.ellipsis, style: context.text.bodySmall),
+                ],
                 const SizedBox(height: 2),
                 Text(
                   [
-                    Fmt.ago(t.start),
+                    if (!t.failed) Fmt.ago(t.start),
                     if (end != null) Fmt.duration(Duration(milliseconds: end - t.start)),
                     if (t.remote.isNotEmpty) t.remote,
                     if (t.node.isNotEmpty && t.node != 'localhost') t.node,

@@ -15,6 +15,7 @@ import '../../ui/theme/tokens.dart';
 import '../../ui/widgets/async_body.dart';
 import '../../ui/widgets/status.dart';
 import '../../ui/widgets/surfaces.dart';
+import 'past.dart';
 
 final _ansi = RegExp(r'\x1B\[[0-9;?]*[ -/]*[@-~]');
 
@@ -143,8 +144,16 @@ class _UpdateDetailScreenState extends ConsumerState<UpdateDetailScreen> {
 
 (Tone, String) _result(UpdateItem u) {
   if (u.inProgress) return (Tone.busy, 'Running');
-  return u.success ? (Tone.success, 'Succeeded') : (Tone.danger, 'Failed');
+  return u.success ? (Tone.success, 'Succeeded') : (Tone.danger, failedWords(u));
 }
+
+/// The latest updates of the same thing.
+Query _ofTarget(UpdateItem u) => Query('ListUpdates', {
+  'query': {'target.type': u.targetType, 'target.id': u.targetId},
+  'page': 0,
+});
+
+Iterable<UpdateItem> _around(Object? answer) => J.of(answer).objs('updates').map(UpdateItem.new);
 
 class _Header extends ConsumerWidget {
   const _Header({required this.update});
@@ -164,6 +173,9 @@ class _Header extends ConsumerWidget {
         ? 'System'
         : (name ?? Fmt.shortId(update.targetId));
     final (tone, text) = _result(update);
+    final later = tone == Tone.danger && canRepeat(update)
+        ? workedAfter(update, _around(ref.watch(queryProvider(_ofTarget(update))).value))
+        : null;
     final tappable = kind != null && update.targetId.isNotEmpty;
     final state = switch (tone) {
       Tone.busy => 'in progress',
@@ -186,7 +198,12 @@ class _Header extends ConsumerWidget {
                   const SizedBox(height: 2),
                   Text(label, style: context.text.titleMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
                   const SizedBox(height: Space.x1),
-                  StatusLabel(state, text: text),
+                  StatusLabel(state, text: text, tone: later == null ? null : Tone.idle),
+                  if (later != null)
+                    Text(
+                      'The same step worked ${Fmt.agoWords(later)}, so this error is in the past',
+                      style: context.text.bodySmall,
+                    ),
                 ],
               ),
             ),

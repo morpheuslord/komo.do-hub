@@ -4,9 +4,25 @@ All notable changes to Rack Hub, called Komodo Hub up to version 2.1.0, are in t
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [3.0.1] - Unreleased
 
-Nothing yet.
+### Added
+
+- Joining a Proxmox VE cluster whose root signs in with a second factor.
+  Proxmox takes the code only in a shell, so the app gets the command ready,
+  opens the shell of the node, and leaves Enter, the password and the code to
+  you. The page of a join that failed for this reason says so and leads there.
+- Before a join, the app says when Proxmox would refuse it because the node has
+  guests or is in a cluster already.
+
+### Changed
+
+- A failed task says how long ago it failed, on the home pages, in task lists
+  and on its own page, and shows its whole error at the top.
+- A failure that the server shows to be settled is grey and says why: the same
+  step worked later, the guest runs or is off now as it should, or the node is
+  in a cluster now. Every other failure stays red. The Updates of Komodo do the
+  same for deploys, builds and other steps that worked on a later try.
 
 ## [3.0.0] - 2026-12-31
 
@@ -249,7 +265,7 @@ First stable release of the React, TypeScript and Capacitor app.
 
 First alpha pre-release.
 
-[Unreleased]: https://github.com/morpheuslord/rack-hub/compare/v3.0.0...HEAD
+[3.0.1]: https://github.com/morpheuslord/rack-hub/compare/v3.0.0...HEAD
 [3.0.0]: https://github.com/morpheuslord/rack-hub/releases/tag/v3.0.0
 [2.1.0]: https://github.com/morpheuslord/rack-hub/releases/tag/v2.1.0
 [2.0.1]: https://github.com/morpheuslord/rack-hub/releases/tag/v2.0.1

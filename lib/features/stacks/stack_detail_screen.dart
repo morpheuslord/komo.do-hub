@@ -181,7 +181,10 @@ class RecentUpdates extends ConsumerWidget {
       body = Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (final (i, u) in list.indexed) ...[if (i > 0) const Divider(indent: Space.x4), UpdateRow(update: u)],
+          for (final (i, u) in list.indexed) ...[
+            if (i > 0) const Divider(indent: Space.x4),
+            UpdateRow(update: u, among: list),
+          ],
         ],
       );
     }

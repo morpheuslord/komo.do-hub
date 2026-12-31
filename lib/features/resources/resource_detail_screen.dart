@@ -847,7 +847,7 @@ class _RecentUpdates extends ConsumerWidget {
                     children: [
                       for (final (i, u) in updates.indexed) ...[
                         if (i > 0) const Divider(indent: Space.x4),
-                        UpdateRow(update: u),
+                        UpdateRow(update: u, among: updates),
                       ],
                     ],
                   ),

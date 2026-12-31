@@ -10,21 +10,28 @@ import '../../ui/theme/theme.dart';
 import '../../ui/theme/tokens.dart';
 import '../../ui/widgets/status.dart';
 import '../../ui/widgets/surfaces.dart';
+import 'past.dart';
 
 /// One entry of the Updates feed: what ran, on what, by whom, and how it
 /// ended.
 class UpdateRow extends ConsumerWidget {
-  const UpdateRow({super.key, required this.update});
+  const UpdateRow({super.key, required this.update, required this.among});
 
   final UpdateItem update;
+
+  /// The updates around it, to tell a failure that a later try made up for.
+  final Iterable<UpdateItem> among;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final p = context.palette;
     final names = ref.watch(resourceNamesProvider);
     final target = names[update.targetId] ?? (update.targetType == 'System' ? 'System' : update.targetType);
-    final tone = update.inProgress ? Tone.busy : (update.success ? Tone.success : Tone.danger);
-    final result = update.inProgress ? 'Running' : (update.success ? 'Done' : 'Failed');
+    final past = workedAfter(update, among) != null;
+    final tone = update.inProgress ? Tone.busy : (update.success ? Tone.success : (past ? Tone.idle : Tone.danger));
+    final result = update.inProgress
+        ? 'Running'
+        : (update.success ? 'Done' : (past ? 'Failed, worked later' : 'Failed'));
     return InkWell(
       onTap: update.id.isEmpty ? null : () => context.push(Routes.update(update.id)),
       child: Padding(

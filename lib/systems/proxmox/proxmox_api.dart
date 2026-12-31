@@ -84,6 +84,11 @@ String taskPath(ProxmoxProduct product, String upid, {String? remoteKind}) {
   return '/nodes/$node/tasks/${Uri.encodeComponent(upid)}';
 }
 
+/// Where a connection of [type] lists the tasks of [node]. Only Proxmox VE
+/// has several nodes.
+String taskListPath(String type, String node) =>
+    '/nodes/${type == 'pve' && node.isNotEmpty ? Uri.encodeComponent(node) : 'localhost'}/tasks';
+
 /// Follows a task to its end. Throws with its last words when it failed.
 Future<void> followTask(ProxmoxClient client, String upid, {String? remoteKind}) async {
   final path = taskPath(client.kind, upid, remoteKind: remoteKind);

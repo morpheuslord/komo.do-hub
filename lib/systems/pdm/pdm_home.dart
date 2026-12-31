@@ -23,6 +23,7 @@ import '../proxmox/host_areas.dart';
 import '../proxmox/host_overview.dart';
 import '../proxmox/proxmox_client.dart';
 import '../proxmox/shared_areas.dart';
+import '../proxmox/tasks/past.dart';
 import '../proxmox/tasks/task_screen.dart';
 import '../proxmox/words.dart';
 import '../pve/guest_tile.dart';
@@ -264,9 +265,15 @@ class _OverviewState extends ConsumerState<_Overview> {
     final now = DateTime.now();
     final since = DateTime(now.year, now.month, now.day - 2).millisecondsSinceEpoch ~/ 1000;
     final failedQuery = {'errors': true, 'limit': 5, 'since': since};
-    final failed = jList(watchGet(ref, system, '/remotes/tasks/list', failedQuery).value);
+    final failed = [for (final j in jList(watchGet(ref, system, '/remotes/tasks/list', failedQuery).value)) PxTask(j)];
     const latestQuery = {'limit': 6};
     final latest = watchGet(ref, system, '/remotes/tasks/list', latestQuery);
+    final recent = [for (final j in jList(latest.value)) PxTask(j)];
+    // What worked after a failure is not among the failures.
+    final later = failed.any(canRepeat)
+        ? jList(watchGet(ref, system, '/remotes/tasks/list', {'limit': 500, 'since': since}).value)
+        : const <J>[];
+    final worked = Worked([...recent, for (final j in later) PxTask(j)]);
     final off = [
       for (final r in remotes)
         for (final n in r.resources.nodes)
@@ -352,7 +359,7 @@ class _OverviewState extends ConsumerState<_Overview> {
           ],
           if (failed.isNotEmpty) ...[
             const PageHeader('Failed in the last two days'),
-            for (final t in failed) TaskTile(system: system, task: PxTask(t)),
+            for (final t in failed) TaskTile(system: system, task: t, worked: worked),
           ],
           PageHeader(
             'Latest tasks',
@@ -361,8 +368,8 @@ class _OverviewState extends ConsumerState<_Overview> {
               child: const Text('All'),
             ),
           ),
-          for (final t in jList(latest.value)) TaskTile(system: system, task: PxTask(t)),
-          if (latest.hasValue && jList(latest.value).isEmpty) Text('None yet', style: context.text.bodySmall),
+          for (final t in recent) TaskTile(system: system, task: t, worked: worked),
+          if (latest.hasValue && recent.isEmpty) Text('None yet', style: context.text.bodySmall),
         ],
       ),
     );

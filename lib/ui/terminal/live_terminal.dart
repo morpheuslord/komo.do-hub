@@ -26,6 +26,21 @@ abstract class TerminalPipe {
   Future<void> close();
 }
 
+/// A command that is ready for a shell. The app only types it when the
+/// person asks for it, and never presses Enter.
+class ReadyCommand {
+  const ReadyCommand(this.text, {required this.before, required this.after});
+
+  final String text;
+
+  /// Said before it is put in, and after.
+  final String before;
+  final String after;
+
+  /// One line without anything a shell would act on by itself.
+  bool get isSafe => text.isNotEmpty && !text.contains(RegExp(r'[\x00-\x1f\x7f]'));
+}
+
 /// A live shell with the keys a phone lacks. [connect] opens a session, and
 /// again for a new one.
 ///
@@ -40,6 +55,7 @@ class LiveTerminalScreen extends StatefulWidget {
     this.fits = true,
     this.menu = const [],
     this.quiet,
+    this.ready,
   });
 
   final String title;
@@ -56,6 +72,7 @@ class LiveTerminalScreen extends StatefulWidget {
 
   /// Said when nothing comes for a while after connecting.
   final String? quiet;
+  final ReadyCommand? ready;
 
   @override
   State<LiveTerminalScreen> createState() => _LiveTerminalScreenState();
@@ -81,6 +98,10 @@ class _LiveTerminalScreenState extends State<LiveTerminalScreen> {
   bool _hint = true;
   bool _heard = false;
   bool _quiet = false;
+
+  /// The ready command is in the shell, or the person closed the note.
+  bool _put = false;
+  bool _readyShown = true;
   Timer? _silence;
   DateTime _openedAt = DateTime.now();
   int _generation = 0;
@@ -124,6 +145,8 @@ class _LiveTerminalScreenState extends State<LiveTerminalScreen> {
       _error = null;
       _heard = false;
       _quiet = false;
+      _put = false;
+      _readyShown = true;
     });
     try {
       final pipe = await widget.connect();
@@ -192,6 +215,13 @@ class _LiveTerminalScreenState extends State<LiveTerminalScreen> {
 
   /// A key of the bar that holds a whole sequence is sent as it is.
   void _text(String text) => _pipe?.input(text.length > 1 || text.codeUnitAt(0) < 32 ? text : _latches.apply(text));
+
+  void _putCommand(ReadyCommand command) {
+    if (_pipe == null || !command.isSafe) return;
+    _pipe!.input(command.text);
+    setState(() => _put = true);
+    _focus.requestFocus();
+  }
 
   Future<void> _action(String action) async {
     if (action == 'hide') return SystemChannels.textInput.invokeMethod<void>('TextInput.hide');
@@ -307,6 +337,7 @@ class _LiveTerminalScreenState extends State<LiveTerminalScreen> {
                 }),
               ),
             ),
+          if (widget.ready case final command? when _readyShown) _readyBar(context, command, open),
           Divider(height: 1, color: p.hairline),
           Expanded(
             child: TerminalView(
@@ -328,6 +359,19 @@ class _LiveTerminalScreenState extends State<LiveTerminalScreen> {
       ),
     );
   }
+
+  Widget _readyBar(BuildContext context, ReadyCommand command, bool open) => InlineNotice(
+    _put ? command.after : command.before,
+    tone: NoticeTone.info,
+    margin: const EdgeInsets.fromLTRB(Space.x4, 0, Space.x4, Space.x2),
+    action: _put
+        ? IconButton(
+            tooltip: 'Close',
+            icon: const Icon(Ic.x, size: 16),
+            onPressed: () => setState(() => _readyShown = false),
+          )
+        : TextButton(onPressed: open ? () => _putCommand(command) : null, child: const Text('Put it in')),
+  );
 
   static PopupMenuItem<int> _item(int value, IconData icon, String label, {bool enabled = true}) => PopupMenuItem(
     value: value,

@@ -18,6 +18,7 @@ import '../proxmox/words.dart';
 import '../state/system_api.dart';
 import '../state/systems.dart';
 import '../ui/pages.dart';
+import 'join_shell.dart';
 
 /// The cluster a node belongs to: making one, joining one, and its nodes
 /// with their votes and links.
@@ -210,6 +211,12 @@ J readJoinInformation(String text) {
   return j;
 }
 
+/// The other node's address on each link that the join information names.
+Map<int, String> joinLinks(J info) => {
+  for (final e in info.obj('peerLinks').raw.entries)
+    if (int.tryParse(e.key) case final n? when n >= 0 && n < 8) n: '${e.value}',
+};
+
 /// Joins this node to the cluster of another one. The information can come
 /// from another saved connection, so nothing has to be copied.
 class JoinClusterScreen extends ConsumerStatefulWidget {
@@ -255,11 +262,15 @@ class _JoinClusterScreenState extends ConsumerState<JoinClusterScreen> {
         if (s.type == 'pve' && s.id != widget.system) s,
     ];
     final info = _info;
+    final node = JoiningNode.watch(ref, widget.system);
+    final cluster = info?.obj('totem').str('cluster_name') ?? '';
+    final host = info?.str('ipAddress') ?? '';
     return Scaffold(
       appBar: AppBar(title: const Text('Join a cluster')),
       body: ListView(
         padding: pagePadding,
         children: [
+          JoinRefusal(node),
           if (others.isNotEmpty) ...[
             Text('Take it from a node you have saved', style: context.text.labelMedium),
             const SizedBox(height: Space.x2),
@@ -279,11 +290,37 @@ class _JoinClusterScreenState extends ConsumerState<JoinClusterScreen> {
           ),
           if (info != null) ...[
             const SizedBox(height: Space.x4),
-            FactsPanel([
-              ('Cluster', info.obj('totem').str('cluster_name')),
-              ('Node', info.str('ipAddress')),
-              ('Certificate', info.str('fingerprint')),
-            ]),
+            FactsPanel([('Cluster', cluster), ('Node', host), ('Certificate', info.str('fingerprint'))]),
+            if (node.cluster == null) ...[
+              const PageHeader('If root there signs in with a second factor'),
+              Text(
+                'Continue can’t work then: Proxmox asks for the code only in a shell',
+                style: context.text.bodyMedium,
+              ),
+              const SizedBox(height: Space.x3),
+              if (joinCommand(host: host, fingerprint: info.str('fingerprint')) == null)
+                const InlineNotice(
+                  'The address or the certificate in this join information isn’t valid, so there is no command for it',
+                  margin: EdgeInsets.zero,
+                )
+              else
+                OutlinedButton.icon(
+                  onPressed: node.canTry
+                      ? () => openPage<void>(
+                          context,
+                          JoinShellScreen(
+                            system: widget.system,
+                            host: host,
+                            fingerprint: info.str('fingerprint'),
+                            cluster: cluster,
+                            peers: joinLinks(info),
+                          ),
+                        )
+                      : null,
+                  icon: const Icon(Ic.squareTerminal, size: 16),
+                  label: const Text('Join in the shell'),
+                ),
+            ],
           ],
         ],
       ),
@@ -292,7 +329,7 @@ class _JoinClusterScreenState extends ConsumerState<JoinClusterScreen> {
         busy: false,
         status: 'Next: the root password of the other node',
         primaryLabel: 'Continue',
-        onPrimary: info == null
+        onPrimary: info == null || node.cluster != null
             ? null
             : () => openPage<bool>(
                 context,
@@ -300,9 +337,9 @@ class _JoinClusterScreenState extends ConsumerState<JoinClusterScreen> {
                   system: widget.system,
                   verb: 'POST',
                   path: '/cluster/config/join',
-                  title: 'Join ${info.obj('totem').str('cluster_name')}',
+                  title: 'Join $cluster',
                   submit: 'Join',
-                  preset: {'hostname': info.str('ipAddress'), 'fingerprint': info.str('fingerprint')},
+                  preset: {'hostname': host, 'fingerprint': info.str('fingerprint')},
                   plan: const FormPlan(
                     groups: [
                       FormGroup('Other node', ['hostname', 'password', 'fingerprint']),
@@ -310,10 +347,8 @@ class _JoinClusterScreenState extends ConsumerState<JoinClusterScreen> {
                     ],
                   ),
                   destructive: true,
-                  typeToConfirm: info.obj('totem').str('cluster_name'),
-                  confirm: (_) =>
-                      'Everything saved on this node about storages, users, firewall and jobs is replaced by the '
-                      'cluster’s. A node with guests can’t join. The app has to sign in anew afterwards',
+                  typeToConfirm: cluster,
+                  confirm: (_) => joinWarning,
                 ),
               ),
       ),

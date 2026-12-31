@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/api/api_exception.dart';
 import '../../core/models/resources.dart';
 import '../../core/util/json.dart';
 import '../../state/data.dart';
@@ -14,6 +15,7 @@ import '../../ui/theme/theme.dart';
 import '../../ui/theme/tokens.dart';
 import '../../ui/widgets/feedback.dart';
 import '../../ui/widgets/surfaces.dart';
+import 'past.dart';
 import 'update_row.dart';
 
 enum _Result { all, failed, running }
@@ -34,6 +36,9 @@ class _UpdatesScreenState extends ConsumerState<UpdatesScreen> {
   String? _type;
 
   List<UpdateItem> _items = const [];
+
+  /// What worked lately, which the list of failures doesn't hold.
+  List<UpdateItem> _worked = const [];
   int? _nextPage;
   bool _loading = true;
   bool _loadingMore = false;
@@ -103,12 +108,27 @@ class _UpdatesScreenState extends ConsumerState<UpdatesScreen> {
         _loading = false;
         _loadingMore = false;
       });
+      if (_result == _Result.failed && _items.any(canRepeat)) unawaited(_loadWorked(gen));
     } catch (e) {
       if (!mounted || gen != _generation) return;
       setState(() {
         _error = e;
         _loading = false;
       });
+    }
+  }
+
+  Future<void> _loadWorked(int gen) async {
+    try {
+      final res = J.of(
+        await ref.read(clientProvider).read('ListUpdates', {
+          'query': {if (_type != null) 'target.type': _type, 'success': true, 'status': 'Complete'},
+          'page': 0,
+        }),
+      );
+      if (mounted && gen == _generation) setState(() => _worked = _parse(res));
+    } on KomodoException {
+      // Without it the failures just stay red.
     }
   }
 
@@ -325,7 +345,7 @@ class _UpdatesScreenState extends ConsumerState<UpdatesScreen> {
                     children: [
                       for (final (i, u) in items.indexed) ...[
                         if (i > 0) const Divider(indent: Space.x4),
-                        UpdateRow(key: ValueKey(u.id), update: u),
+                        UpdateRow(key: ValueKey(u.id), update: u, among: _items.followedBy(_worked)),
                       ],
                     ],
                   ),

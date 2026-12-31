@@ -20,6 +20,7 @@ import '../proxmox/charts.dart';
 import '../proxmox/host_overview.dart';
 import '../proxmox/host_pages.dart';
 import '../proxmox/proxmox_client.dart';
+import '../proxmox/tasks/past.dart';
 import '../proxmox/tasks/task_screen.dart';
 import '../proxmox/words.dart';
 import '../pve/guest_tile.dart';
@@ -130,6 +131,8 @@ class _Overview extends ConsumerWidget {
     final nodes = r.resources.nodes;
     final query = {'remote': r.name, 'limit': 6};
     final tasks = watchGet(ref, system, '/remotes/tasks/list', query);
+    final recent = [for (final j in jList(tasks.value)) PxTask(j)];
+    final worked = Worked(recent);
     if (r.isBackup && nodes.isNotEmpty) {
       return _BackupHost(system: system, r: r);
     }
@@ -231,8 +234,8 @@ class _Overview extends ConsumerWidget {
               child: const Text('All'),
             ),
           ),
-          for (final t in jList(tasks.value)) TaskTile(system: system, task: PxTask(t)),
-          if (tasks.hasValue && jList(tasks.value).isEmpty) Text('None yet', style: context.text.bodySmall),
+          for (final t in recent) TaskTile(system: system, task: t, worked: worked),
+          if (tasks.hasValue && recent.isEmpty) Text('None yet', style: context.text.bodySmall),
         ],
       ),
     );

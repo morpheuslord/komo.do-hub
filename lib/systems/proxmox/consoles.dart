@@ -34,6 +34,7 @@ class NodeShell extends ConsumerWidget {
     this.cmd,
     this.remote = false,
     this.person = false,
+    this.ready,
   });
 
   final String system;
@@ -47,6 +48,9 @@ class NodeShell extends ConsumerWidget {
   /// Signs in as the person rather than with the app's token, for which a
   /// node doesn't ask root for a password again.
   final bool person;
+
+  /// Offered above the shell, for the person to put in and run.
+  final ReadyCommand? ready;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -62,6 +66,7 @@ class NodeShell extends ConsumerWidget {
         null => 'Shell',
         _ => 'Installer',
       },
+      ready: ready,
       hint: cmd == null && token && !person && !needsPerson
           ? 'With a token the server asks for a Linux user and password. Under More you can open it as yourself'
           : null,
@@ -72,7 +77,8 @@ class NodeShell extends ConsumerWidget {
             'Open it as yourself',
             (context) => Navigator.of(context).pushReplacement(
               MaterialPageRoute<void>(
-                builder: (_) => NodeShell(system: system, title: title, base: base, remote: remote, person: true),
+                builder: (_) =>
+                    NodeShell(system: system, title: title, base: base, remote: remote, person: true, ready: ready),
               ),
             ),
           ),
