@@ -8,6 +8,7 @@ import '../../core/api/sockets.dart';
 import '../../core/models/resources.dart';
 import '../../core/util/format.dart';
 import '../../core/util/json.dart';
+import '../../core/util/redact.dart';
 import '../../router.dart';
 import '../../state/actions.dart';
 import '../../state/data.dart';
@@ -618,8 +619,16 @@ class _InspectPage extends ConsumerStatefulWidget {
 class _InspectPageState extends ConsumerState<_InspectPage> {
   bool _loading = true;
   Object? _error;
+  Object? _raw;
+  bool _showSecrets = false;
   String? _text;
   List<String> _lines = const [];
+
+  void _render() {
+    final text = const JsonEncoder.withIndent('  ').convert(_showSecrets ? _raw : redactInspect(_raw));
+    _text = text;
+    _lines = text.split('\n');
+  }
 
   @override
   void initState() {
@@ -637,11 +646,10 @@ class _InspectPageState extends ConsumerState<_InspectPage> {
         'server': widget.serverId,
         'container': widget.name,
       });
-      final text = const JsonEncoder.withIndent('  ').convert(raw);
       if (!mounted) return;
       setState(() {
-        _text = text;
-        _lines = text.split('\n');
+        _raw = raw;
+        _render();
         _loading = false;
       });
     } catch (e) {
@@ -661,8 +669,18 @@ class _InspectPageState extends ConsumerState<_InspectPage> {
         title: Text('Inspect ${widget.name}'),
         actions: [
           IconButton(
+            tooltip: _showSecrets ? 'Hide secrets' : 'Show secrets',
+            onPressed: text == null
+                ? null
+                : () => setState(() {
+                    _showSecrets = !_showSecrets;
+                    _render();
+                  }),
+            icon: Icon(_showSecrets ? Ic.eyeOff : Ic.eye, size: 20),
+          ),
+          IconButton(
             tooltip: 'Copy JSON',
-            onPressed: text == null ? null : () => copyToClipboard(context, text, what: 'JSON'),
+            onPressed: text == null ? null : () => copyToClipboard(context, text, what: 'JSON', secret: _showSecrets),
             icon: const Icon(Ic.copy, size: 20),
           ),
           IconButton(tooltip: 'Reload', onPressed: _loading ? null : _load, icon: const Icon(Ic.rotateCw, size: 20)),

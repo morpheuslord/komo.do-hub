@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/models/resources.dart';
 import '../../core/util/format.dart';
 import '../../core/util/json.dart';
+import '../../core/util/redact.dart';
 import '../../router.dart';
 import '../../state/actions.dart';
 import '../../state/data.dart';
@@ -695,30 +696,6 @@ class _Versions extends ConsumerWidget {
   }
 }
 
-/// Words in a configuration key that mean its value is a secret.
-const _secretWords = ['secret', 'token', 'password', 'key', 'credential'];
-
-/// Fields that often carry secrets inside a larger value: environment
-/// files, build arguments, whole files and webhook addresses.
-const _privateFields = {'environment', 'build_args', 'file_contents', 'url', 'webhook_url'};
-
-bool _isSecret(String key) {
-  final k = key.toLowerCase();
-  return _privateFields.contains(k) || _secretWords.any(k.contains);
-}
-
-/// A copy of [value] with the values of secret keys replaced, at any depth.
-Object? _redact(Object? value) {
-  if (value is Map) {
-    return {
-      for (final e in value.entries)
-        '${e.key}': _isSecret('${e.key}') && e.value is! bool ? 'hidden' : _redact(e.value),
-    };
-  }
-  if (value is List) return [for (final v in value) _redact(v)];
-  return value;
-}
-
 bool _isEmpty(Object? v) =>
     v == null || (v is String && v.trim().isEmpty) || (v is List && v.isEmpty) || (v is Map && v.isEmpty);
 
@@ -781,7 +758,7 @@ class _ConfigSectionState extends ConsumerState<_ConfigSection> {
     final p = context.palette;
     final label = _label(key);
     // A switch like skip_secret_interp holds no secret, so it shows.
-    if (_isSecret(key) && value is! bool) {
+    if (isSecretField(key) && value is! bool) {
       return KeyValueRow(
         label,
         'hidden',
@@ -824,7 +801,7 @@ class _ConfigSectionState extends ConsumerState<_ConfigSection> {
         ),
       );
     }
-    final json = jsonEncode(_redact(value));
+    final json = jsonEncode(redact(value));
     return KeyValueRow(
       label,
       json,

@@ -19,6 +19,7 @@ import io.flutter.plugin.common.MethodChannel
  */
 class MainActivity : FlutterFragmentActivity() {
     private val textFilePicker = TextFilePicker(this)
+    private lateinit var secretClipboard: SecretClipboard
 
     override fun onCreate(savedInstanceState: Bundle?) {
         window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
@@ -28,6 +29,7 @@ class MainActivity : FlutterFragmentActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         textFilePicker.attach(flutterEngine.dartExecutor.binaryMessenger)
+        secretClipboard = SecretClipboard(this).also { it.attach(flutterEngine.dartExecutor.binaryMessenger) }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
                 "setSecure" -> {
@@ -53,6 +55,11 @@ class MainActivity : FlutterFragmentActivity() {
                 else -> result.notImplemented()
             }
         }
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus && ::secretClipboard.isInitialized) secretClipboard.clearIfDue()
     }
 
     /** Hands an https address to the browser. False when nothing can open it. */

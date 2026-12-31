@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/security/secret_clipboard.dart';
 import '../icons.dart';
 import '../theme/theme.dart';
 import '../theme/tokens.dart';
@@ -117,8 +118,20 @@ class KeyValueRow extends StatelessWidget {
 
 TextStyle monoStyle(BuildContext context, {double size = 13, Color? color}) => mono(context, size: size, color: color);
 
-Future<void> copyToClipboard(BuildContext context, String value, {String what = 'Value'}) async {
-  await Clipboard.setData(ClipboardData(text: value));
+/// Copies [value] and says so. A [secret] is kept out of Android's preview
+/// of what was copied, and taken off the clipboard again after [clearAfter].
+Future<void> copyToClipboard(
+  BuildContext context,
+  String value, {
+  String what = 'Value',
+  bool secret = false,
+  Duration? clearAfter,
+}) async {
+  if (secret) {
+    await SecretClipboard.copy(value, clearAfter: clearAfter);
+  } else {
+    await Clipboard.setData(ClipboardData(text: value));
+  }
   if (!context.mounted) return;
   unawaited(HapticFeedback.selectionClick());
   ScaffoldMessenger.of(context)

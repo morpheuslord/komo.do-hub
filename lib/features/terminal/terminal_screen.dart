@@ -18,6 +18,7 @@ import '../../ui/widgets/feedback.dart';
 import '../../ui/widgets/forms.dart';
 import '../../ui/widgets/status.dart';
 import '../../ui/widgets/surfaces.dart';
+import 'bounded_terminal.dart';
 
 /// A shell on a server, container, stack service or deployment.
 ///
@@ -100,7 +101,7 @@ class _LiveTerminal extends ConsumerStatefulWidget {
 }
 
 class _LiveTerminalState extends ConsumerState<_LiveTerminal> {
-  final _terminal = Terminal(maxLines: 5000, platform: TerminalTargetPlatform.android);
+  final _terminal = BoundedTerminal(maxLines: 5000, platform: TerminalTargetPlatform.android);
   final _controller = TerminalController();
   final _focus = FocusNode(debugLabel: 'terminal');
 
