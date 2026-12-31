@@ -51,7 +51,9 @@ class TermproxyPipe implements TerminalPipe {
           accepted.complete();
           if (got.length > 2) out.add(Uint8List.sublistView(got, 2));
         } else {
-          accepted.completeError(AuthException(utf8.decode(got, allowMalformed: true).trim(), status: 401));
+          final why = utf8.decode(got.length > 300 ? Uint8List.sublistView(got, 0, 300) : got, allowMalformed: true);
+          accepted.completeError(AuthException(why.trim(), status: 401));
+          unawaited(sub.cancel());
         }
       },
       onDone: () {
@@ -65,7 +67,10 @@ class TermproxyPipe implements TerminalPipe {
         out.addError(e);
       },
     );
-    out.onCancel = sub.cancel;
+    out
+      ..onPause = sub.pause
+      ..onResume = sub.resume
+      ..onCancel = sub.cancel;
     final c = client.credentials;
     // The whole name of who signed in, not the one in the answer: some
     // products only say `root` there.

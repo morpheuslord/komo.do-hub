@@ -51,6 +51,7 @@ class RfbClient {
   bool _over = false;
   Timer? _idle;
   final _inflate = RawZLibFilter.inflateFilter();
+  final _busy = Stopwatch()..start();
 
   void close() {
     _over = true;
@@ -69,6 +70,7 @@ class RfbClient {
       _idle = Timer.periodic(const Duration(seconds: 60), (_) => _ask());
       while (!_over) {
         await _message();
+        await _breathe();
       }
     } on _Ended {
       error = ready ? null : const ProtocolException('The screen closed before it opened');
@@ -80,6 +82,14 @@ class RfbClient {
       _over = true;
       onDone?.call(error);
     }
+  }
+
+  /// Lets the app draw and answer touches between areas. What is here already
+  /// is read without a pause otherwise, however much it is.
+  Future<void> _breathe() async {
+    if (_busy.elapsedMilliseconds < 10) return;
+    await Future<void>.delayed(Duration.zero);
+    _busy.reset();
   }
 
   Future<void> _hello() async {
@@ -102,7 +112,7 @@ class RfbClient {
     _send([1]);
     final w = await _in.u16(), h = await _in.u16();
     await _in.take(16);
-    name = utf8.decode(await _in.take(await _in.u32()), allowMalformed: true);
+    name = await _words();
     _size(w, h);
     // 32 bits, blue first, which is how QEMU has it itself.
     _send([0, 0, 0, 0, 32, 24, 0, 1, 0, 255, 0, 255, 0, 255, 16, 8, 0, 0, 0, 0]);
@@ -117,9 +127,24 @@ class RfbClient {
   }
 
   Future<String> _reason() async {
-    final text = utf8.decode(await _in.take(await _in.u32()), allowMalformed: true);
+    final text = await _words();
     return text.isEmpty ? 'The screen refused the connection' : text;
   }
+
+  /// A short text with its length in front. What is longer is left out.
+  Future<String> _words() async {
+    final n = await _in.u32(), kept = math.min(n, 300);
+    final text = utf8.decode(await _in.take(kept), allowMalformed: true);
+    await _in.skip(n - kept);
+    return text;
+  }
+
+  /// The most of the guest's clipboard that is taken. The app tells QEMU the
+  /// same number.
+  static const _maxClip = 1 << 20;
+
+  /// The largest pointer that is drawn.
+  static const _maxCursor = 512;
 
   void _size(int w, int h) {
     if (w == width && h == height && pixels.isNotEmpty) return;
@@ -152,6 +177,7 @@ class RfbClient {
         final w = width, h = height;
         for (var i = 0; i < n; i++) {
           if (!await _rect()) break;
+          await _breathe();
         }
         onFrame?.call();
         _ask(all: w != width || h != height);
@@ -163,7 +189,9 @@ class RfbClient {
       case 3:
         await _in.take(3);
         final n = (await _in.u32()).toSigned(32);
-        if (n >= 0) {
+        if (n.abs() > _maxClip + 64 * 1024) {
+          await _in.skip(n.abs());
+        } else if (n >= 0) {
           onClipboard?.call(latin1.decode(await _in.take(n)));
         } else {
           _extended(await _in.take(-n));
@@ -188,7 +216,10 @@ class RfbClient {
       case 5:
         await _hextile(x, y, w, h);
       case 16:
-        _zrle(await _in.take(await _in.u32()), x, y, w, h);
+        final packed = await _in.u32(), most = _zrleMost(w, h);
+        // Compression never makes it much larger than it was.
+        if (packed > most + most ~/ 100 + 1024) throw const ProtocolException('The screen sent a broken picture');
+        _zrle(await _in.take(packed), x, y, w, h);
       case -224:
         return false;
       case -223:
@@ -199,6 +230,7 @@ class RfbClient {
         // y tells whether a wish for another size was refused.
         if (y == 0 || x != 1) _size(w, h);
       case -239:
+        if (w > _maxCursor || h > _maxCursor) throw const ProtocolException('The screen sent a pointer too large');
         final data = await _in.take(w * h * 4), mask = await _in.take(((w + 7) ~/ 8) * h);
         cursor = w == 0 || h == 0 ? null : RfbCursor._(data, mask, w, h, x, y);
       case -257:
@@ -284,15 +316,15 @@ class RfbClient {
     }
   }
 
+  /// The most bytes an area can take before compression: a colour and a
+  /// length for every pixel, and a palette for each square.
+  static int _zrleMost(int w, int h) => w * h * 4 + ((w + 63) ~/ 64) * ((h + 63) ~/ 64) * 400;
+
   /// Squares of 64 pixels, each packed in the way that is smallest, and all
   /// of them in one compressed stream that lasts for the whole connection.
   void _zrle(Uint8List packed, int x, int y, int w, int h) {
-    _inflate.process(packed, 0, packed.length);
-    final parts = BytesBuilder(copy: false);
-    for (List<int>? out; (out = _inflate.processed(flush: true)) != null;) {
-      parts.add(out!);
-    }
-    final d = parts.takeBytes();
+    final d = _unpack(_inflate, packed, _zrleMost(w, h));
+    if (d == null) throw const ProtocolException('The screen sent a broken picture');
     var at = 0;
     for (var ty = y; ty < y + h; ty += 64) {
       for (var tx = x; tx < x + w; tx += 64) {
@@ -369,6 +401,18 @@ class RfbClient {
     }
   }
 
+  /// What [filter] makes of [packed], or null when that is more than [most]
+  /// bytes. A few bytes can stand for gigabytes.
+  static Uint8List? _unpack(RawZLibFilter filter, Uint8List packed, int most) {
+    filter.process(packed, 0, packed.length);
+    final parts = BytesBuilder(copy: false);
+    for (List<int>? out; (out = filter.processed(flush: true)) != null;) {
+      parts.add(out!);
+      if (parts.length > most) return null;
+    }
+    return parts.takeBytes();
+  }
+
   // Keyboard and mouse --------------------------------------------------------
 
   /// Presses or lets go of a key: [code] is its place on the keyboard,
@@ -414,7 +458,7 @@ class RfbClient {
       clipboard = true;
       _clipMessage(
         _caps | _text | _request | _notify | _provide,
-        (ByteData(4)..setUint32(0, 1 << 20)).buffer.asUint8List(),
+        (ByteData(4)..setUint32(0, _maxClip)).buffer.asUint8List(),
       );
     } else if (flags & _notify != 0) {
       if (flags & _text != 0) _clipMessage(_request | _text);
@@ -425,14 +469,14 @@ class RfbClient {
         zlib.encode([...(ByteData(4)..setUint32(0, body.length)).buffer.asUint8List(), ...body]),
       );
     } else if (flags & _provide != 0 && flags & _text != 0) {
-      final List<int> plain;
+      final Uint8List? plain;
       try {
-        plain = zlib.decode(Uint8List.sublistView(data, 4));
+        plain = _unpack(RawZLibFilter.inflateFilter(), Uint8List.sublistView(data, 4), _maxClip + 4);
       } on FormatException {
         return;
       }
-      if (plain.length < 4) return;
-      final n = ByteData.sublistView(Uint8List.fromList(plain)).getUint32(0);
+      if (plain == null || plain.length < 4) return;
+      final n = ByteData.sublistView(plain).getUint32(0);
       if (n > plain.length - 4) return;
       onClipboard?.call(
         utf8.decode(plain.sublist(4, 4 + n), allowMalformed: true).replaceAll('\u0000', '').replaceAll('\r\n', '\n'),
@@ -485,6 +529,8 @@ class _Reader {
         if (d.isEmpty) return;
         _pieces.add(d is Uint8List ? d : Uint8List.fromList(d));
         _held += d.length;
+        // Held back at the server while the app is busy with what is here.
+        if (_held > _most && _waiting == null) _sub.pause();
         _wake();
       },
       onDone: () {
@@ -498,6 +544,9 @@ class _Reader {
       cancelOnError: true,
     );
   }
+
+  /// How much may wait here before the stream is paused.
+  static const _most = 8 * 1024 * 1024;
 
   late final StreamSubscription<List<int>> _sub;
   final _pieces = <Uint8List>[];
@@ -522,6 +571,9 @@ class _Reader {
     while (_held < n) {
       if (_error != null) throw _error!;
       if (_done) throw _Ended();
+      while (_sub.isPaused) {
+        _sub.resume();
+      }
       await (_waiting = Completer<void>()).future;
     }
     if (n == 0) return Uint8List(0);
@@ -539,6 +591,15 @@ class _Reader {
       _advance(part);
     }
     return out;
+  }
+
+  /// Drops [n] bytes as they come.
+  Future<void> skip(int n) async {
+    for (var left = n; left > 0;) {
+      final part = math.min(left, 64 * 1024);
+      await take(part);
+      left -= part;
+    }
   }
 
   void _advance(int n) {
