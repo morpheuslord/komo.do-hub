@@ -26,6 +26,8 @@ concurrency:
 
 env:
   FLUTTER_VERSION: 3.50.4
+  # The commit of that tag. A tag can be moved, a commit can't.
+  FLUTTER_COMMIT: fd84ba6db81a704a5cc59ea539c3ecc244c930b3
 
 jobs:
   analyze:
@@ -71,6 +73,7 @@ jobs:
         if: matrix.build-mode == 'manual'
         run: |
           git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          [ "$(git -C "$RUNNER_TEMP/flutter" rev-parse HEAD)" = "$FLUTTER_COMMIT" ] || { echo "::error::Flutter $FLUTTER_VERSION is not commit $FLUTTER_COMMIT"; exit 1; }
           echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
 
       - name: Dependencies
