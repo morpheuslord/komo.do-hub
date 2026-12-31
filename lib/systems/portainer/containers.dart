@@ -373,6 +373,7 @@ class _ContainersViewState extends ConsumerState<ContainersView> {
                                 '${off.take(12).map((b) => b.name).join(', ')}${off.length > 12 ? ' and more' : ''}',
                             confirmLabel: 'Remove',
                             destructive: true,
+                            typeToConfirm: env.name,
                             done: 'Stopped containers removed',
                           );
                         },

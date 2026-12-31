@@ -52,6 +52,7 @@ class AreaStep {
     this.verb,
     this.path, {
     this.confirm,
+    this.confirmFor,
     this.destructive = false,
     this.typed = false,
     this.plan,
@@ -70,6 +71,7 @@ class AreaStep {
     : verb = '',
       path = '',
       confirm = null,
+      confirmFor = null,
       destructive = false,
       typed = false,
       plan = null,
@@ -86,6 +88,9 @@ class AreaStep {
 
   /// What happens, asked before it is done.
   final String Function(J item)? confirm;
+
+  /// The same where it depends on what was filled in. Null asks nothing.
+  final String? Function(Map<String, Object?> values)? confirmFor;
   final bool destructive;
 
   /// The person types the name of the thing first.

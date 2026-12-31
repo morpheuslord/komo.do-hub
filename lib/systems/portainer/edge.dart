@@ -868,6 +868,9 @@ class _JobLog extends ConsumerWidget {
                 verb: 'DELETE',
                 path: path,
                 label: 'Clear the log',
+                confirm: 'The lines of $name are deleted in Portainer',
+                confirmLabel: 'Clear',
+                destructive: true,
                 done: 'Cleared',
               );
               if (ok && context.mounted) Navigator.of(context).pop();

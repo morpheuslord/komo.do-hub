@@ -59,7 +59,7 @@ class _ContentViewState extends ConsumerState<ContentView> {
     final value = watchGet(ref, system, '$d/groups', inNs(_ns));
     final access = watchAccess(ref, system);
     final steps = [
-      for (final s in _nsSteps(_ns))
+      for (final s in _nsSteps(widget.store, _ns))
         if (access.can(s.verb, s.path, place)) s,
     ];
     Future<void> refresh() => Future.wait([
@@ -94,7 +94,7 @@ class _ContentViewState extends ConsumerState<ContentView> {
                       step: s,
                       place: place,
                       item: J({'ns': _ns}),
-                      name: _ns.isEmpty ? '' : _ns.split('/').last,
+                      name: _ns.isEmpty ? widget.store : _ns.split('/').last,
                     ),
                     itemBuilder: (_) => [for (final s in steps) PopupMenuItem(value: s, child: Text(s.label))],
                   ),
@@ -165,7 +165,7 @@ class _ContentViewState extends ConsumerState<ContentView> {
   }
 }
 
-List<AreaStep> _nsSteps(String ns) => [
+List<AreaStep> _nsSteps(String store, String ns) => [
   AreaStep(
     'New namespace',
     Ic.folderPlus,
@@ -207,7 +207,12 @@ List<AreaStep> _nsSteps(String ns) => [
     ),
     values: (_) => inNs(ns),
     preset: (_) => const {'dry-run': true},
+    confirmFor: (v) => v['dry-run'] == true || v['dry-run'] == 1
+        ? null
+        : 'Every backup in $store${ns.isEmpty ? '' : ', namespace $ns,'} that these numbers don’t keep is lost for good. '
+              'Only protected ones stay',
     destructive: true,
+    typed: true,
     submit: 'Prune',
   ),
   if (ns.isNotEmpty) ...[
@@ -528,7 +533,8 @@ class SnapshotScreen extends ConsumerWidget {
           'DELETE',
           '$_t/snapshots',
           values: (_) => id,
-          confirm: (_) => 'This backup is lost for good. The space comes back with the next garbage collection',
+          confirm: (_) =>
+              'This backup of ${snapshot.j.str('backup-type')}/${snapshot.j.str('backup-id')} is lost for good. The space comes back with the next garbage collection',
           destructive: true,
           done: 'Removed',
         ),
@@ -703,6 +709,7 @@ class _PbsPruneScreenState extends ConsumerState<PbsPruneScreen> {
       confirm: '$count backups of ${widget.title} are lost for good',
       confirmLabel: 'Prune',
       destructive: true,
+      typeToConfirm: widget.title,
       values: {...widget.id, ..._rule, 'use-task': true},
     );
     if (!mounted) return;

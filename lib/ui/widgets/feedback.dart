@@ -146,7 +146,8 @@ Future<bool> confirmAction(
       message: message,
       confirmLabel: confirmLabel,
       destructive: destructive,
-      typeToConfirm: typeToConfirm,
+      // A thing without a name still takes a word, not nothing.
+      typeToConfirm: typeToConfirm != null && typeToConfirm.trim().isEmpty ? 'yes' : typeToConfirm,
       where: where,
     ),
   );

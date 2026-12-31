@@ -69,8 +69,8 @@ class CallFormScreen extends ConsumerStatefulWidget {
   final FormPlan plan;
   final String submit;
 
-  /// Asked before it is sent.
-  final String Function(Map<String, Object?> values)? confirm;
+  /// Asked before it is sent. Null asks nothing.
+  final String? Function(Map<String, Object?> values)? confirm;
   final bool destructive;
   final String? typeToConfirm;
   final String? done;
@@ -150,11 +150,11 @@ class _CallFormScreenState extends ConsumerState<CallFormScreen> {
       Navigator.of(context).pop(false);
       return;
     }
-    if (widget.confirm != null) {
+    if (widget.confirm?.call(values) case final question?) {
       final ok = await confirmAction(
         context,
         title: '${widget.submit}?',
-        message: widget.confirm!(values),
+        message: question,
         confirmLabel: widget.submit,
         destructive: widget.destructive,
         typeToConfirm: widget.typeToConfirm,

@@ -54,7 +54,7 @@ Future<void> runStep(
         preset: step.preset?.call(item) ?? const {},
         fixed: step.values?.call(item) ?? const {},
         submit: step.submit ?? step.label,
-        confirm: step.confirm == null ? null : (_) => step.confirm!(item),
+        confirm: step.confirmFor ?? (step.confirm == null ? null : (_) => step.confirm!(item)),
         destructive: step.destructive,
         typeToConfirm: step.typed ? name : null,
         done: step.done,

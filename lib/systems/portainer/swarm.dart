@@ -1224,6 +1224,7 @@ class _KeptItem extends StatelessWidget {
                     'Docker refuses while a service uses it${secret ? '. A secret can’t be read again first' : ''}',
                 confirmLabel: 'Remove',
                 destructive: true,
+                typeToConfirm: secret ? name : null,
                 done: '$name removed',
               );
               if (ok && context.mounted) Navigator.of(context).pop();
