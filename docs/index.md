@@ -37,6 +37,30 @@ It was called Komodo Hub up to version 2.1.0. Komodo is still the system it open
 ![Container](screenshots/container_detail_light.png)
 <figcaption>Container</figcaption>
 </figure>
+<figure markdown>
+![Control center](screenshots/control_center_light.png)
+<figcaption>Control center</figcaption>
+</figure>
+<figure markdown>
+![A Proxmox cluster](screenshots/pve_home_light.png)
+<figcaption>Proxmox VE</figcaption>
+</figure>
+<figure markdown>
+![A virtual machine](screenshots/pve_guest_light.png)
+<figcaption>Virtual machine</figcaption>
+</figure>
+<figure markdown>
+![Proxmox Backup Server](screenshots/pbs_home_light.png)
+<figcaption>Backup Server</figcaption>
+</figure>
+<figure markdown>
+![Portainer environments](screenshots/portainer_home_light.png)
+<figcaption>Portainer</figcaption>
+</figure>
+<figure markdown>
+![A Kubernetes cluster](screenshots/portainer_kube_light.png)
+<figcaption>Kubernetes</figcaption>
+</figure>
 </div>
 
 <div class="screens only-dark" markdown>
@@ -72,6 +96,30 @@ It was called Komodo Hub up to version 2.1.0. Komodo is still the system it open
 ![Container, dark](screenshots/container_detail_dark.png)
 <figcaption>Container</figcaption>
 </figure>
+<figure markdown>
+![Control center, dark](screenshots/control_center_dark.png)
+<figcaption>Control center</figcaption>
+</figure>
+<figure markdown>
+![A Proxmox cluster, dark](screenshots/pve_home_dark.png)
+<figcaption>Proxmox VE</figcaption>
+</figure>
+<figure markdown>
+![A virtual machine, dark](screenshots/pve_guest_dark.png)
+<figcaption>Virtual machine</figcaption>
+</figure>
+<figure markdown>
+![Proxmox Backup Server, dark](screenshots/pbs_home_dark.png)
+<figcaption>Backup Server</figcaption>
+</figure>
+<figure markdown>
+![Portainer environments, dark](screenshots/portainer_home_dark.png)
+<figcaption>Portainer</figcaption>
+</figure>
+<figure markdown>
+![A Kubernetes cluster, dark](screenshots/portainer_kube_dark.png)
+<figcaption>Kubernetes</figcaption>
+</figure>
 </div>
 
 ## Why it exists
@@ -100,9 +148,11 @@ The app ID is `com.morpheuslord.rackhub`, so Rack Hub installs next to Komodo Hu
 - Read and follow container logs, and open a terminal on a server or container.
 - Run builds, procedures, actions and resource syncs.
 - Follow updates as they run, and read open and resolved alerts.
-- Keep several Komodo Cores and switch between them.
+- Keep Komodo, Proxmox and Portainer servers side by side in one [control center](control-center.md), several of each.
+- Manage [Proxmox](proxmox.md) VE, Backup Server and Datacenter Manager: guests, storage, drives, backups, clusters and their settings, with a terminal and the screen of each virtual machine.
+- Manage [Portainer](portainer.md) and its Docker, Swarm, Podman and Kubernetes environments.
 
-[Features](features.md) lists every screen.
+[Features](features.md) lists every screen for Komodo.
 
 ## Credits
 
@@ -114,4 +164,5 @@ Version 2.0.0, the Flutter rewrite, was built with help from [Claude Code](https
 
 - [Install](install.md) the APK.
 - [Connect to Komodo](connect.md) with an API key, a password or a signing key.
+- [Connect to Proxmox and Portainer](connect-systems.md).
 - [Build from source](build.md) if you want to build it yourself.

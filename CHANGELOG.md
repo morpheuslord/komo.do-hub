@@ -8,6 +8,24 @@ All notable changes to Rack Hub, called Komodo Hub up to version 2.1.0, are in t
 
 ### Added
 
+- Proxmox VE, Proxmox Backup Server and Proxmox Datacenter Manager. Their web
+  interfaces, page by page: guests, storage, drives, backups, clusters, networks,
+  rights and settings, with a terminal for nodes and containers and the screen
+  of virtual machines. Forms come from the server's own API description.
+- Portainer with its Docker, Docker Swarm, Podman and Kubernetes environments:
+  stacks, containers, images, volumes, networks, services, apps, Helm, users,
+  registries, edge stacks and settings, with terminals and the files in volumes.
+- A control center with every Komodo, Proxmox and Portainer server side by side,
+  several of each. Every detail of a saved server can be changed, and the new
+  details are tested before they replace what works.
+- Every way to sign in that those systems offer an app: passwords with one-time
+  codes, Yubico and recovery keys, API and access tokens, LDAP and Active
+  Directory, and OpenID in the phone's browser.
+- Sign in without a code on Proxmox: the app can make an API token for itself,
+  limited to what you choose, and delete it again.
+- Live drawings of nodes, virtual machines, storages, drives and clusters.
+- Logs can be saved as a file. Where the server can't search a log, the search
+  field looks through the lines on screen.
 - A privacy policy, on the documentation site and linked from the connect
   screen and from Settings. It opens in the phone's browser.
 - CI checks the app bundle against Google Play's requirements: at least 25% of
@@ -16,6 +34,7 @@ All notable changes to Rack Hub, called Komodo Hub up to version 2.1.0, are in t
 
 ### Changed
 
+- The saved servers screen is now part of the control center, under **More**.
 - The app is now called Rack Hub, with a new logo and icon, because it manages
   more than Komodo.
 - The app ID is `com.morpheuslord.rackhub`, so Rack Hub installs beside Komodo
@@ -49,6 +68,8 @@ All notable changes to Rack Hub, called Komodo Hub up to version 2.1.0, are in t
   prompt that only covers the app no longer locks it.
 - A sign-in waiting for its one-time code is dropped when the address is
   changed, so its session can't go to another server.
+- A saved password, key or token goes to a changed address only after you
+  confirm that it is still the same system.
 - Output in a terminal can no longer freeze the app.
 - Sign-in answers and lines of command output have a size limit.
 - Error messages no longer repeat a key or secret that can't be sent.

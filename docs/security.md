@@ -15,10 +15,21 @@ What each sign-in method stores:
 | API key | The key and the secret |
 | Username and password | The username, the password and the session token Komodo returns. The password is kept so the app can start a new session when one ends. During a TOTP sign-in, Komodo's login cookie is held in memory only. |
 | Signing key | The 32 byte Ed25519 private key. Komodo has only the public key. |
+| Proxmox: username and password | The username, the password and the session ticket. A one-time code or recovery key is sent once and never stored. |
+| Proxmox: outside login | The session ticket. The provider's page opens in the phone's own browser, so the app never sees what you enter there. |
+| Proxmox: API token | The token's ID and secret |
+| Portainer: username and password | The username, the password and the session token |
+| Portainer: access token | The token |
 
 The password is sent only to the sign-in address of the server it belongs to, and never appears in error messages. The app writes no logs. Anyone who can unlock the phone and open the app can use a saved server, as with an API key, so turn on **App lock** on a phone you share. If you would rather not keep your Komodo password on the phone, use a signing key: it can be revoked in Komodo without changing your password.
 
-Signing out ends the session in the app and deletes its token, but keeps the saved sign-in. Removing a server under **Settings**, then **Servers** deletes its credentials. **Settings**, then **Erase everything on this device** deletes all of it.
+Signing out ends the session in the app and deletes its token, but keeps the saved sign-in. Removing a connection in the [control center](control-center.md) deletes its credentials. **Settings**, then **Erase everything on this device** deletes all of it.
+
+### Tokens the app makes
+
+On an account with a second factor, the app can make an API token for itself on a Proxmox system, so that you aren't asked for a code each time. It does that only when you agree, shows what the token may do before it is made, lets you limit it and set when it ends, and names it after the app so that you recognise it on the server. The secret of an authenticator app is never asked for.
+
+You can delete the token on the server from the app, and the app offers to when you remove the connection. If the phone is lost, delete the token in the system's own web interface.
 
 ## No backups
 
@@ -42,7 +53,7 @@ Once a certificate is pinned, no authority counts for that server, not even one 
 
 ### Plain HTTP
 
-Android's network config permits cleartext traffic, because Komodo often runs on a home or office network at an address nobody can list in advance. The app itself refuses plain HTTP and unencrypted websockets for a server unless you turn on **Allow unencrypted HTTP** for that server, after a warning. The check runs before every API request, sign-in request, terminal command and websocket.
+Android's network config permits cleartext traffic, because these systems often run on a home or office network at an address nobody can list in advance. The app itself refuses plain HTTP and unencrypted websockets for a server unless you turn on **Allow unencrypted HTTP** for that server, after a warning. The check runs before every API request, sign-in request, terminal command and websocket.
 
 ### Requests
 
@@ -59,9 +70,10 @@ Android's network config permits cleartext traffic, because Komodo often runs on
 - **App lock** asks for your fingerprint, face or device PIN, pattern or password when the app opens, and again after it was in the background for the time you choose. It is off by default and needs a screen lock on the phone. While locked, nothing typed on a connected keyboard and no screen reader reaches the screen underneath. Setting the phone's clock back does not put off the lock.
 - On the connect screen, text fields turn off autocorrect and keyboard learning, and the fields for keys, secrets and passwords also turn off suggestions.
 - Detail screens show values that usually hold secrets as `hidden`: environment variables, build arguments, file contents, webhook URLs, and fields whose names contain `secret`, `token`, `password`, `key` or `credential`.
-- A container's inspect output hides the same values until you tap **Show secrets**.
+- A container's inspect output hides the same values until you tap **Show secrets**. So do environment values, Cloud-Init passwords, registry logins, kubeconfigs, Kubernetes secrets, encryption keys and join tokens of Proxmox and Portainer.
+- Text that a server sends is shown as plain text, never as a web page. Links in it open only after you have seen the address.
 - Exporting a signing key asks for your fingerprint, face or device PIN first. A copied key is marked as sensitive, so Android 13 and later don't show it in the clipboard preview. It is cleared from the clipboard after a minute, unless something else was copied since. Android lets an app do that only while it is on screen, so if you left the app, the key is cleared when you come back to it.
-- Destructive steps ask first, and those that delete data ask you to type the name.
+- Destructive steps ask first, and those that delete data ask you to type the name. The question names the server it is about, since several can be open side by side.
 
 ## The app itself
 
@@ -75,13 +87,13 @@ Android's network config permits cleartext traffic, because Komodo often runs on
 
 ## No analytics
 
-There are no analytics, crash reporting, ads or tracking libraries in the app, and no server of its own. The app connects only to the Komodo Cores you add. The fonts and icons are bundled in the APK, so nothing is fetched from font or icon services.
+There are no analytics, crash reporting, ads or tracking libraries in the app, and no server of its own. The app connects only to the servers you add. The fonts and icons are bundled in the APK, so nothing is fetched from font or icon services.
 
 ## Limits
 
 Some things are outside what the app can protect against:
 
 - **A rooted or compromised phone.** Keystore encryption protects data at rest, but malware with root, or a phone that is unlocked in someone else's hands while the app is open, can act as you.
-- **What the credentials can do.** An API key or signing key acts with the permissions of its Komodo user. Give the phone a user or key with only the access it needs, set an expiry, and use Komodo's source IP whitelist if you always connect over a VPN.
+- **What the credentials can do.** An API key or signing key acts with the permissions of its Komodo user. Give the phone a user or key with only the access it needs, set an expiry, and use Komodo's source IP whitelist if you always connect over a VPN. The same goes for Proxmox and Portainer: an administrator's token on a phone can do everything the administrator can.
 - **Plain HTTP.** With **Allow unencrypted HTTP** on, anyone on the network can read your credentials and everything you see.
-- **Komodo itself.** The security of Komodo Core and its configuration is out of scope here.
+- **The servers themselves.** The security of Komodo, Proxmox and Portainer and their configuration is out of scope here.

@@ -1,4 +1,6 @@
-# Features
+# Features for Komodo
+
+This page is about Komodo. [Proxmox](proxmox.md) and [Portainer](portainer.md) have pages of their own, and the [control center](control-center.md) holds all of them.
 
 The app has five tabs at the bottom: **Overview**, **Servers**, **Stacks**, **Containers** and **More**. Everything else opens from those. On a wide screen, such as a tablet in landscape, the tabs move to a rail on the side.
 
@@ -152,7 +154,8 @@ Logs of containers, stack services and deployments open in one log viewer:
 - The last 100, 500, 1000 or 5000 lines.
 - **Follow** to keep loading new lines.
 - **Timestamps** on or off, and line wrapping on or off.
-- Search, where Komodo supports it for that log.
+- Search the whole log where Komodo supports it, and the lines on screen otherwise.
+- Copy it, or save it as a file on the phone.
 - stdout comes first, then stderr.
 
 ## Terminal
@@ -206,7 +209,7 @@ Destructive steps ask first. Steps that delete data, such as destroying a stack,
 
 ## Several Komodo Cores
 
-You can save more than one Komodo Core and switch between them. Open **More** and tap the server card at the top, or use **Settings**, then **Servers**. There you can also rename a server, change whether it may use plain HTTP, forget its pinned certificate, export its signing key, or remove it.
+You can save more than one Komodo Core and switch between them in the [control center](control-center.md). There you can also change every detail of a server, export its signing key, or remove it.
 
 ## Settings
 
@@ -218,7 +221,7 @@ You can save more than one Komodo Core and switch between them. Open **More** an
 | App lock | Ask for your fingerprint, face or device PIN to open the app. Off by default. Needs a screen lock on the phone. |
 | Lock after | How long the app can be in the background before it asks again: 0 seconds, 30 seconds, 1 minute or 5 minutes. |
 | Screen privacy | Hide the app in recent apps and block screenshots and screen recording. On by default. |
-| Sign out | Disconnect from the current server. Its sign-in stays saved, encrypted, so you can pick the server again without entering it. To delete it, remove the server under **Servers**. |
+| Sign out | Disconnect from the current server. Its sign-in stays saved, encrypted, so you can pick the server again without entering it. To delete it, remove the server in the [control center](control-center.md). |
 | Erase everything on this device | Remove every server, password, key, session and setting. You type `erase` to confirm. |
 
 The **About** section shows the app version and the version of the Komodo Core you are connected to, and lists the open source licences.

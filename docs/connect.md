@@ -95,7 +95,7 @@ What a signing key can't do: Komodo's websockets can't be signed in with a signi
 
 #### Back up a signing key
 
-A key created on the phone exists only on the phone. To keep a copy, open **Settings**, then **Servers**, open the server's menu and choose **Export signing key**. The app asks for your fingerprint, face or device PIN, then shows the key as PEM. If you copy it, the app clears the clipboard again after a minute, unless something else was copied since.
+A key created on the phone exists only on the phone. To keep a copy, open the [control center](control-center.md), open the server's menu and choose **Export signing key**. The app asks for your fingerprint, face or device PIN, then shows the key as PEM. If you copy it, the app clears the clipboard again after a minute, unless something else was copied since.
 
 Removing a server that uses a signing key asks you to type its name, because the key is gone for good unless you exported it.
 
@@ -103,7 +103,7 @@ Removing a server that uses a signing key asks you to type its name, because the
 
 The app refuses `http://` addresses unless you allow it for that server. When you type an `http://` address, an **Allow unencrypted HTTP** box appears, with a warning: anyone on the network can read your credentials. Tick it only for a network you trust, such as your home network or a VPN.
 
-The choice is kept per server. To change it later, open **Settings**, then **Servers**, and use the server's menu. Live updates and terminals to that server then use unencrypted websockets too.
+The choice is kept per server. To change it later, open the [control center](control-center.md) and choose **Edit** in the server's menu. Live updates and terminals to that server then use unencrypted websockets too.
 
 ## Self-signed certificates
 
@@ -125,7 +125,7 @@ From then on the app accepts that one certificate for that server. This is trust
 
 When the server's certificate changes, for example after a renewal, it no longer matches the pin, so requests fail. Screens then show **Review certificate**, which says that the certificate changed and shows the new one so you can check and trust it. If you didn't change it, don't trust it: someone may be intercepting the connection.
 
-To drop a pin, open **Settings**, then **Servers**, and choose **Forget pinned certificate** in the server's menu.
+To drop a pin, open the [control center](control-center.md) and choose **Forget pinned certificate** in the server's menu.
 
 !!! note
     With a pin, only that certificate counts, even if the server later presents one from an authority Android trusts. Review and trust the new one once, and the app drops the pin and checks the server as it would any other.
@@ -134,7 +134,7 @@ Certificate authorities you install on the phone yourself, or that a device mana
 
 ## Several servers
 
-You can add more than one Komodo Core. Open **More**, tap the server card at the top, and choose **Add a server**. Saved servers also appear on the connect screen, so you can pick one again after signing out.
+You can add more than one Komodo Core, and Proxmox and Portainer beside them. Open **More**, then **Control center**, and tap **Add a connection**. Saved Komodo servers also appear on the connect screen, so you can pick one again after signing out.
 
 ## Staying signed in
 

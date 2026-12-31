@@ -68,7 +68,26 @@ Rack Hub started as Komodo Hub, an app for Komodo alone, and Komodo is still the
   <img src="docs/screenshots/deployment_detail_dark.png" alt="Deployment, dark" width="200"/>
 </p>
 
+<p align="center">
+  <img src="docs/screenshots/control_center_light.png" alt="Control center with Komodo, Proxmox and Portainer" width="200"/>
+  <img src="docs/screenshots/pve_home_light.png" alt="A Proxmox VE cluster" width="200"/>
+  <img src="docs/screenshots/pve_guest_light.png" alt="A virtual machine" width="200"/>
+  <img src="docs/screenshots/pve_storage_light.png" alt="Storage" width="200"/>
+</p>
+<p align="center">
+  <img src="docs/screenshots/pbs_home_dark.png" alt="Proxmox Backup Server, dark" width="200"/>
+  <img src="docs/screenshots/pdm_home_dark.png" alt="Proxmox Datacenter Manager, dark" width="200"/>
+  <img src="docs/screenshots/portainer_home_dark.png" alt="Portainer environments, dark" width="200"/>
+  <img src="docs/screenshots/portainer_kube_dark.png" alt="A Kubernetes cluster in Portainer, dark" width="200"/>
+</p>
+
+The pictures show sample servers.
+
 ## What it does
+
+**[Control center](docs/control-center.md):** every Komodo, Proxmox and Portainer server side by side, several of each, with its state and figures. Change any detail of a saved server; the app tests it before it replaces what works.
+
+### Komodo
 
 - **Overview:** servers, stacks and deployments at a glance, what needs attention, every server's CPU, memory and disk, and recent activity.
 - **Live drawings:** your servers in a rack, a server with its lid off, a stack as a frame of containers and a deployment on its stand. The fan, memory sticks, disk bays, lamps and doors show the same readings and states as the bars and labels next to them.
@@ -81,13 +100,35 @@ Rack Hub started as Komodo Hub, an app for Komodo alone, and Komodo is still the
 - **Logs:** tail, follow, search, timestamps and wrap.
 - **Search** across every resource and container.
 - **Several Komodo Cores**, with quick switching.
-- **Light and dark themes**, in black and white. Colour marks state (healthy, busy, warning, failed) and tells CPU, memory and disk apart.
 
-Long running steps are followed to the end: the app tells you when a deploy or build finished or failed, with a link to its log.
+### Proxmox
+
+The web interfaces of [Proxmox VE, Backup Server and Datacenter Manager](docs/proxmox.md), page by page:
+
+- **Virtual machines and containers:** create, change, clone, migrate, snapshot, back up, restore and delete.
+- **Terminal and screen:** a terminal on nodes and in containers, and the screen of a virtual machine, with the keys a phone keyboard lacks.
+- **Storage and drives:** every storage and its content, uploads, disk health, what each drive reads and writes, ZFS, LVM and Ceph.
+- **Backups:** jobs, contents, single files out of a backup, verifying, pruning, copying and tape.
+- **Clusters and settings:** nodes, high availability, replication, networks, firewall, users, tokens, permissions, notifications, updates and certificates.
+
+### Portainer
+
+[Portainer](docs/portainer.md) with its Docker, Swarm, Podman and Kubernetes environments:
+
+- **Stacks, containers, images, volumes and networks:** create, change and remove, with logs, a terminal and the files inside.
+- **Swarm:** services, configs, secrets and machines.
+- **Kubernetes:** apps, pods, Helm, namespaces, nodes and the YAML of any object.
+- **Portainer itself:** users, teams, registries, environments, edge stacks, settings and backup.
+
+### Everywhere
+
+- **Light and dark themes**, in black and white. Colour marks state (healthy, busy, warning, failed) and tells CPU, memory and disk apart.
+- **Long running steps** are followed to the end: the app tells you when one finished or failed, with a link to its log.
+- **Only what works:** the app shows what the server offers and your account may do.
 
 ## Sign in
 
-Pick one of three ways on the connect screen:
+For Komodo, pick one of three ways on the connect screen:
 
 | Method | What is stored on the phone | Notes |
 | --- | --- | --- |
@@ -97,19 +138,28 @@ Pick one of three ways on the connect screen:
 
 Whatever you pick is stored encrypted with a key in the Android Keystore, and you enter it once: the app signs back in to a saved server by itself after a timeout, a network drop or a sign out. It asks again only when Komodo refuses what is saved, or wants a one-time code.
 
-Interactive terminals and live updates need an API key or a password session. With a signing key the app refreshes on a timer and runs terminal commands one at a time.
+For the other systems, the app asks the server which ways it offers:
+
+| System | Ways to sign in |
+| --- | --- |
+| **Proxmox VE, Backup Server, Datacenter Manager** | Username and password in any realm (PAM, the server's own, LDAP, Active Directory), with a one-time code, Yubico key or recovery key; OpenID in the phone's browser; API token |
+| **Portainer** | Username and password (its own accounts, LDAP, Active Directory); access token, also for accounts that use OAuth |
+
+On Proxmox accounts with a second factor, the app can make an API token for itself, so you aren't asked for a code each time. You choose what it may do and when it ends. Passkeys work only on the server's own web address. See [Connect to Proxmox and Portainer](docs/connect-systems.md).
+
+With Komodo, interactive terminals and live updates need an API key or a password session. With a signing key the app refreshes on a timer and runs terminal commands one at a time.
 
 ## Security
 
 - **Encrypted storage:** credentials and settings are encrypted with a key held in the Android Keystore (`flutter_secure_storage`). Backups and device transfers are turned off, so nothing leaves the phone.
-- **TLS:** only Android's system certificate authorities are trusted. For a self-signed Komodo certificate the app shows its SHA-256 fingerprint, and once you trust it, it accepts that one certificate for that server only (certificate pinning).
+- **TLS:** only Android's system certificate authorities are trusted. For a self-signed certificate the app shows its SHA-256 fingerprint, and once you trust it, it accepts that one certificate for that server only (certificate pinning).
 - **Plain HTTP** is refused unless you turn on "Allow unencrypted HTTP" for that server, after a warning.
 - **No redirects** are followed with credentials, so they can't be sent to another address.
 - **App lock** with fingerprint, face or the device PIN, locking again after a time you choose.
 - **Screen privacy** is on by default: the app is hidden in recent apps and screenshots are blocked.
 - **Release builds** are obfuscated: Dart with `--obfuscate --split-debug-info`, Java and Kotlin with R8, which also strips Android log calls.
-- **Destructive steps** ask first. Those that delete data, like destroying a stack or pruning volumes, ask you to type the name.
-- No analytics, no tracking, no third-party services. The app talks only to the Komodo Cores you add.
+- **Destructive steps** ask first and name the server they run on. Those that delete data, like deleting a virtual machine or pruning volumes, ask you to type the name.
+- No analytics, no tracking, no third-party services. The app talks only to the servers you add.
 
 Found a problem? See [SECURITY.md](SECURITY.md).
 
@@ -164,9 +214,11 @@ lib/
   core/        API client, signing, websockets, models, encrypted storage, app lock
   state/       Riverpod state: session, data queries with auto refresh, running steps, settings
   ui/          theme tokens, theme, shared widgets, live drawings
-  features/    one folder per screen group
+  features/    one folder per group of Komodo screens
+  systems/     everything else: what systems share (core, forms, areas, ui) and pve, pbs, pdm and portainer
 android/       Android project: manifest, network security config, R8 rules, icons
-test/          unit tests and screen tests against a fake Komodo
+assets/api/    Portainer's and Docker's API descriptions, shortened
+test/          unit tests and screen tests against fake servers
 ```
 
 ## Moving from Komodo Hub or Komodo Manager
@@ -179,13 +231,13 @@ Rack Hub has its own app ID, `com.morpheuslord.rackhub`, so it installs next to 
 
 ## Documentation
 
-The [documentation site](https://morpheuslord.github.io/komo.do-hub/) covers installing the APK, connecting to Komodo, every feature, the security model, building from source and releasing. Its source is in [`docs/`](docs/) and it is built with MkDocs.
+The [documentation site](https://morpheuslord.github.io/komo.do-hub/) covers installing the APK, connecting to each system, every feature, the security model, building from source and releasing. Its source is in [`docs/`](docs/) and it is built with MkDocs.
 
 ## License
 
 Apache License 2.0, see [LICENSE](LICENSE).
 
-The fonts Space Grotesk and Space Mono are under the SIL Open Font License (`assets/fonts/OFL.txt`). Icons are [Lucide](https://lucide.dev) (ISC). The Rack Hub logo in `assets/brand/` is this project's own mark. Komodo, Proxmox and Portainer are the names of their owners' products, and Rack Hub is not affiliated with, endorsed by or sponsored by any of them.
+The fonts Space Grotesk and Space Mono are under the SIL Open Font License (`assets/fonts/OFL.txt`). Icons are [Lucide](https://lucide.dev) (ISC). `assets/api/portainer.json` is made from Portainer's API description (zlib) and Docker's (Apache-2.0), see [`assets/api/NOTICE.txt`](assets/api/NOTICE.txt). The Rack Hub logo in `assets/brand/` is this project's own mark. Komodo, Proxmox and Portainer are the names of their owners' products, and Rack Hub is not affiliated with, endorsed by or sponsored by any of them.
 
 ## Credits
 

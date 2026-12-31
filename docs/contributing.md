@@ -44,6 +44,22 @@ Include:
 
 The docs are Markdown files under `docs/`, with the navigation in `mkdocs.yml`. A pull request that changes them is built with `mkdocs build --strict`, so a broken link or a page missing from the navigation fails the check. See [Build from source](build.md#docs) to preview your change.
 
+## Adding another system
+
+Everything but Komodo lives in `lib/systems/`. A system is one class that extends `SystemType` and one line in `lib/systems/registry.dart`. The control center, the editor, encrypted storage, certificate pinning, token handling and app lock then work for it by themselves.
+
+| Part | What it gives |
+| --- | --- |
+| `core/system_type.dart` | What a system has to say about itself: its name, its ways to sign in, its home screen |
+| `core/system_client.dart` | Requests, uploads, downloads and websockets with the server's certificate pin, limits on sizes, and no redirects |
+| `forms/` | Forms made from a description of an API |
+| `areas/` | A list, a detail page and the steps of one kind of thing, from a few lines of description |
+| `ui/drawings/` (in `lib/`) | The drawings, fed with figures |
+
+`FakeAnswers` in `test/support/fake_system.dart` answers a screen from a map of paths, so a test needs no server. `SCREENSHOTS=1 flutter test --update-goldens test/systems/screens_test.dart` writes pictures of the screens to `test/goldens/`.
+
+Send everything through `SystemClient`: a request made any other way skips the checks described in the [Security model](security.md).
+
 ## Issues
 
 Found a bug or have an idea? Open an [issue](https://github.com/morpheuslord/komo.do-hub/issues) with a clear title and description. Questions and suggestions are welcome there too. Security problems are the exception: report those privately, as the [Security policy](security-policy.md) says.

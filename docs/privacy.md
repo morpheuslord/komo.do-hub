@@ -21,9 +21,13 @@ Last updated: 31 December 2026.
 | What your servers report: names, states, logs, figures and configuration | To show it to you | Held in the phone's memory while the app runs |
 | What you change or type, such as a compose file or a terminal command | To carry it out | Sent to the server it is for |
 | A file you pick to load into an editor | To replace the text in the editor | Read once, and sent to your server only when you save |
+| A file you pick to upload, such as an installer image | To put it on your server | Read once, and sent to that server |
+| A file you save from a server, such as a log or a backup's file | To keep it on the phone | Written where you choose in Android's file picker |
 | App settings | To keep your choices | Stay on the phone |
 
 The app doesn't ask for your location, contacts, camera, microphone or files. It reads a file only when you pick it in Android's file picker.
+
+If a server signs people in through an outside provider, the app opens that provider's page in the phone's own browser. What you enter there goes to the provider, not to the app.
 
 **App lock** uses Android's own fingerprint, face or screen lock prompt. Android tells the app only whether you passed. The app never sees your fingerprint, face or PIN.
 
@@ -48,7 +52,7 @@ The [Security model](security.md) has the details.
 
 Saved servers, sign-in details and settings stay on the phone until you delete them:
 
-- Remove one server under **Settings**, then **Servers**.
+- Remove one server in the control center.
 - Delete everything with **Settings**, then **Erase everything on this device**.
 - Uninstalling the app also deletes everything.
 
@@ -60,7 +64,7 @@ The app is a tool for people who run servers. It isn't meant for children.
 
 ## Changes
 
-A change to this policy is published on this page, with a new date at the top. Earlier versions are in the [project's history](https://github.com/morpheuslord/rack-hub/commits/main/docs/privacy.md).
+A change to this policy is published on this page, with a new date at the top. Earlier versions are in the [project's history](https://github.com/morpheuslord/komo.do-hub/commits/main/docs/privacy.md).
 
 ## Contact
 
