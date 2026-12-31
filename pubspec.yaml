@@ -33,6 +33,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/images/
+    - assets/api/
   fonts:
     - family: SpaceGrotesk
       fonts:

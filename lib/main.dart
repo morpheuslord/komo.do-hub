@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -16,6 +17,13 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // Draw behind the system bars; screens apply the insets.
   unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
+
+  // Shown with the packages' own under Settings, licences.
+  LicenseRegistry.addLicense(() async* {
+    yield LicenseEntryWithLineBreaks(const [
+      'Portainer and Docker API descriptions',
+    ], await rootBundle.loadString('assets/api/NOTICE.txt'));
+  });
 
   final vault = Vault(SecureKeyValueStore());
   final settings = AppSettings.fromJson(await vault.settings());
