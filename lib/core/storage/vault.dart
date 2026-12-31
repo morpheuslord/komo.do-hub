@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import '../../systems/core/system_profile.dart';
 import '../api/credentials.dart';
 import '../models/profile.dart';
 
@@ -129,6 +130,64 @@ class Vault {
       _store.write(_credKey(profileId), jsonEncode(c.toJson()));
 
   Future<void> deleteCredentials(String profileId) => _store.delete(_credKey(profileId));
+
+  static const _systemsKey = 'systems.v1';
+  static String _systemKey(String id) => 'system.$id';
+
+  /// The connections to systems other than Komodo.
+  Future<List<SystemProfile>> systems() async {
+    final raw = await _store.read(_systemsKey);
+    if (raw == null) return [];
+    try {
+      return [for (final p in jsonDecode(raw) as List) ?_readSystem(p)];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  /// One that can't be read doesn't take the others along.
+  static SystemProfile? _readSystem(Object? json) {
+    try {
+      return SystemProfile.fromJson(Map<String, dynamic>.from(json! as Map));
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> saveSystems(List<SystemProfile> systems) =>
+      _store.write(_systemsKey, jsonEncode([for (final p in systems) p.toJson()]));
+
+  Future<void> upsertSystem(SystemProfile profile) async {
+    final list = await systems();
+    final i = list.indexWhere((p) => p.id == profile.id);
+    if (i >= 0) {
+      list[i] = profile;
+    } else {
+      list.add(profile);
+    }
+    await saveSystems(list);
+  }
+
+  Future<void> removeSystem(String id) async {
+    await saveSystems(
+      await systems()
+        ..removeWhere((p) => p.id == id),
+    );
+    await _store.delete(_systemKey(id));
+  }
+
+  Future<SystemCredentials?> systemCredentials(String id) async {
+    final raw = await _store.read(_systemKey(id));
+    if (raw == null) return null;
+    try {
+      return SystemCredentials.fromJson(Map<String, dynamic>.from(jsonDecode(raw) as Map));
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> saveSystemCredentials(String id, SystemCredentials c) =>
+      _store.write(_systemKey(id), jsonEncode(c.toJson()));
 
   Future<Map<String, dynamic>> settings() async {
     final raw = await _store.read(_settingsKey);

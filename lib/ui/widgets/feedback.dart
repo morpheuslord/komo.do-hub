@@ -128,6 +128,7 @@ Future<bool> confirmAction(
   required String confirmLabel,
   bool destructive = false,
   String? typeToConfirm,
+  String? where,
 }) async {
   unawaited(HapticFeedback.lightImpact());
   final result = await showModalBottomSheet<bool>(
@@ -140,6 +141,7 @@ Future<bool> confirmAction(
       confirmLabel: confirmLabel,
       destructive: destructive,
       typeToConfirm: typeToConfirm,
+      where: where,
     ),
   );
   return result ?? false;
@@ -152,6 +154,7 @@ class _ConfirmSheet extends StatefulWidget {
     required this.confirmLabel,
     required this.destructive,
     this.typeToConfirm,
+    this.where,
   });
 
   final String title;
@@ -159,6 +162,9 @@ class _ConfirmSheet extends StatefulWidget {
   final String confirmLabel;
   final bool destructive;
   final String? typeToConfirm;
+
+  /// The server it happens on, for apps with several.
+  final String? where;
 
   @override
   State<_ConfirmSheet> createState() => _ConfirmSheetState();
@@ -186,6 +192,10 @@ class _ConfirmSheetState extends State<_ConfirmSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(widget.title, style: context.text.titleLarge),
+          if ((widget.where ?? '').isNotEmpty) ...[
+            const SizedBox(height: Space.x1),
+            Text(widget.where!, style: context.text.labelMedium!.copyWith(color: p.textPrimary)),
+          ],
           const SizedBox(height: Space.x2),
           Text(widget.message, style: context.text.bodyMedium!.copyWith(color: p.textSecondary)),
           if (widget.typeToConfirm != null) ...[

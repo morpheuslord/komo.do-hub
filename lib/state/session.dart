@@ -123,6 +123,25 @@ class SessionController extends Notifier<SessionState> implements CredentialKeep
     }
   }
 
+  /// Checks changed details of a saved server against Komodo Core and, only
+  /// if they work, replaces what is saved. The open server is opened again
+  /// with them; another one stays as it is, saved and not open.
+  Future<String> saveEdited(ServerProfile profile, Credentials credentials) async {
+    final client = await KomodoClient.create(profile, credentials);
+    final String version;
+    try {
+      version = await client.version();
+      await client.user();
+    } finally {
+      client.close();
+    }
+    final saved = profile.copyWith(lastVersion: version);
+    await ref.read(vaultProvider).saveCredentials(saved.id, credentials);
+    _loginErrors.remove(saved.id);
+    await updateProfile(saved);
+    return version;
+  }
+
   /// Signs in to a saved server with its saved credentials and makes it the
   /// active one.
   ///

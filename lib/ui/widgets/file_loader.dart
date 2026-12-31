@@ -15,7 +15,7 @@ import 'surfaces.dart';
 /// and shows how many lines and bytes the editor holds, so a cut paste is
 /// easy to see before it is saved.
 class FileLoader extends StatefulWidget {
-  const FileLoader({super.key, required this.controller, required this.onChanged, this.hint});
+  const FileLoader({super.key, required this.controller, required this.onChanged, this.hint, this.inset = true});
 
   final TextEditingController controller;
 
@@ -24,6 +24,9 @@ class FileLoader extends StatefulWidget {
 
   /// A line under the button, for what isn't obvious about the file.
   final String? hint;
+
+  /// Keeps the distance to the edge of the screen itself.
+  final bool inset;
 
   @override
   State<FileLoader> createState() => _FileLoaderState();
@@ -88,7 +91,7 @@ class _FileLoaderState extends State<FileLoader> {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(Space.x4, 0, Space.x4, Space.x2),
+      padding: EdgeInsets.fromLTRB(widget.inset ? Space.x4 : 0, 0, widget.inset ? Space.x4 : 0, Space.x2),
       child: ValueListenableBuilder(
         valueListenable: widget.controller,
         builder: (context, value, _) {

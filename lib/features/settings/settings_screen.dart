@@ -11,6 +11,7 @@ import '../../core/security/app_lock.dart';
 import '../../router.dart';
 import '../../state/session.dart';
 import '../../state/settings.dart';
+import '../../systems/state/systems.dart';
 import '../../ui/icons.dart';
 import '../../ui/theme/theme.dart';
 import '../../ui/theme/tokens.dart';
@@ -111,7 +112,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       title: 'Erase everything?',
       message:
           'Every saved server, password, api key, signing key, session and setting is removed from this device. '
-          'Signing keys you haven’t exported are gone for good. Nothing changes on Komodo Core',
+          'Signing keys you haven’t exported are gone for good. Nothing changes on your servers',
       confirmLabel: 'Erase everything',
       destructive: true,
       typeToConfirm: 'erase',
@@ -119,7 +120,23 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     if (!ok) return;
     final session = ref.read(sessionProvider.notifier);
     final settings = _settings;
+    final systems = ref.read(systemsProvider.notifier);
+    final madeTokens = await systems.hasMadeTokens();
+    if (!mounted) return;
+    if (madeTokens &&
+        !await confirmAction(
+          context,
+          title: 'Leave the app’s tokens on your servers?',
+          message:
+              'API tokens that the app made on Proxmox or Portainer keep working there until someone deletes them. '
+              'To delete them too, remove those servers one by one in the control center first',
+          confirmLabel: 'Erase and leave them',
+          destructive: true,
+        )) {
+      return;
+    }
     await ref.read(vaultProvider).wipe();
+    systems.clear();
     await session.signOut();
     await settings.update((_) => const AppSettings());
   }
@@ -198,13 +215,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             title: const Text('Screen privacy'),
             subtitle: const Text('Hide the app in recent apps and block screenshots'),
           ),
-          const SectionHeader('Servers'),
+          const SectionHeader('Control center'),
           ListTile(
-            leading: Icon(Ic.server, size: 20, color: p.textSecondary),
+            leading: Icon(Ic.layoutGrid, size: 20, color: p.textSecondary),
             title: Text(profile?.name ?? 'No server connected'),
-            subtitle: Text(saved == 1 ? '1 saved server' : '$saved saved servers'),
+            subtitle: Text(saved == 1 ? '1 connection' : '$saved connections'),
             trailing: Icon(Ic.chevronRight, size: 18, color: p.textMuted),
-            onTap: () => context.push(Routes.manageServers),
+            onTap: () => context.push(Routes.control),
           ),
           const SectionHeader('Danger zone'),
           ListTile(

@@ -1,12 +1,14 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/util/json.dart';
+import '../../core/files/device_files.dart';
+import '../../core/files/text_file.dart';
+import '../../state/actions.dart';
 import '../../state/data.dart';
-import '../../state/session.dart';
 import '../../ui/icons.dart';
 import '../../ui/theme/theme.dart';
 import '../../ui/theme/tokens.dart';
@@ -26,9 +28,9 @@ class _Line {
 final _ansi = RegExp(r'\x1B\[[0-9;?]*[ -/]*[@-~]');
 final _control = RegExp(r'[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]');
 
-/// Turns Komodo's `Log` into lines: stdout first, then stderr, without
+/// Turns a log into lines: stdout first, then stderr, without
 /// colour codes or other terminal control characters.
-List<_Line> _parse(J log) {
+List<_Line> _parse(LogText log) {
   final out = <_Line>[];
   void add(String text, {required bool error}) {
     if (text.isEmpty) return;
@@ -44,8 +46,9 @@ List<_Line> _parse(J log) {
     }
   }
 
-  add(log.str('stdout'), error: false);
-  add(log.str('stderr'), error: true);
+  for (final (text, error) in log) {
+    add(text, error: error);
+  }
   return out;
 }
 
@@ -64,6 +67,14 @@ class LogScreen extends ConsumerStatefulWidget {
 
 class _LogScreenState extends ConsumerState<LogScreen> {
   static const _tails = [100, 500, 1000, 5000];
+  static final _spans = <Duration?, String>{
+    null: 'Any time',
+    const Duration(minutes: 10): 'Last 10 minutes',
+    const Duration(hours: 1): 'Last hour',
+    const Duration(hours: 4): 'Last 4 hours',
+    const Duration(days: 1): 'Last day',
+    const Duration(days: 7): 'Last week',
+  };
   static const _followEvery = Duration(seconds: 3);
 
   final _searchController = TextEditingController();
@@ -73,6 +84,7 @@ class _LogScreenState extends ConsumerState<LogScreen> {
   bool _timestamps = false;
   bool _wrap = true;
   bool _follow = false;
+  Duration? _since;
 
   /// The search that is applied, which may differ from what is typed.
   String _search = '';
@@ -115,14 +127,21 @@ class _LogScreenState extends ConsumerState<LogScreen> {
     final gen = ++_generation;
     _inFlight = true;
     if (!quiet) setState(() => _loading = true);
-    final terms = _terms(_search);
-    final req = terms.isEmpty
-        ? widget.source.request(_tail, timestamps: _timestamps)
-        : (widget.source.search(terms) ?? widget.source.request(_tail, timestamps: _timestamps));
+    final terms = _terms(_search), whole = widget.source.searches;
     try {
-      final raw = await ref.read(clientProvider).read(req.$1, req.$2);
+      final text = await widget.source.read(
+        ref,
+        _tail,
+        timestamps: _timestamps,
+        terms: whole ? terms : const [],
+        since: _since,
+      );
       if (!mounted || gen != _generation) return;
-      final lines = _parse(J.of(raw));
+      final small = whole ? const <String>[] : [for (final t in terms) t.toLowerCase()];
+      final lines = [
+        for (final l in _parse(text))
+          if (small.every(l.text.toLowerCase().contains)) l,
+      ];
       setState(() {
         _lines = lines;
         _longest = lines.fold(0, (m, l) => math.max(m, l.text.length));
@@ -167,6 +186,18 @@ class _LogScreenState extends ConsumerState<LogScreen> {
     _load();
   }
 
+  Future<void> _save() async {
+    try {
+      final name = await DeviceFiles.save(
+        '${widget.source.title.replaceAll(RegExp('[^A-Za-z0-9._-]+'), '-')}.log',
+        Stream.value(utf8.encode('${_lines.map((l) => l.text).join('\n')}\n')),
+      );
+      if (name != null) showAppMessage('Saved $name');
+    } on TextFileException catch (e) {
+      if (mounted) showMessage(context, e.message);
+    }
+  }
+
   void _clearSearch() {
     _searchController.clear();
     _applySearch('');
@@ -174,7 +205,7 @@ class _LogScreenState extends ConsumerState<LogScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final canSearch = widget.source.search(const ['x']) != null;
+    final canSearch = widget.source.searches;
     final terms = _terms(_search);
     return Scaffold(
       appBar: AppBar(
@@ -192,6 +223,11 @@ class _LogScreenState extends ConsumerState<LogScreen> {
                 ? null
                 : () => copyToClipboard(context, _lines.map((l) => l.text).join('\n'), what: 'Log'),
             icon: const Icon(Ic.copy, size: 20),
+          ),
+          IconButton(
+            tooltip: 'Save as a file',
+            onPressed: _lines.isEmpty ? null : _save,
+            icon: const Icon(Ic.download, size: 20),
           ),
           IconButton(tooltip: 'Reload', onPressed: _loading ? null : _load, icon: const Icon(Ic.rotateCw, size: 20)),
         ],
@@ -212,8 +248,8 @@ class _LogScreenState extends ConsumerState<LogScreen> {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (canSearch) _searchField(context),
-          _controls(context, searching: terms.isNotEmpty),
+          _searchField(context, whole: canSearch),
+          _controls(context, matching: terms.isNotEmpty, searching: canSearch && terms.isNotEmpty),
           SizedBox(
             height: 2,
             child: _loading && _lines.isNotEmpty
@@ -228,7 +264,7 @@ class _LogScreenState extends ConsumerState<LogScreen> {
     );
   }
 
-  Widget _searchField(BuildContext context) {
+  Widget _searchField(BuildContext context, {required bool whole}) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(Space.x4, Space.x2, Space.x4, 0),
       child: ValueListenableBuilder<TextEditingValue>(
@@ -241,7 +277,7 @@ class _LogScreenState extends ConsumerState<LogScreen> {
           onSubmitted: _applySearch,
           style: mono(context),
           decoration: InputDecoration(
-            hintText: 'Search the whole log',
+            hintText: whole ? 'Search the whole log' : 'Search these lines',
             prefixIcon: const Icon(Ic.search, size: 18),
             isDense: true,
             contentPadding: const EdgeInsets.symmetric(vertical: Space.x3),
@@ -254,9 +290,9 @@ class _LogScreenState extends ConsumerState<LogScreen> {
     );
   }
 
-  Widget _controls(BuildContext context, {required bool searching}) {
+  Widget _controls(BuildContext context, {required bool matching, required bool searching}) {
     final p = context.palette;
-    final summary = searching
+    final summary = matching
         ? '${_lines.length} matching ${_lines.length == 1 ? 'line' : 'lines'}'
         : '${_lines.length} ${_lines.length == 1 ? 'line' : 'lines'}';
     return SingleChildScrollView(
@@ -283,6 +319,28 @@ class _LogScreenState extends ConsumerState<LogScreen> {
                 ),
             ],
           ),
+          if (widget.source.dates) ...[
+            const SizedBox(width: Space.x2),
+            MenuAnchor(
+              builder: (context, controller, _) => ActionChip(
+                avatar: const Icon(Ic.clock, size: 16),
+                label: Text(_spans[_since]!),
+                onPressed: () => controller.isOpen ? controller.close() : controller.open(),
+              ),
+              menuChildren: [
+                for (final e in _spans.entries)
+                  MenuItemButton(
+                    leadingIcon: e.key == _since ? const Icon(Ic.check, size: 16) : const SizedBox(width: 16),
+                    onPressed: () {
+                      if (e.key == _since) return;
+                      setState(() => _since = e.key);
+                      _load();
+                    },
+                    child: Text(e.value),
+                  ),
+              ],
+            ),
+          ],
           const SizedBox(width: Space.x2),
           FilterChip(
             label: const Text('Timestamps'),

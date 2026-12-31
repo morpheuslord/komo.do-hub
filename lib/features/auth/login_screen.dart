@@ -12,11 +12,15 @@ import '../../core/api/credentials.dart';
 import '../../core/api/signing.dart';
 import '../../core/api/transport.dart';
 import '../../core/models/profile.dart';
+import '../../router.dart';
 import '../../state/session.dart';
+import '../../state/settings.dart';
+import '../../systems/ui/connection_tile.dart' show confirmNewAddress;
 import '../../ui/icons.dart';
 import '../../ui/theme/theme.dart';
 import '../../ui/theme/tokens.dart';
 import '../../ui/widgets/feedback.dart';
+import '../../ui/widgets/forms.dart';
 import '../../ui/widgets/privacy_link.dart';
 import '../../ui/widgets/surfaces.dart';
 import 'certificate_sheet.dart';
@@ -27,7 +31,7 @@ import 'certificate_sheet.dart';
 /// For a saved server that needs the person again, only what is missing is
 /// asked: the rest is filled in from the [SignInRequest].
 class LoginScreen extends ConsumerStatefulWidget {
-  const LoginScreen({super.key, this.addMode = false, this.request});
+  const LoginScreen({super.key, this.addMode = false, this.request, this.edit});
 
   /// Adding another server while signed in to one.
   final bool addMode;
@@ -35,6 +39,10 @@ class LoginScreen extends ConsumerStatefulWidget {
   /// The saved server to sign in to. Without it, the one the last session
   /// ended on, if it needs the person.
   final SignInRequest? request;
+
+  /// The saved server to change. Its new details are tried on Komodo Core
+  /// before they replace what is saved.
+  final ServerProfile? edit;
 
   @override
   ConsumerState<LoginScreen> createState() => _LoginScreenState();
@@ -73,13 +81,46 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   /// is on screen.
   SignInRequest? _request;
 
+  /// What is saved for the server being edited, to keep what isn't changed.
+  Credentials? _kept;
+
   @override
   void initState() {
     super.initState();
+    final edit = widget.edit;
+    if (edit != null) {
+      unawaited(_fillSaved(edit));
+      return;
+    }
     final session = ref.read(sessionProvider);
     final request = widget.request ?? (session is SignedOut ? session.request : null);
     if (request != null) _fill(request);
   }
+
+  /// Fills the form in with everything saved but the secrets.
+  Future<void> _fillSaved(ServerProfile profile) async {
+    _address.text = profile.displayAddress;
+    _name.text = profile.name;
+    _method = profile.method;
+    _allowHttp = profile.allowInsecureHttp;
+    _pin = (host: profile.address.host, port: profile.address.port, sha256: profile.pinnedCertSha256);
+    _username.text = profile.username ?? '';
+    final saved = await ref.read(vaultProvider).credentials(profile.id);
+    if (!mounted) return;
+    setState(() {
+      _kept = saved;
+      if (saved is ApiKeyCredentials) _apiKey.text = saved.key;
+      if (saved is JwtCredentials) _username.text = saved.username;
+    });
+    if (saved is SigningKeyCredentials) await _useSeed(saved.seed);
+  }
+
+  /// Whether an empty secret means the saved one.
+  bool get _keepsSecret => switch (_kept) {
+    ApiKeyCredentials() => _method == AuthMethod.apiKey,
+    JwtCredentials(:final canSignIn) => _method == AuthMethod.password && canSignIn,
+    _ => false,
+  };
 
   /// Fills the form in from [r] and leaves only the missing part to enter.
   void _fill(SignInRequest r) {
@@ -128,7 +169,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       SignedIn(:final profiles) => profiles,
       SessionLoading() => const <ServerProfile>[],
     };
-    final existing = saved.where((p) => p.address == address).firstOrNull;
+    final existing = widget.edit ?? saved.where((p) => p.address == address).firstOrNull;
     if (_name.text.trim().isEmpty && existing != null) name = existing.name;
     final r = Random.secure();
     final id = existing?.id ?? List.generate(8, (_) => r.nextInt(256).toRadixString(16).padLeft(2, '0')).join();
@@ -162,8 +203,24 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     setState(() => _busy = true);
     try {
       final profile = _profile();
+      final reused = switch (_method) {
+        AuthMethod.apiKey => _kept is ApiKeyCredentials && _apiSecret.text.isEmpty,
+        AuthMethod.password => _kept is JwtCredentials && _password.text.isEmpty,
+        // Only a signature leaves the phone, and it names its server.
+        AuthMethod.signingKey => false,
+      };
+      if (widget.edit != null && reused) {
+        if (!await confirmNewAddress(context, profile.name, widget.edit!.address, profile.address) || !mounted) return;
+      }
       final creds = await _credentials(profile);
       if (creds == null) return; // Waiting for the TOTP code.
+      if (widget.edit != null) {
+        await ref.read(sessionProvider.notifier).saveEdited(profile, creds);
+        if (!mounted) return;
+        showMessage(context, 'Saved');
+        context.pop();
+        return;
+      }
       final version = await ref.read(sessionProvider.notifier).connect(profile, creds);
       if (!mounted) return;
       _password.clear();
@@ -192,14 +249,20 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   Future<Credentials?> _credentials(ServerProfile profile) async {
     switch (_method) {
       case AuthMethod.apiKey:
-        return ApiKeyCredentials(key: _apiKey.text.trim(), secret: _apiSecret.text.trim());
+        final kept = _kept;
+        final secret = _apiSecret.text.trim();
+        return ApiKeyCredentials(
+          key: _apiKey.text.trim(),
+          secret: secret.isEmpty && kept is ApiKeyCredentials ? kept.secret : secret,
+        );
       case AuthMethod.signingKey:
         final seed = _pasteKey ? parsePrivateKey(_privateKey.text) : _generatedSeed;
         if (seed == null) throw const FormatException('Create a key first, or paste one');
         return SigningKeyCredentials(seed: seed);
       case AuthMethod.password:
         final username = _username.text.trim();
-        final password = _password.text;
+        final kept = _kept;
+        final password = _password.text.isEmpty && kept is JwtCredentials ? kept.password ?? '' : _password.text;
         // A login belongs to the server that accepted the password: its token
         // must not go to an address typed in since.
         if (_pendingLogin != null && _pendingLogin!.profile.address != profile.address) _setPending(null);
@@ -296,7 +359,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     });
 
     return Scaffold(
-      appBar: widget.addMode ? AppBar(title: Text(request == null ? 'Add a server' : 'Sign in again')) : null,
+      appBar: widget.addMode
+          ? AppBar(
+              title: Text(
+                widget.edit != null
+                    ? 'Edit ${widget.edit!.name}'
+                    : (request == null ? 'Add a Komodo server' : 'Sign in again'),
+              ),
+            )
+          : null,
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -356,7 +427,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     ),
                     if (_isHttp) ...[
                       const SizedBox(height: Space.x2),
-                      _InsecureToggle(value: _allowHttp, onChanged: (v) => setState(() => _allowHttp = v)),
+                      InsecureHttpToggle(value: _allowHttp, onChanged: (v) => setState(() => _allowHttp = v)),
                     ],
                     const SizedBox(height: Space.x3),
                     _field(controller: _name, label: 'Name (optional)', hint: 'Home lab', icon: Ic.tag),
@@ -396,7 +467,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             height: 18,
                             child: CircularProgressIndicator(strokeWidth: 1.5, color: p.onInk),
                           )
-                        : Text(_pendingLogin != null ? 'Verify code' : (request != null ? 'Sign in' : 'Connect')),
+                        : Text(
+                            _pendingLogin != null
+                                ? 'Verify code'
+                                : (request != null ? 'Sign in' : (widget.edit != null ? 'Save' : 'Connect')),
+                          ),
                   ),
                   if (request != null) ...[
                     const SizedBox(height: Space.x2),
@@ -418,6 +493,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       ),
                     ],
                   ),
+                  if (!widget.addMode) ...[
+                    const SizedBox(height: Space.x5),
+                    OutlinedButton.icon(
+                      onPressed: () => context.push(Routes.control),
+                      icon: const Icon(Ic.layoutGrid, size: 18),
+                      label: const Text('Portainer, Proxmox and other systems'),
+                    ),
+                  ],
                   const SizedBox(height: Space.x8),
                   Text(
                     'App by Morpheuslord',
@@ -454,6 +537,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       onPressed: () => setState(() => _showSecret = !_showSecret),
     );
     String? required(String? v) => (v == null || v.trim().isEmpty) ? 'Required' : null;
+    final keeps = _keepsSecret;
+    String? secret(String? v) => keeps ? null : required(v);
+    final kept = keeps
+        ? [
+            const SizedBox(height: Space.x2),
+            Text('Leave it empty to keep the saved one', style: context.text.bodySmall),
+          ]
+        : const <Widget>[];
     switch (_method) {
       case AuthMethod.apiKey:
         return [
@@ -465,10 +556,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             icon: Ic.lock,
             obscure: !_showSecret,
             suffix: eye,
-            validator: required,
+            validator: secret,
             autofocus: _request?.saved is ApiKeyCredentials,
             mono: true,
           ),
+          ...kept,
           const SizedBox(height: Space.x2),
           Text('Create one in Komodo under your profile, then Api keys', style: context.text.bodySmall),
         ];
@@ -497,9 +589,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             icon: Ic.lock,
             obscure: !_showSecret,
             suffix: eye,
-            validator: required,
+            validator: secret,
             autofocus: _request != null && _username.text.isNotEmpty,
           ),
+          ...kept,
           const SizedBox(height: Space.x2),
           Text(
             'Saved encrypted on this phone, so the app can sign you in again when the session ends',
@@ -606,38 +699,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         hintText: hint,
         prefixIcon: icon == null ? null : Icon(icon, size: 18),
         suffixIcon: suffix,
-      ),
-    );
-  }
-}
-
-class _InsecureToggle extends StatelessWidget {
-  const _InsecureToggle({required this.value, required this.onChanged});
-
-  final bool value;
-  final ValueChanged<bool> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    return Container(
-      decoration: BoxDecoration(
-        color: p.tones.warning.withValues(alpha: p.isDark ? 0.12 : 0.07),
-        borderRadius: Radii.controlAll,
-        border: Border.all(color: p.tones.warning.withValues(alpha: 0.3)),
-      ),
-      child: Material(
-        type: MaterialType.transparency,
-        child: CheckboxListTile(
-          value: value,
-          onChanged: (v) => onChanged(v ?? false),
-          controlAffinity: ListTileControlAffinity.leading,
-          title: Text('Allow unencrypted HTTP', style: context.text.titleSmall),
-          subtitle: Text(
-            'Anyone on the network can read your credentials over http://. Only use it on a network you trust',
-            style: context.text.bodySmall,
-          ),
-        ),
       ),
     );
   }

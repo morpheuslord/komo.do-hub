@@ -289,3 +289,36 @@ String createdId(Object? res) {
   final oid = j.oid();
   return oid.isNotEmpty ? oid : j.str('id');
 }
+
+/// Allows sending credentials over plain HTTP, with what that means.
+class InsecureHttpToggle extends StatelessWidget {
+  const InsecureHttpToggle({super.key, required this.value, required this.onChanged});
+
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Container(
+      decoration: BoxDecoration(
+        color: p.tones.warning.withValues(alpha: p.isDark ? 0.12 : 0.07),
+        borderRadius: Radii.controlAll,
+        border: Border.all(color: p.tones.warning.withValues(alpha: 0.3)),
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: CheckboxListTile(
+          value: value,
+          onChanged: (v) => onChanged(v ?? false),
+          controlAffinity: ListTileControlAffinity.leading,
+          title: Text('Allow unencrypted HTTP', style: context.text.titleSmall),
+          subtitle: Text(
+            'Anyone on the network can read your credentials over http://. Only use it on a network you trust',
+            style: context.text.bodySmall,
+          ),
+        ),
+      ),
+    );
+  }
+}

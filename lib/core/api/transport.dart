@@ -143,14 +143,16 @@ Future<CertificateInfo> probeCertificate(String host, int port) async {
   );
 }
 
-/// Maps low level IO errors to [KomodoException]s.
+/// Maps low level IO errors to [KomodoException]s. [product] names what the
+/// app was talking to.
 ///
 /// With [pinnedSha256] a certificate that is refused is a change, not a first
 /// meeting.
-KomodoException mapIoError(Object error, Uri uri, {String? pinnedSha256}) {
+KomodoException mapIoError(Object error, Uri uri, {String product = 'Komodo Core', String? pinnedSha256}) {
+  final short = product == 'Komodo Core' ? 'Komodo' : product;
   return switch (error) {
     KomodoException() => error,
-    TimeoutException() => const NetworkException('Komodo Core took too long to answer', timedOut: true),
+    TimeoutException() => NetworkException('$product took too long to answer', timedOut: true, product: short),
     TlsException() when pinnedSha256 != null && _isTrustFailure(error) => PinMismatchException(
       '${uri.host} sent another certificate than the one you trusted. Nothing was sent to it. '
       'Check on your server that it was changed before you trust the new one',
@@ -163,16 +165,19 @@ KomodoException mapIoError(Object error, Uri uri, {String? pinnedSha256}) {
       host: uri.host,
       port: uri.hasPort ? uri.port : 443,
     ),
-    HandshakeException(:final message) => NetworkException('TLS handshake failed: $message'),
-    TlsException(:final message) => NetworkException('TLS error: $message'),
-    SocketException(:final message, :final osError) => NetworkException(_socketMessage(message, osError, uri)),
-    HttpException(:final message) => NetworkException(message),
+    HandshakeException(:final message) => NetworkException('TLS handshake failed: $message', product: short),
+    TlsException(:final message) => NetworkException('TLS error: $message', product: short),
+    SocketException(:final message, :final osError) => NetworkException(
+      _socketMessage(message, osError, uri, product),
+      product: short,
+    ),
+    HttpException(:final message) => NetworkException(message, product: short),
     // Never the error itself: Dart puts the text it couldn't use in it, and
     // that can be a key with a stray character.
     FormatException() || ArgumentError() => const ClientException(
       'Something you entered has characters that can’t be sent. Check the key, the secret or the address',
     ),
-    _ => const NetworkException('The request failed'),
+    _ => NetworkException('The request failed', product: short),
   };
 }
 
@@ -183,14 +188,14 @@ bool _isTrustFailure(TlsException error) {
   return m.contains('CERTIFICATE_VERIFY_FAILED') || m.contains('UNABLE TO GET LOCAL ISSUER') || m.contains('SELF');
 }
 
-String _socketMessage(String message, OSError? os, Uri uri) {
+String _socketMessage(String message, OSError? os, Uri uri, String product) {
   final code = os?.errorCode;
   final text = '${os?.message ?? ''} $message'.toLowerCase();
   if (text.contains('failed host lookup') || text.contains('no address associated')) {
     return "Couldn't find ${uri.host}. Check the address and your network";
   }
   if (code == 111 || text.contains('refused')) {
-    return '${uri.host} refused the connection. Is Komodo Core running on this port?';
+    return '${uri.host} refused the connection. Is $product running on this port?';
   }
   if (code == 101 || text.contains('unreachable')) return 'No route to ${uri.host}. Check your network or VPN';
   if (text.contains('timed out')) return 'Connecting to ${uri.host} timed out';

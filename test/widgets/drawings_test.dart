@@ -4,7 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:komodo_hub/ui/drawings/containers.dart';
 import 'package:komodo_hub/ui/drawings/drawing.dart';
+import 'package:komodo_hub/ui/drawings/drives.dart';
+import 'package:komodo_hub/ui/drawings/machines.dart';
 import 'package:komodo_hub/ui/drawings/servers.dart';
+import 'package:komodo_hub/ui/drawings/stores.dart';
 import 'package:komodo_hub/ui/theme/theme.dart';
 
 import '../support/harness.dart';
@@ -53,6 +56,37 @@ final _all = <String, Drawing>{
     ),
     'glyph_${look.name}': ContainerGlyph(look),
   },
+  'drives': const DrivesDrawing([
+    DriveFigure(name: 'sda', state: DriveState.used, spinning: true, size: '4 TB'),
+    DriveFigure(name: 'sdb', state: DriveState.failing, spinning: true, size: '4 TB'),
+    DriveFigure(name: 'nvme0n1', state: DriveState.used, life: 82, size: '1 TB'),
+    DriveFigure(name: 'sdc', state: DriveState.free, life: 100, size: '500 GB'),
+  ]),
+  'stores': const StoresDrawing([
+    StoreFigure(name: 'local', percent: 34),
+    StoreFigure(name: 'nas', percent: 93, shared: true),
+    StoreFigure(name: 'vault', ok: false, shared: true),
+  ]),
+  'floor_empty': const FloorDrawing('pve1', []),
+  'floor_14': FloorDrawing('pve1', [
+    for (var i = 0; i < 14; i++)
+      Block('vm-$i', Look.values[i % Look.values.length], kind: BlockKind.values[i % BlockKind.values.length]),
+  ]),
+  for (final container in [false, true])
+    'machine_$container': MachineDrawing(
+      MachineFigures(
+        name: 'web-server',
+        container: container,
+        look: container ? Look.stopped : Look.running,
+        cores: 4,
+        cpu: 60,
+        memory: 45,
+        disks: const [('scsi0', 40), ('scsi1', null), ('virtio2', 95)],
+        nets: 2,
+        traffic: true,
+        busyDisks: true,
+      ),
+    ),
   'stack_0': StackDrawing('empty', const []),
   'stack_1': StackDrawing('one', _units(1, Look.running)),
   'stack_16': StackDrawing('big', _units(16, Look.running)),

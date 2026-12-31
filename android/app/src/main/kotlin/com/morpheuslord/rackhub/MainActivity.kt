@@ -19,6 +19,7 @@ import io.flutter.plugin.common.MethodChannel
  */
 class MainActivity : FlutterFragmentActivity() {
     private val textFilePicker = TextFilePicker(this)
+    private val fileStreams = FileStreams(this)
     private lateinit var secretClipboard: SecretClipboard
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -29,6 +30,7 @@ class MainActivity : FlutterFragmentActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         textFilePicker.attach(flutterEngine.dartExecutor.binaryMessenger)
+        fileStreams.attach(flutterEngine.dartExecutor.binaryMessenger)
         secretClipboard = SecretClipboard(this).also { it.attach(flutterEngine.dartExecutor.binaryMessenger) }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {

@@ -1,5 +1,17 @@
 /// Words in a configuration key that mean its value is a secret.
-const _secretWords = ['secret', 'token', 'password', 'key', 'credential'];
+const _secretWords = [
+  'secret',
+  'token',
+  'password',
+  'key',
+  'credential',
+  'passphrase',
+  'passwd',
+  'bindpw',
+  'kubeconfig',
+  'ticket',
+  'authorization',
+];
 
 /// Fields that often carry secrets inside a larger value: environment
 /// files, build arguments, whole files and webhook addresses.
@@ -33,7 +45,10 @@ Object? redactInspect(Object? value) {
         '${e.key}': switch (e.value) {
           final List<Object?> env when '${e.key}'.toLowerCase() == 'env' => [
             for (final v in env)
-              if (v is String)
+              // Kubernetes and Portainer write a name and a value.
+              if (v is Map)
+                {for (final p in v.entries) '${p.key}': '${p.key}' == 'value' ? 'hidden' : redactInspect(p.value)}
+              else if (v is String)
                 _assignment.matchAsPrefix(v)?.group(1) == null ? v : '${_assignment.matchAsPrefix(v)!.group(1)}=hidden'
               else
                 v,

@@ -200,6 +200,13 @@ Future<T?> runWrite<T>(
   }
 }
 
+/// Shows a message on whatever screen is open now.
+void showAppMessage(String text, {(String, VoidCallback)? action}) => _show(
+  messengerKey.currentState,
+  text,
+  action: action == null ? null : SnackBarAction(label: action.$1, onPressed: action.$2),
+);
+
 /// Shows an error message through the app messenger.
 void showError(Object error) {
   final (title, message) = describeError(error);

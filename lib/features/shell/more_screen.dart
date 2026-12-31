@@ -35,7 +35,7 @@ class MoreScreen extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(Space.x4, Space.x2, Space.x4, 0),
               child: Panel(
-                onTap: () => context.push(Routes.manageServers),
+                onTap: () => context.push(Routes.control),
                 child: Row(
                   children: [
                     const AppMark(size: 28),
@@ -63,6 +63,7 @@ class MoreScreen extends ConsumerWidget {
                 ),
               ),
             ),
+          entry(Ic.layoutGrid, 'Control center', Routes.control, detail: 'Komodo, Portainer and Proxmox side by side'),
           const SectionHeader('Resources'),
           entry(Ic.rocket, 'Deployments', Routes.deployments),
           entry(Ic.hammer, 'Builds', Routes.resources(ResourceKind.build)),

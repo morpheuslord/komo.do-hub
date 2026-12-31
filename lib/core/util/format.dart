@@ -69,7 +69,8 @@ abstract final class Fmt {
     if (d.inMilliseconds < 1000) return '${d.inMilliseconds} ms';
     if (d.inSeconds < 60) return '${(d.inMilliseconds / 1000).toStringAsFixed(1)} s';
     if (d.inMinutes < 60) return '${d.inMinutes} min ${d.inSeconds % 60} s';
-    return '${d.inHours} h ${d.inMinutes % 60} min';
+    if (d.inHours < 48) return '${d.inHours} h ${d.inMinutes % 60} min';
+    return '${d.inDays} days${d.inHours % 24 == 0 ? '' : ' ${d.inHours % 24} h'}';
   }
 
   /// Sentence case for states Komodo sends as `NotOk`, `not_deployed`,

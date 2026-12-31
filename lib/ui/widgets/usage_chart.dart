@@ -26,12 +26,28 @@ class UsageSeries {
 /// with a soft fill below it; the legend shows each latest figure, which
 /// turns amber or red when it is high.
 class UsageChart extends StatelessWidget {
-  const UsageChart({super.key, required this.series, this.height = 180, this.warnAt = 75, this.dangerAt = 90});
+  const UsageChart({
+    super.key,
+    required this.series,
+    this.height = 180,
+    this.warnAt = 75,
+    this.dangerAt = 90,
+    this.top = 100,
+    this.format,
+  });
 
   final List<UsageSeries> series;
   final double height;
+
+  /// The value at the top of the chart, for figures that aren't percent.
+  final double top;
+
+  /// How such a figure reads. Percent without it.
+  final String Function(double v)? format;
   final double warnAt;
   final double dangerAt;
+
+  String _say(double v) => format?.call(v) ?? '${v.toStringAsFixed(0)}%';
 
   @override
   Widget build(BuildContext context) {
@@ -61,7 +77,7 @@ class UsageChart extends StatelessWidget {
       final c = colorOf(s);
       final fill = s.metric != null || s.primary;
       return LineChartBarData(
-        spots: [for (final (t, v) in s.points) FlSpot(t.toDouble(), v.clamp(0, 100))],
+        spots: [for (final (t, v) in s.points) FlSpot(t.toDouble(), v.clamp(0, top))],
         isCurved: true,
         curveSmoothness: 0.2,
         preventCurveOverShooting: true,
@@ -94,8 +110,10 @@ class UsageChart extends StatelessWidget {
                 series: s,
                 color: colorOf(s),
                 showDot: series.length > 1,
-                warnAt: warnAt,
-                dangerAt: dangerAt,
+                warnAt: format == null ? warnAt : double.infinity,
+                dangerAt: format == null ? dangerAt : double.infinity,
+                say: _say,
+                top: top,
               ),
           ],
         ),
@@ -109,12 +127,12 @@ class UsageChart extends StatelessWidget {
                 minX: minX,
                 maxX: maxX,
                 minY: 0,
-                maxY: 100,
+                maxY: top,
                 clipData: const FlClipData.all(),
                 lineBarsData: [for (final s in ordered) bar(s)],
                 gridData: FlGridData(
                   drawVerticalLine: false,
-                  horizontalInterval: 25,
+                  horizontalInterval: top / 4,
                   getDrawingHorizontalLine: (_) => FlLine(color: p.hairline, strokeWidth: 1),
                 ),
                 borderData: FlBorderData(show: false),
@@ -124,16 +142,17 @@ class UsageChart extends StatelessWidget {
                   leftTitles: AxisTitles(
                     sideTitles: SideTitles(
                       showTitles: true,
-                      reservedSize: 32,
-                      interval: 50,
-                      getTitlesWidget: (v, meta) => Text('${v.toInt()}%', style: labelStyle),
+                      reservedSize: format == null ? 32 : 58,
+                      interval: top / 2,
+                      getTitlesWidget: (v, meta) => Text(_say(v), style: labelStyle),
                     ),
                   ),
                   bottomTitles: AxisTitles(
                     sideTitles: SideTitles(
                       showTitles: true,
                       reservedSize: 22,
-                      interval: (maxX - minX) / 3,
+                      // Two figures within the same second are one place.
+                      interval: maxX > minX ? (maxX - minX) / 3 : 1,
                       getTitlesWidget: (v, meta) {
                         if (v == meta.min || v == meta.max) return const SizedBox.shrink();
                         return Padding(
@@ -179,7 +198,7 @@ class UsageChart extends StatelessWidget {
                               style: TextStyle(color: colorOf(ordered[s.barIndex])),
                             ),
                             TextSpan(
-                              text: '${ordered[s.barIndex].label} ${s.y.toStringAsFixed(0)}%',
+                              text: '${ordered[s.barIndex].label} ${_say(s.y)}',
                               style: mono(context, size: 11, color: p.textPrimary),
                             ),
                           ],
@@ -206,8 +225,12 @@ class _LegendEntry extends StatelessWidget {
     required this.showDot,
     required this.warnAt,
     required this.dangerAt,
+    required this.say,
+    required this.top,
   });
 
+  final String Function(double v) say;
+  final double top;
   final UsageSeries series;
   final Color color;
   final bool showDot;
@@ -217,12 +240,12 @@ class _LegendEntry extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final latest = series.points.isEmpty ? null : series.points.last.$2.clamp(0, 100).toDouble();
+    final latest = series.points.isEmpty ? null : series.points.last.$2.clamp(0, top).toDouble();
     final valueColor = latest == null
         ? p.textMuted
         : p.usage(latest, series.metric == null ? p.textPrimary : color, warnAt: warnAt, dangerAt: dangerAt);
     return Semantics(
-      label: latest == null ? series.label : '${series.label} now ${latest.toStringAsFixed(0)} percent',
+      label: latest == null ? series.label : '${series.label} now ${say(latest)}',
       excludeSemantics: true,
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -239,7 +262,7 @@ class _LegendEntry extends StatelessWidget {
           if (latest != null) ...[
             const SizedBox(width: Space.x2),
             Text(
-              '${latest.toStringAsFixed(0)}%',
+              say(latest),
               style: mono(context, size: 14, color: valueColor, weight: FontWeight.w700),
             ),
           ],

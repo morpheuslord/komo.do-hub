@@ -24,6 +24,7 @@ class CodeEditor extends StatefulWidget {
     this.problems = const [],
     this.semanticLabel,
     this.readOnly = false,
+    this.inset = true,
   });
 
   final TextEditingController controller;
@@ -35,6 +36,10 @@ class CodeEditor extends StatefulWidget {
   final List<String> problems;
   final String? semanticLabel;
   final bool readOnly;
+
+  /// Keeps the distance to the edge of the screen itself. Off where the page
+  /// around it does.
+  final bool inset;
 
   @override
   State<CodeEditor> createState() => _CodeEditorState();
@@ -149,7 +154,7 @@ class _CodeEditorState extends State<CodeEditor> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: Space.x4),
+          padding: EdgeInsets.symmetric(horizontal: widget.inset ? Space.x4 : 0),
           child: Semantics(
             label: widget.semanticLabel,
             textField: true,

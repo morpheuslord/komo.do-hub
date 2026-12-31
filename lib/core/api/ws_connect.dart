@@ -28,6 +28,9 @@ Future<WebSocket> connectWebSocket(
   String rawQuery = '',
   String? pinnedSha256,
   Duration timeout = const Duration(seconds: 15),
+  Map<String, String> headers = const {},
+  List<String> protocols = const [],
+  String product = 'Komodo Core',
 }) async {
   final secure = base.scheme == 'https' || base.scheme == 'wss';
   final port = base.hasPort ? base.port : (secure ? 443 : 80);
@@ -35,6 +38,12 @@ Future<WebSocket> connectWebSocket(
   final target = '$basePath$path${rawQuery.isEmpty ? '' : '?$rawQuery'}';
   if (!_isSafeRequestTarget(target)) {
     throw const ClientException('The websocket address has characters that are not allowed');
+  }
+
+  for (final h in [...headers.entries, for (final p in protocols) MapEntry('Sec-WebSocket-Protocol', p)]) {
+    if (!_isSafeHeader(h.key, h.value)) {
+      throw const ClientException('The websocket headers have characters that are not allowed');
+    }
   }
 
   // One deadline for the TCP connect, TLS and the upgrade together.
@@ -67,6 +76,8 @@ Future<WebSocket> connectWebSocket(
         'Sec-WebSocket-Key: $key\r\n'
         'Sec-WebSocket-Version: 13\r\n'
         'User-Agent: RackHub-Android\r\n'
+        '${[for (final h in headers.entries) '${h.key}: ${h.value}\r\n'].join()}'
+        '${protocols.isEmpty ? '' : 'Sec-WebSocket-Protocol: ${protocols.join(', ')}\r\n'}'
         '\r\n',
       ),
     );
@@ -76,7 +87,7 @@ Future<WebSocket> connectWebSocket(
     return WebSocket.fromUpgradedSocket(upgraded, serverSide: false);
   } catch (e) {
     socket?.destroy();
-    throw mapIoError(e, base, pinnedSha256: pinnedSha256);
+    throw mapIoError(e, base, product: product, pinnedSha256: pinnedSha256);
   }
 }
 
@@ -84,6 +95,10 @@ Future<WebSocket> connectWebSocket(
 /// or add a header.
 bool _isSafeRequestTarget(String target) =>
     target.startsWith('/') && target.codeUnits.every((c) => c > 0x20 && c < 0x7f);
+
+/// Printable ASCII only, so a header can't end early or add another one.
+bool _isSafeHeader(String name, String value) =>
+    RegExp(r'^[A-Za-z0-9-]+$').hasMatch(name) && value.codeUnits.every((c) => c >= 0x20 && c < 0x7f);
 
 String _hostForHeader(String host) => host.contains(':') ? '[$host]' : host;
 
@@ -116,9 +131,9 @@ class _Response {
   KomodoException refusal(List<int> rest) {
     final body = utf8.decode(rest, allowMalformed: true).trim();
     final detail = body.isEmpty ? 'HTTP $status' : (body.length > 200 ? '${body.substring(0, 200)}…' : body);
-    if (status == 401 || status == 403) return AuthException('Komodo refused the websocket: $detail', status: status);
-    if (status >= 300 && status < 400) return const ProtocolException('Komodo answered the websocket with a redirect');
-    return ServerException('Komodo refused the websocket: $detail', status: status == 0 ? 502 : status);
+    if (status == 401 || status == 403) return AuthException('The websocket was refused: $detail', status: status);
+    if (status >= 300 && status < 400) return const ProtocolException('The websocket was answered with a redirect');
+    return ServerException('The websocket was refused: $detail', status: status == 0 ? 502 : status);
   }
 
   /// Checks a 101 answer is a real websocket upgrade for [key] (RFC 6455).
@@ -129,7 +144,7 @@ class _Response {
         (headers['upgrade'] ?? '').toLowerCase() != 'websocket' ||
         !connection.contains('upgrade') ||
         headers['sec-websocket-accept'] != expected) {
-      return const ProtocolException('Komodo sent an invalid websocket handshake');
+      return const ProtocolException('The server sent an invalid websocket handshake');
     }
     return null;
   }
@@ -186,7 +201,7 @@ class _HandshakeSocket extends Stream<Uint8List> implements Socket {
           if (bytes.length > _maxHeaderBytes) {
             inHeader = false;
             s._sub.pause();
-            headerDone.completeError(const ProtocolException('Komodo sent an oversized websocket response'));
+            headerDone.completeError(const ProtocolException('The server sent an oversized websocket response'));
           }
           return;
         }
@@ -228,7 +243,9 @@ class _HandshakeSocket extends Stream<Uint8List> implements Socket {
         if (refusal != null) {
           refuse();
         } else if (!headerDone.isCompleted) {
-          headerDone.completeError(const NetworkException('Komodo closed the connection before the websocket opened'));
+          headerDone.completeError(
+            const NetworkException('The server closed the connection before the websocket opened'),
+          );
         } else {
           s._data.close();
         }

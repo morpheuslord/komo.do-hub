@@ -10,7 +10,7 @@ import 'package:xterm/xterm.dart';
 /// or uses up its memory. This bounds them by the size of the screen, where
 /// larger ones have no further effect.
 class BoundedTerminal extends Terminal {
-  BoundedTerminal({super.maxLines, super.platform});
+  BoundedTerminal({super.maxLines, super.platform, super.inputHandler});
 
   /// The longest title or other control string that is passed on.
   static const maxString = 4096;

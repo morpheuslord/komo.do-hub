@@ -12,6 +12,10 @@ import '../../core/api/sockets.dart';
 import '../../core/api/terminals.dart';
 import '../../state/session.dart';
 import '../../ui/icons.dart';
+import '../../ui/terminal/key_bar.dart';
+import '../../ui/terminal/keys.dart';
+import '../../ui/terminal/live_terminal.dart';
+import '../../ui/terminal/terminal_theme.dart';
 import '../../ui/theme/theme.dart';
 import '../../ui/theme/tokens.dart';
 import '../../ui/widgets/feedback.dart';
@@ -101,7 +105,11 @@ class _LiveTerminal extends ConsumerStatefulWidget {
 }
 
 class _LiveTerminalState extends ConsumerState<_LiveTerminal> {
-  final _terminal = BoundedTerminal(maxLines: 5000, platform: TerminalTargetPlatform.android);
+  final _terminal = BoundedTerminal(
+    maxLines: 5000,
+    platform: TerminalTargetPlatform.android,
+    inputHandler: const AppInputHandler(),
+  );
   final _controller = TerminalController();
   final _focus = FocusNode(debugLabel: 'terminal');
 
@@ -115,8 +123,7 @@ class _LiveTerminalState extends ConsumerState<_LiveTerminal> {
   List<RemoteTerminal> _found = const [];
   Object? _error;
   double _fontSize = _defaultFont;
-  bool _ctrl = false;
-  bool _alt = false;
+  final _latches = Latches();
 
   /// Bumped on every connect and on dispose, so a late answer from an older
   /// attempt is dropped.
@@ -142,6 +149,7 @@ class _LiveTerminalState extends ConsumerState<_LiveTerminal> {
       ..removeListener(_onSelection)
       ..dispose();
     _focus.dispose();
+    _latches.dispose();
     super.dispose();
   }
 
@@ -248,9 +256,8 @@ class _LiveTerminalState extends ConsumerState<_LiveTerminal> {
     setState(() {
       _link = _Link.closed;
       _error = error;
-      _ctrl = false;
-      _alt = false;
     });
+    _latches.clear();
   }
 
   void _open(String name) {
@@ -270,42 +277,28 @@ class _LiveTerminalState extends ConsumerState<_LiveTerminal> {
     _open(created.name.isEmpty ? name : created.name);
   }
 
-  /// Everything the terminal sends to the shell passes here. A single
-  /// character typed while Ctrl or Alt is latched on the extra keys row gets
-  /// that modifier, then the latch is released.
-  void _onOutput(String data) {
-    var out = data;
-    if ((_ctrl || _alt) && data.length == 1) {
-      if (_ctrl) {
-        final code = _ctrlCode(data.codeUnitAt(0));
-        if (code != null) out = String.fromCharCode(code);
-      }
-      if (_alt) out = '\x1b$out';
-      setState(() {
-        _ctrl = false;
-        _alt = false;
-      });
-    }
-    _socket?.input(out);
+  /// Everything the terminal sends to the shell passes here, so that Ctrl
+  /// or Alt held on the key bar applies to what the keyboard types.
+  void _onOutput(String data) => _socket?.input(_latches.apply(data));
+
+  void _sendKey(TerminalKey key) {
+    final text = keySequence(
+      key,
+      shift: _latches.on(Modifier.shift),
+      alt: _latches.on(Modifier.alt),
+      ctrl: _latches.on(Modifier.ctrl),
+      app: _terminal.cursorKeysMode,
+    );
+    _latches.used();
+    if (text != null) _socket?.input(text);
   }
 
-  /// Sends a special key with the latched modifiers. xterm picks the right
-  /// sequence for the current cursor key mode; [fallback] is sent when it
-  /// has none.
-  void _sendKey(TerminalKey key, String fallback) {
-    final ctrl = _ctrl;
-    final alt = _alt;
-    setState(() {
-      _ctrl = false;
-      _alt = false;
-    });
-    if (_terminal.keyInput(key, ctrl: ctrl, alt: alt)) return;
-    if (_terminal.keyInput(key)) return;
-    _socket?.input(fallback);
-  }
+  /// A key of the bar that holds a whole sequence is sent as it is.
+  void _sendText(String text) =>
+      _socket?.input(text.length > 1 || text.codeUnitAt(0) < 32 ? text : _latches.apply(text));
 
-  /// Sends characters as if typed, so latched modifiers apply to them.
-  void _sendText(String text) => _terminal.textInput(text);
+  Future<void> _action(String action) =>
+      action == 'paste' ? pasteInto(context, _terminal) : SystemChannels.textInput.invokeMethod<void>('TextInput.hide');
 
   void _copy() {
     final selection = _controller.selection;
@@ -350,7 +343,7 @@ class _LiveTerminalState extends ConsumerState<_LiveTerminal> {
                 controller: _controller,
                 focusNode: _focus,
                 autofocus: true,
-                theme: _terminalTheme(p),
+                theme: terminalTheme(p),
                 textStyle: TerminalStyle(fontFamily: Fonts.mono, fontSize: _fontSize),
                 padding: const EdgeInsets.all(Space.x2),
                 keyboardAppearance: p.isDark ? Brightness.dark : Brightness.light,
@@ -358,91 +351,18 @@ class _LiveTerminalState extends ConsumerState<_LiveTerminal> {
               ),
             ),
             Divider(height: 1, color: p.hairline),
-            _ExtraKeys(
+            KeyBar(
               enabled: connected,
-              ctrl: _ctrl,
-              alt: _alt,
-              onCtrl: () => setState(() => _ctrl = !_ctrl),
-              onAlt: () => setState(() => _alt = !_alt),
+              latches: _latches,
               onKey: _sendKey,
               onText: _sendText,
+              onAction: (a) => unawaited(_action(a)),
             ),
           ],
         ],
       ),
     );
   }
-}
-
-/// Ctrl with a character: letters and `@[\]^_` map to their control codes
-/// (`code & 0x1f`), `?` to DEL and `/` to `^_`, as in xterm.
-int? _ctrlCode(int c) {
-  if (c >= 0x61 && c <= 0x7a) return c & 0x1f; // a-z
-  if (c >= 0x40 && c <= 0x5f) return c & 0x1f; // @, A-Z, [ \ ] ^ _
-  if (c == 0x20) return 0; // space
-  if (c == 0x3f) return 0x7f; // ?
-  if (c == 0x2f) return 0x1f; // /
-  return null;
-}
-
-/// Black and white with a muted ANSI set. The ANSI colours are the shell's
-/// content, so they stay, just quieter than a stock theme.
-TerminalTheme _terminalTheme(Palette p) {
-  final selection = p.textPrimary.withValues(alpha: 0.22);
-  final hit = p.tones.warning.withValues(alpha: 0.35);
-  if (p.isDark) {
-    return TerminalTheme(
-      cursor: p.ink,
-      selection: selection,
-      foreground: p.textPrimary,
-      background: p.background,
-      black: Ramp.n700,
-      red: const Color(0xFFD98080),
-      green: const Color(0xFF86C095),
-      yellow: const Color(0xFFD4B672),
-      blue: const Color(0xFF86A6D4),
-      magenta: const Color(0xFFB99ACB),
-      cyan: const Color(0xFF84BEBE),
-      white: Ramp.n300,
-      brightBlack: Ramp.n500,
-      brightRed: const Color(0xFFE8A0A0),
-      brightGreen: const Color(0xFFA6D4B1),
-      brightYellow: const Color(0xFFE3CB94),
-      brightBlue: const Color(0xFFA6BFE3),
-      brightMagenta: const Color(0xFFCDB5DA),
-      brightCyan: const Color(0xFFA5D2D2),
-      brightWhite: Ramp.n50,
-      searchHitBackground: hit,
-      searchHitBackgroundCurrent: p.tones.warning.withValues(alpha: 0.6),
-      searchHitForeground: p.textPrimary,
-    );
-  }
-  return TerminalTheme(
-    cursor: p.ink,
-    selection: selection,
-    foreground: p.textPrimary,
-    background: p.background,
-    black: Ramp.n950,
-    red: const Color(0xFFAA3B3B),
-    green: const Color(0xFF2F7444),
-    yellow: const Color(0xFF85650F),
-    blue: const Color(0xFF2D5797),
-    magenta: const Color(0xFF7A4994),
-    cyan: const Color(0xFF266C75),
-    // White on a light background would vanish, so it reads as grey.
-    white: Ramp.n600,
-    brightBlack: Ramp.n500,
-    brightRed: const Color(0xFFC25050),
-    brightGreen: const Color(0xFF3D8C55),
-    brightYellow: const Color(0xFF9E7A16),
-    brightBlue: const Color(0xFF3D6BB0),
-    brightMagenta: const Color(0xFF905BAD),
-    brightCyan: const Color(0xFF32838E),
-    brightWhite: Ramp.n500,
-    searchHitBackground: hit,
-    searchHitBackgroundCurrent: p.tones.warning.withValues(alpha: 0.55),
-    searchHitForeground: p.textPrimary,
-  );
 }
 
 class _StatusStrip extends StatelessWidget {
@@ -498,104 +418,6 @@ class _StatusStrip extends StatelessWidget {
                   label: const Text('Reconnect'),
                 ),
             ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Keys a phone keyboard lacks, in one row above it. Ctrl and Alt latch for
-/// the next key.
-class _ExtraKeys extends StatelessWidget {
-  const _ExtraKeys({
-    required this.enabled,
-    required this.ctrl,
-    required this.alt,
-    required this.onCtrl,
-    required this.onAlt,
-    required this.onKey,
-    required this.onText,
-  });
-
-  final bool enabled;
-  final bool ctrl;
-  final bool alt;
-  final VoidCallback onCtrl;
-  final VoidCallback onAlt;
-  final void Function(TerminalKey key, String fallback) onKey;
-  final void Function(String text) onText;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    Widget key(String label, VoidCallback onTap, {String? spoken, bool? latched, IconData? icon}) {
-      final on = latched ?? false;
-      final fg = !enabled ? p.textMuted : (on ? p.onInk : p.textPrimary);
-      return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 2),
-        child: Semantics(
-          button: true,
-          toggled: latched,
-          label: spoken ?? label,
-          excludeSemantics: true,
-          child: Material(
-            color: on ? p.ink : p.surface,
-            shape: RoundedRectangleBorder(
-              borderRadius: Radii.controlAll,
-              side: BorderSide(color: p.hairline),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: enabled
-                  ? () {
-                      unawaited(HapticFeedback.selectionClick());
-                      onTap();
-                    }
-                  : null,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-                child: Center(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: Space.x2),
-                    child: icon != null
-                        ? Icon(icon, size: 16, color: fg)
-                        : Text(label, style: mono(context, size: 13, color: fg)),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-
-    return Material(
-      color: p.surface,
-      child: SafeArea(
-        top: false,
-        // The row never takes focus, so the keyboard stays with the terminal.
-        child: ExcludeFocus(
-          child: SizedBox(
-            height: 56,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: Space.x1, vertical: 4),
-              children: [
-                key('Esc', () => onKey(TerminalKey.escape, '\x1b'), spoken: 'Escape'),
-                key('Tab', () => onKey(TerminalKey.tab, '\t')),
-                key('Ctrl', onCtrl, latched: ctrl),
-                key('Alt', onAlt, latched: alt),
-                key('', () => onKey(TerminalKey.arrowLeft, '\x1b[D'), spoken: 'Left', icon: Ic.arrowLeft),
-                key('', () => onKey(TerminalKey.arrowUp, '\x1b[A'), spoken: 'Up', icon: Ic.arrowUp),
-                key('', () => onKey(TerminalKey.arrowDown, '\x1b[B'), spoken: 'Down', icon: Ic.arrowDown),
-                key('', () => onKey(TerminalKey.arrowRight, '\x1b[C'), spoken: 'Right', icon: Ic.arrowRight),
-                key('|', () => onText('|'), spoken: 'Pipe'),
-                key('~', () => onText('~'), spoken: 'Tilde'),
-                key('/', () => onText('/'), spoken: 'Slash'),
-                key('-', () => onText('-'), spoken: 'Dash'),
-              ],
-            ),
           ),
         ),
       ),

@@ -18,7 +18,6 @@ import 'features/resources/resource_list_screen.dart';
 import 'features/search/search_screen.dart';
 import 'features/servers/server_detail_screen.dart';
 import 'features/servers/servers_screen.dart';
-import 'features/settings/manage_servers_screen.dart';
 import 'features/settings/settings_screen.dart';
 import 'features/shell/home_shell.dart';
 import 'features/shell/more_screen.dart';
@@ -31,6 +30,10 @@ import 'features/updates/update_detail_screen.dart';
 import 'features/updates/updates_screen.dart';
 import 'state/actions.dart';
 import 'state/session.dart';
+import 'systems/ui/control_center_screen.dart';
+import 'systems/ui/pages.dart';
+import 'systems/ui/system_editor_screen.dart';
+import 'systems/ui/system_home_screen.dart';
 
 final _rootKey = GlobalKey<NavigatorState>(debugLabel: 'root');
 
@@ -47,10 +50,17 @@ abstract final class Routes {
   static const updates = '/updates';
   static const alerts = '/alerts';
   static const settings = '/settings';
-  static const manageServers = '/settings/servers';
   static const search = '/search';
   static const terminal = '/terminal';
   static const logs = '/logs';
+
+  /// Every connection, of Komodo and of other systems.
+  static const control = '/control';
+  static const addSystem = '/control/add';
+  static String system(String id) => '/systems/${Uri.encodeComponent(id)}';
+  static String editSystem(String id) => '/systems/${Uri.encodeComponent(id)}/edit';
+  static String newSystem(String type) => '/control/add/$type';
+  static String editKomodo(String id) => '/control/komodo/${Uri.encodeComponent(id)}';
 
   static const newStack = '/stacks/new';
   static const newDeployment = '/deployments/new';
@@ -65,6 +75,10 @@ abstract final class Routes {
   static String resources(ResourceKind kind) => '/r/${kind.name}';
   static String resource(ResourceKind kind, String id) => '/r/${kind.name}/${Uri.encodeComponent(id)}';
   static String update(String id) => '/updates/${Uri.encodeComponent(id)}';
+
+  /// Whether [location] needs no open Komodo server.
+  static bool worksSignedOut(String location) =>
+      location.startsWith(control) || location.startsWith('/systems/') || location == settings;
 
   /// The detail screen of any resource.
   static String detail(ResourceKind kind, String id) => switch (kind) {
@@ -97,7 +111,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       final atLogin = loc == Routes.login;
       return switch (session) {
         SessionLoading() => loc == Routes.splash ? null : Routes.splash,
-        SignedOut() => atLogin ? null : Routes.login,
+        // Other systems work without a Komodo server.
+        SignedOut() => atLogin || Routes.worksSignedOut(loc) ? null : Routes.login,
         SignedIn() =>
           (loc == Routes.splash || (atLogin && state.uri.queryParameters['add'] != '1')) ? Routes.overview : null,
       };
@@ -189,7 +204,28 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(parentNavigatorKey: _rootKey, path: Routes.alerts, builder: (_, _) => const AlertsScreen()),
       GoRoute(parentNavigatorKey: _rootKey, path: Routes.search, builder: (_, _) => const SearchScreen()),
       GoRoute(parentNavigatorKey: _rootKey, path: Routes.settings, builder: (_, _) => const SettingsScreen()),
-      GoRoute(parentNavigatorKey: _rootKey, path: Routes.manageServers, builder: (_, _) => const ManageServersScreen()),
+      GoRoute(parentNavigatorKey: _rootKey, path: Routes.control, builder: (_, _) => const ControlCenterScreen()),
+      GoRoute(parentNavigatorKey: _rootKey, path: Routes.addSystem, builder: (_, _) => const AddConnectionScreen()),
+      GoRoute(
+        parentNavigatorKey: _rootKey,
+        path: '/control/add/:type',
+        builder: (_, s) => SystemEditorScreen(typeId: s.pathParameters['type']),
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootKey,
+        path: '/control/komodo/:id',
+        builder: (_, s) => EditKomodoScreen(id: s.pathParameters['id']!),
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootKey,
+        path: '/systems/:id',
+        builder: (_, s) => SystemHomeScreen(id: s.pathParameters['id']!),
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootKey,
+        path: '/systems/:id/edit',
+        builder: (_, s) => SystemEditorScreen(systemId: s.pathParameters['id']),
+      ),
       GoRoute(
         parentNavigatorKey: _rootKey,
         path: Routes.terminal,
@@ -204,6 +240,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   );
 
   openUpdate = (id) => router.push(Routes.update(id));
+  appNavigator = () => _rootKey.currentState;
   ref.onDispose(() {
     openUpdate = null;
     router.dispose();

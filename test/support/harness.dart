@@ -39,6 +39,8 @@ Future<void> loadFonts() async {
   await load('packages/lucide_icons_flutter/Lucide300', [
     'packages/lucide_icons_flutter/assets/build_font/LucideVariable-w300.ttf',
   ]);
+  // The back arrow of a pushed screen.
+  await load('MaterialIcons', ['fonts/MaterialIcons-Regular.otf']);
 }
 
 List<Override> _overrides(FakeKomodoClient c) => [
