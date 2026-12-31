@@ -44,7 +44,9 @@ An account with a second factor would ask for a code each time its session ends.
 - You choose what the token may do: everything your account may do, only guests, storage and backups (Proxmox VE), or view only.
 - You choose its name, such as `rackhub-3f9c`, and when it ends: after a year unless you pick another time.
 - The token is saved encrypted on the phone. The secret of your authenticator app is never asked for or saved.
-- **Delete this app's token** in the control center deletes it on the server. The app offers that too when you remove the connection.
+- **Delete this app's token** in the control center deletes it on the server. The app offers that too when you remove the connection. When you sign in to the same server again in another way, the app deletes the token it made before, or tells you that it couldn't.
+- A password you signed in with stays saved beside the token, encrypted, for the few steps that no token may do.
+- When the token has ended, the app asks you to sign in again and offers to make a new one.
 
 This works for accounts that sign in with a passkey or through OpenID as well, once you have signed in one time with something the app can use.
 

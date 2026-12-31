@@ -145,7 +145,7 @@ For the other systems, the app asks the server which ways it offers:
 | **Proxmox VE, Backup Server, Datacenter Manager** | Username and password in any realm (PAM, the server's own, LDAP, Active Directory), with a one-time code, Yubico key or recovery key; OpenID in the phone's browser; API token |
 | **Portainer** | Username and password (its own accounts, LDAP, Active Directory); access token, also for accounts that use OAuth |
 
-On Proxmox accounts with a second factor, the app can make an API token for itself, so you aren't asked for a code each time. You choose what it may do and when it ends. Passkeys work only on the server's own web address. See [Connect to Proxmox and Portainer](docs/connect-systems.md).
+On Proxmox accounts with a second factor, the app can make an API token for itself, so you aren't asked for a code each time. You choose what it may do, and it ends after a year unless you pick another time. Passkeys work only on the server's own web address. See [Connect to Proxmox and Portainer](docs/connect-systems.md).
 
 With Komodo, interactive terminals and live updates need an API key or a password session. With a signing key the app refreshes on a timer and runs terminal commands one at a time.
 

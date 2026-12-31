@@ -75,7 +75,7 @@ A terminal opens on a node and in a container. A virtual machine shows its scree
 
 ## Before something is deleted
 
-Every step that changes something names the server it runs on. Steps that destroy data, such as deleting a guest, wiping a disk or destroying a pool, say what is lost and ask you to type the name.
+Every step that changes something names the server it runs on. Steps that destroy data, such as deleting a guest, wiping a disk or destroying a pool, say what is lost and ask you to type the name. Deleting one backup or snapshot asks too, without the typing.
 
 ## What the app can't do
 
