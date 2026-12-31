@@ -4,7 +4,8 @@
 R8 writes how much of the code it could not shrink, optimise or obfuscate into the bundle, the
 figures Play Console shows. Google Play asks for at least 25% of each from February 2027 in apps
 with more than 10 MB of DEX code. This holds the app to it at any size, so a broad keep rule or a
-new library can't undo it unseen. It also checks 16 KB memory pages and 64-bit libraries.
+new library can't undo it unseen. It also checks 16 KB memory pages, 64-bit
+libraries, and that icon fonts hold only the icons in use.
 
 https://support.google.com/googleplay/android-developer/answer/17492799
 
@@ -18,6 +19,7 @@ import zipfile
 
 MINIMUM = 25.0  # percent, for each of the three
 PAGE = 16 * 1024
+ICON_FONT = 100_000  # bytes; a whole one has five times that
 SIXTY_FOUR = {"armeabi-v7a": "arm64-v8a", "x86": "x86_64"}
 
 
@@ -61,6 +63,11 @@ def main(path: str) -> int:
             if smallest < PAGE:
                 problems.append(f"{name} is aligned to {smallest} bytes, not 16 KB")
         print(f"16 KB pages: {len(libraries)} libraries read")
+
+        # Flutter trims icon fonts to the icons in use, but bundles the ones the app never draws whole.
+        fonts = [bundle.getinfo(n) for n in names if "/lucide_icons_flutter/" in n and n.endswith(".ttf")]
+        print(f"Icon fonts: {sum(f.file_size for f in fonts) / 1e3:.0f} kB")
+        problems += [f"{f.filename} was bundled whole" for f in fonts if f.file_size > ICON_FONT]
 
     for problem in problems:
         print(f"::error::{problem}")

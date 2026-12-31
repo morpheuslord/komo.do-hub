@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'app.dart';
 import 'core/security/privacy.dart';
@@ -10,6 +11,8 @@ import 'core/storage/vault.dart';
 import 'state/settings.dart';
 
 Future<void> main() async {
+  // Without this, the six icon weights the app doesn't draw are bundled whole.
+  LucideIcons.forceCompileTimeTreeShaking();
   WidgetsFlutterBinding.ensureInitialized();
   // Draw behind the system bars; screens apply the insets.
   unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));

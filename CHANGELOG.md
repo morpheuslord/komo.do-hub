@@ -24,6 +24,8 @@ All notable changes to Rack Hub, called Komodo Hub up to version 2.1.0, are in t
   in Komodo Hub first.
 - Release files are named `rack-hub-<version>-<cpu>.apk` instead of
   `komodo-hub-<version>-<cpu>.apk`.
+- Downloads are about 1.7 MB smaller: icon weights the app never draws are left
+  out.
 - The connect screen says where a sign-in goes: saved encrypted on the phone
   and sent only to the server you add. It used to say that secrets never leave
   the phone, which is true only of signing keys.
