@@ -195,7 +195,9 @@ Future<bool> confirmForgetPin(BuildContext context, String name, String sha256) 
 /// Asks before a saved sign-in goes to another address than the one it was
 /// saved for, which a typing mistake could make someone else's.
 Future<bool> confirmNewAddress(BuildContext context, String name, Uri from, Uri to) async {
-  if (from.scheme == to.scheme && from.host == to.host && from.port == to.port) return true;
+  if (from.scheme == to.scheme && from.host == to.host && from.port == to.port && from.path == to.path) {
+    return true;
+  }
   return confirmAction(
     context,
     title: 'Is ${to.host} still $name?',

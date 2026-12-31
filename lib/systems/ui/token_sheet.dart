@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -68,6 +69,26 @@ Future<bool> deleteAppToken(BuildContext context, SystemProfile profile) async {
   return done ?? false;
 }
 
+/// Deletes the token this app made earlier, [before], once [now] signs in to
+/// [profile] in its place. One that can't be deleted keeps working there, so
+/// the person hears of it.
+Future<void> retireAppToken(SystemProfile profile, SystemCredentials before, SystemCredentials now) async {
+  if (!before.tokenMadeHere || before.tokenId == now.tokenId) return;
+  final type = systemType(profile.type)!;
+  final client = type.client(profile, now);
+  try {
+    await type.tokens!.delete(client, before);
+  } on SystemException {
+    tellTokenStays(profile.name);
+  } finally {
+    client.close();
+  }
+}
+
+void tellTokenStays(String server) => showAppMessage(
+  'The token this app made earlier still works on $server. Delete it there, among the tokens of your account',
+);
+
 class _TokenSheet extends ConsumerStatefulWidget {
   const _TokenSheet({required this.profile, required this.maker, required this.asked});
 
@@ -86,9 +107,21 @@ class _TokenSheetState extends ConsumerState<_TokenSheet> {
   late final _name = TextEditingController(
     text: '$appSlug-${List.generate(4, (_) => Random.secure().nextInt(16).toRadixString(16)).join()}',
   );
-  int _days = 0;
-  bool _busy = false;
+  // It ends by itself some time after a phone is lost or the app is gone.
+  int _days = 365;
+  bool _busy = false, _keepsPassword = false;
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_look());
+  }
+
+  Future<void> _look() async {
+    final saved = await ref.read(systemsProvider.notifier).credentials(widget.profile.id);
+    if (mounted) setState(() => _keepsPassword = saved?.hasPassword ?? false);
+  }
 
   @override
   void dispose() {
@@ -152,7 +185,7 @@ class _TokenSheetState extends ConsumerState<_TokenSheet> {
           Text(
             'The app can add an API token to ${widget.profile.username ?? 'your account'} on ${widget.profile.name} and '
             'use it instead of your password and code. It is kept encrypted on this phone, and you can delete it '
-            'in $product at any time',
+            'in $product at any time.${_keepsPassword ? ' Your password stays saved too, encrypted, for the few steps that take no token' : ''}',
             style: context.text.bodyMedium!.copyWith(color: p.textSecondary),
           ),
           if (levels.length > 1) ...[

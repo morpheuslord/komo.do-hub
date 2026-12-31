@@ -272,7 +272,13 @@ class _SystemEditorScreenState extends ConsumerState<SystemEditorScreen> {
       final signIn = await _signIn(profile);
       if (signIn == null || !mounted) return;
       final (credentials, usedCode) = signIn;
+      final old = _saved == null ? null : await controller.credentials(_id);
       final saved = await controller.save(profile, credentials);
+      // A refused token is over already.
+      if (old != null && old.tokenMadeHere && old.tokenId != credentials.tokenId && !asks) {
+        // Another address can be another server, where the same id is another token.
+        _saved!.address == saved.address ? await retireAppToken(saved, old, credentials) : tellTokenStays(_saved.name);
+      }
       if (!mounted) return;
       _password.clear();
       _tokenSecret.clear();
