@@ -8,7 +8,7 @@
 <h1 align="center">Rack Hub</h1>
 
 <p align="center">
-  <strong>An Android console for <a href="https://komo.do">Komodo</a>, <a href="https://www.proxmox.com">Proxmox</a> and <a href="https://www.portainer.io">Portainer</a>: watch and control your servers, virtual machines and containers from your phone.</strong>
+  <strong>A free, open source Android app for <a href="docs/proxmox.md">Proxmox VE</a>, <a href="docs/proxmox-backup-server.md">Proxmox Backup Server</a>, <a href="docs/portainer.md">Portainer</a> and <a href="docs/komodo.md">Komodo</a>. Manage your virtual machines, containers and backups from your phone.</strong>
 </p>
 
 <p align="center">
@@ -47,6 +47,17 @@
 
 ---
 
+Rack Hub is an Android app that manages the servers you run yourself. It connects straight to them, with no account to create and nothing in between.
+
+| You run | On your Android phone you can |
+| --- | --- |
+| [Proxmox VE](docs/proxmox.md) | Start, stop, snapshot, back up and migrate virtual machines and containers, open their console, and manage storage and the cluster |
+| [Proxmox Backup Server](docs/proxmox-backup-server.md) | Check datastores and jobs, and take files out of a backup |
+| [Portainer](docs/portainer.md) | Manage Docker, Swarm, Podman and Kubernetes: stacks, containers, images, logs and a terminal |
+| [Komodo](docs/komodo.md) | Watch servers, deploy stacks, run builds, and read logs and alerts |
+
+[Install the APK](docs/install.md) on Android 8.0 or later.
+
 ## Why
 
 Komodo, Proxmox and Portainer run your servers, virtual machines and containers, and their web interfaces work best at a desk. When a deploy fails or a server fills its disk, you want to see it and act on it from wherever you are. Rack Hub puts it all in your pocket: what needs attention, the logs behind it, and the steps to fix it, with credentials kept encrypted on the phone and nothing sent anywhere but your own servers.
@@ -56,10 +67,10 @@ Rack Hub started as Komodo Hub, an app for Komodo alone. It now treats every sys
 ## Screenshots
 
 <p align="center">
-  <img src="docs/screenshots/overview_light.png" alt="Overview" width="200"/>
+  <img src="docs/screenshots/overview_light.png" alt="Komodo overview on Android, with servers, stacks and deployments" width="200"/>
   <img src="docs/screenshots/overview_rack_light.png" alt="Every server in a rack, with its CPU, memory and disk" width="200"/>
-  <img src="docs/screenshots/server_detail_light.png" alt="Server" width="200"/>
-  <img src="docs/screenshots/stack_detail_light.png" alt="Stack" width="200"/>
+  <img src="docs/screenshots/server_detail_light.png" alt="A server with live CPU, memory and disk use" width="200"/>
+  <img src="docs/screenshots/stack_detail_light.png" alt="A Komodo stack with its services and deploy buttons" width="200"/>
 </p>
 <p align="center">
   <img src="docs/screenshots/overview_rack_dark.png" alt="Every server in a rack, dark" width="200"/>
@@ -69,16 +80,16 @@ Rack Hub started as Komodo Hub, an app for Komodo alone. It now treats every sys
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/control_center_light.png" alt="Control center with Komodo, Proxmox and Portainer" width="200"/>
-  <img src="docs/screenshots/pve_home_light.png" alt="A Proxmox VE cluster" width="200"/>
-  <img src="docs/screenshots/pve_guest_light.png" alt="A virtual machine" width="200"/>
-  <img src="docs/screenshots/pve_storage_light.png" alt="Storage" width="200"/>
+  <img src="docs/screenshots/control_center_light.png" alt="Komodo, Proxmox and Portainer servers side by side" width="200"/>
+  <img src="docs/screenshots/pve_home_light.png" alt="A Proxmox VE cluster on an Android phone" width="200"/>
+  <img src="docs/screenshots/pve_guest_light.png" alt="A Proxmox VE virtual machine on an Android phone" width="200"/>
+  <img src="docs/screenshots/pve_storage_light.png" alt="Proxmox VE storage on an Android phone" width="200"/>
 </p>
 <p align="center">
-  <img src="docs/screenshots/pbs_home_dark.png" alt="Proxmox Backup Server, dark" width="200"/>
-  <img src="docs/screenshots/pdm_home_dark.png" alt="Proxmox Datacenter Manager, dark" width="200"/>
-  <img src="docs/screenshots/portainer_home_dark.png" alt="Portainer environments, dark" width="200"/>
-  <img src="docs/screenshots/portainer_kube_dark.png" alt="A Kubernetes cluster in Portainer, dark" width="200"/>
+  <img src="docs/screenshots/pbs_home_dark.png" alt="Proxmox Backup Server on an Android phone, dark" width="200"/>
+  <img src="docs/screenshots/pdm_home_dark.png" alt="Proxmox Datacenter Manager on an Android phone, dark" width="200"/>
+  <img src="docs/screenshots/portainer_home_dark.png" alt="Portainer environments on an Android phone, dark" width="200"/>
+  <img src="docs/screenshots/portainer_kube_dark.png" alt="A Kubernetes cluster in Portainer on an Android phone, dark" width="200"/>
 </p>
 
 The pictures show sample servers.
@@ -87,7 +98,7 @@ The pictures show sample servers.
 
 **[Control center](docs/control-center.md):** every Komodo, Proxmox and Portainer server side by side, several of each, with its state and figures. Change any detail of a saved server; the app tests it before it replaces what works.
 
-### Komodo
+### Komodo on Android
 
 - **Overview:** servers, stacks and deployments at a glance, what needs attention, every server's CPU, memory and disk, and recent activity.
 - **Live drawings:** your servers in a rack, a server with its lid off, a stack as a frame of containers and a deployment on its stand. The fan, memory sticks, disk bays, lamps and doors show the same readings and states as the bars and labels next to them.
@@ -101,9 +112,9 @@ The pictures show sample servers.
 - **Search** across every resource and container.
 - **Several Komodo Cores**, with quick switching.
 
-### Proxmox
+### Proxmox VE, Backup Server and Datacenter Manager on Android
 
-The web interfaces of [Proxmox VE, Backup Server and Datacenter Manager](docs/proxmox.md), page by page:
+The web interfaces of [Proxmox VE](docs/proxmox.md), [Backup Server](docs/proxmox-backup-server.md) and [Datacenter Manager](docs/proxmox.md#proxmox-datacenter-manager), page by page:
 
 - **Virtual machines and containers:** create, change, clone, migrate, snapshot, back up, restore and delete.
 - **Terminal and screen:** a terminal on nodes and in containers, and the screen of a virtual machine, with the keys a phone keyboard lacks.
@@ -111,7 +122,7 @@ The web interfaces of [Proxmox VE, Backup Server and Datacenter Manager](docs/pr
 - **Backups:** jobs, contents, single files out of a backup, verifying, pruning, copying and tape.
 - **Clusters and settings:** nodes, high availability, replication, networks, firewall, users, tokens, permissions, notifications, updates and certificates.
 
-### Portainer
+### Portainer on Android
 
 [Portainer](docs/portainer.md) with its Docker, Swarm, Podman and Kubernetes environments:
 

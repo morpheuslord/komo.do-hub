@@ -83,14 +83,16 @@ validation:
 nav:
   - Home: index.md
   - Install: install.md
-  - Control center: control-center.md
-  - Komodo:
-      - Connect to Komodo: connect.md
-      - Features: features.md
-  - Proxmox and Portainer:
-      - Connect: connect-systems.md
-      - Proxmox: proxmox.md
+  - What it manages:
+      - Proxmox VE: proxmox.md
+      - Proxmox Backup Server: proxmox-backup-server.md
       - Portainer: portainer.md
+      - Komodo: komodo.md
+  - Using it:
+      - Control center: control-center.md
+      - Connect to Proxmox and Portainer: connect-systems.md
+      - Connect to Komodo: connect.md
+      - Features for Komodo: features.md
   - Security model: security.md
   - Privacy policy: privacy.md
   - Build from source: build.md

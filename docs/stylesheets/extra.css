@@ -29,6 +29,7 @@
   --md-code-hl-string-color: #4d4d4d;
 
   --md-footer-fg-color: #ffffff;
+  --md-footer-fg-color--lighter: rgba(255, 255, 255, 0.7);
   --md-footer-bg-color: #0a0a0a;
   --md-footer-bg-color--dark: #000000;
 }
@@ -78,6 +79,7 @@
   --md-typeset-table-color--light: rgba(255, 255, 255, 0.035);
 
   --md-footer-fg-color: #ffffff;
+  --md-footer-fg-color--lighter: rgba(255, 255, 255, 0.7);
   --md-footer-bg-color: #000000;
   --md-footer-bg-color--dark: #000000;
 }
@@ -96,6 +98,20 @@
 .md-typeset a.headerlink,
 .md-typeset .md-button {
   text-decoration: none;
+}
+
+/* Buttons take the text colour, because the primary colour is the page's own black or white. */
+.md-typeset .md-button {
+  color: var(--md-typeset-a-color);
+  border-color: var(--md-typeset-a-color);
+  margin: 0 0.4rem 0.6rem 0;
+}
+
+.md-typeset .md-button--primary,
+.md-typeset .md-button:is(:focus, :hover) {
+  color: var(--md-default-bg-color);
+  background-color: var(--md-typeset-a-color);
+  border-color: var(--md-typeset-a-color);
 }
 
 /* The light header is white: give it a hairline so it reads as a bar. */

@@ -1,6 +1,11 @@
+---
+title: Features for Komodo
+description: "What the Android app does for Komodo, screen by screen: servers, stacks, deployments, containers, logs, terminal, builds, updates and alerts."
+---
+
 # Features for Komodo
 
-This page is about Komodo. [Proxmox](proxmox.md) and [Portainer](portainer.md) have pages of their own, and the [control center](control-center.md) holds all of them.
+This page lists every screen for [Komodo](komodo.md). [Proxmox](proxmox.md) and [Portainer](portainer.md) have pages of their own, and the [control center](control-center.md) holds all of them.
 
 The app has five tabs at the bottom: **Overview**, **Servers**, **Stacks**, **Containers** and **More**. Everything else opens from those. On a wide screen, such as a tablet in landscape, the tabs move to a rail on the side.
 
