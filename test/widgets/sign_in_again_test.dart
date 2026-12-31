@@ -4,7 +4,6 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:komodo_hub/core/api/api_exception.dart';
 import 'package:komodo_hub/core/api/auth_api.dart';
 import 'package:komodo_hub/core/api/credentials.dart';
 import 'package:komodo_hub/core/models/profile.dart';
@@ -16,23 +15,14 @@ import 'package:komodo_hub/ui/theme/theme.dart';
 
 import '../support/harness.dart';
 
-/// A session that is signed out, with one saved server and a fixed answer to
-/// opening it.
+/// A session that is signed out, with one saved server.
 class _SignedOutSession extends SessionController {
-  _SignedOutSession(this.profile, {this.request, this.onSwitch});
+  _SignedOutSession(this.profile, {this.request});
   final ServerProfile profile;
   final SignInRequest? request;
-  final Future<SignInRequest?> Function()? onSwitch;
-  int switches = 0;
 
   @override
   SessionState build() => SignedOut(profiles: [profile], request: request);
-
-  @override
-  Future<SignInRequest?> switchTo(ServerProfile profile) {
-    switches++;
-    return onSwitch!();
-  }
 }
 
 /// Signing in again asks only for what is missing.
@@ -64,7 +54,7 @@ void main() {
         child: MaterialApp(
           debugShowCheckedModeBanner: false,
           theme: buildTheme(Palette.dark),
-          home: const LoginScreen(),
+          home: const LoginScreen(again: true),
         ),
       ),
     );
@@ -106,9 +96,8 @@ void main() {
     await shot(tester, 'sign_in_again_password');
 
     // The rest is one tap away, filled in.
-    await tester.tap(find.text('Change details or pick another server'));
+    await tester.tap(find.text('Change server details'));
     await settle(tester);
-    expect(find.text('Saved servers'), findsOneWidget);
     expect(textOf(tester, 'Komodo Core address'), 'http://10.0.0.7:9120');
     expect(textOf(tester, 'Name (optional)'), 'lab');
   });
@@ -169,36 +158,5 @@ void main() {
     expect(fields(tester), ['Six digit code']);
     expect(find.text('Verify code'), findsOneWidget);
     await shot(tester, 'sign_in_again_code');
-  });
-
-  testWidgets('tapping a saved server that needs the person fills the form in', (tester) async {
-    final p = profile(AuthMethod.password);
-    await pump(
-      tester,
-      _SignedOutSession(
-        p,
-        onSwitch: () async => SignInRequest(profile: p, message: 'Enter your password once more'),
-      ),
-    );
-    await tester.tap(find.text('lab'));
-    await settle(tester);
-    expect(find.text('Sign in to lab'), findsOneWidget);
-    expect(textOf(tester, 'Username'), 'cj');
-  });
-
-  testWidgets("a saved server that can't be reached offers a retry and no form", (tester) async {
-    final session = _SignedOutSession(
-      profile(AuthMethod.password),
-      onSwitch: () => throw const NetworkException('No route to 10.0.0.7'),
-    );
-    await pump(tester, session);
-    await tester.tap(find.text('lab'));
-    await settle(tester);
-    expect(find.textContaining("Can't reach Komodo"), findsOneWidget);
-    expect(find.text('Sign in to lab'), findsNothing);
-    await tester.tap(find.text('Retry'));
-    await settle(tester);
-    expect(session.switches, 2);
-    await tester.pump(const Duration(seconds: 10));
   });
 }

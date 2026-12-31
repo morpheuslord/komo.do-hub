@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../router.dart';
+import '../../systems/state/komodo_health.dart' show manyConnectionsProvider;
 import '../../ui/icons.dart';
 import '../../ui/theme/theme.dart';
 
 /// The signed in frame: a navigation bar on phones and a rail on wide
 /// screens, around the five main sections.
-class HomeShell extends StatelessWidget {
+class HomeShell extends ConsumerWidget {
   const HomeShell({super.key, required this.shell});
 
   final StatefulNavigationShell shell;
@@ -27,7 +30,19 @@ class HomeShell extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Opened from the list of connections, so back leads there. With nothing
+    // else in that list, it leaves the app.
+    return PopScope(
+      canPop: !ref.watch(manyConnectionsProvider),
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped) context.go(Routes.control);
+      },
+      child: _frame(context),
+    );
+  }
+
+  Widget _frame(BuildContext context) {
     final wide = MediaQuery.sizeOf(context).width >= 840;
     final p = context.palette;
     if (wide) {

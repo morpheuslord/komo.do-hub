@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -22,6 +24,7 @@ import 'features/settings/settings_screen.dart';
 import 'features/shell/home_shell.dart';
 import 'features/shell/more_screen.dart';
 import 'features/shell/splash_screen.dart';
+import 'features/shell/welcome_screen.dart';
 import 'features/stacks/stack_detail_screen.dart';
 import 'features/stacks/stack_editor_screen.dart';
 import 'features/stacks/stacks_screen.dart';
@@ -30,6 +33,9 @@ import 'features/updates/update_detail_screen.dart';
 import 'features/updates/updates_screen.dart';
 import 'state/actions.dart';
 import 'state/session.dart';
+import 'systems/state/komodo_health.dart' show manyConnectionsProvider;
+import 'systems/state/systems.dart';
+import 'systems/ui/choose_system_screen.dart';
 import 'systems/ui/control_center_screen.dart';
 import 'systems/ui/pages.dart';
 import 'systems/ui/system_editor_screen.dart';
@@ -40,7 +46,7 @@ final _rootKey = GlobalKey<NavigatorState>(debugLabel: 'root');
 /// Paths of the app, in one place.
 abstract final class Routes {
   static const splash = '/splash';
-  static const login = '/login';
+  static const welcome = '/welcome';
   static const overview = '/overview';
   static const servers = '/servers';
   static const stacks = '/stacks';
@@ -54,8 +60,12 @@ abstract final class Routes {
   static const terminal = '/terminal';
   static const logs = '/logs';
 
-  /// Every connection, of Komodo and of other systems.
+  /// Every connection, of any kind: the app's home once there is one.
   static const control = '/control';
+  static const addKomodo = '/control/add/komodo';
+
+  /// Signing in again to the saved Komodo server that needs the person.
+  static const signInAgain = '/control/sign-in';
   static const addSystem = '/control/add';
   static String system(String id) => '/systems/${Uri.encodeComponent(id)}';
   static String editSystem(String id) => '/systems/${Uri.encodeComponent(id)}/edit';
@@ -78,7 +88,7 @@ abstract final class Routes {
 
   /// Whether [location] needs no open Komodo server.
   static bool worksSignedOut(String location) =>
-      location.startsWith(control) || location.startsWith('/systems/') || location == settings;
+      location == welcome || location.startsWith(control) || location.startsWith('/systems/') || location == settings;
 
   /// The detail screen of any resource.
   static String detail(ResourceKind kind, String id) => switch (kind) {
@@ -89,10 +99,35 @@ abstract final class Routes {
   };
 }
 
-/// Re-runs the router's redirect when the session changes.
+/// Goes to all connections. For someone with Komodo alone that is a side
+/// step from their server, so back leads there again.
+void openConnections(BuildContext context) {
+  final komodoOnly = !ProviderScope.containerOf(context, listen: false).read(manyConnectionsProvider);
+  komodoOnly ? unawaited(context.push(Routes.control)) : context.go(Routes.control);
+}
+
+/// Where the app starts, and where it goes when a page has nothing to show.
+///
+/// Someone whose only connections are Komodo servers starts in the one that
+/// was open. With anything else beside it, no system goes first.
+String _home(SessionState session, SystemsState systems) {
+  final (saved, request) = switch (session) {
+    SignedIn() => (true, null),
+    SignedOut(:final profiles, :final request) => (profiles.isNotEmpty, request),
+    SessionLoading() => (false, null),
+  };
+  if (!saved && systems.systems.isEmpty) return Routes.welcome;
+  if (systems.systems.isNotEmpty) return Routes.control;
+  if (session is SignedIn) return Routes.overview;
+  return request != null ? Routes.signInAgain : Routes.control;
+}
+
+/// Re-runs the router's redirect when the session or the connections change.
 class _SessionListenable extends ChangeNotifier {
   _SessionListenable(Ref ref) {
-    ref.listen(sessionProvider, (_, _) => notifyListeners());
+    ref
+      ..listen(sessionProvider, (_, _) => notifyListeners())
+      ..listen(systemsProvider.select((s) => (s.loaded, s.systems.isEmpty)), (_, _) => notifyListeners());
   }
 }
 
@@ -107,25 +142,22 @@ final routerProvider = Provider<GoRouter>((ref) {
     debugLogDiagnostics: false,
     redirect: (context, state) {
       final session = ref.read(sessionProvider);
+      final systems = ref.read(systemsProvider);
       final loc = state.matchedLocation;
-      final atLogin = loc == Routes.login;
-      return switch (session) {
-        SessionLoading() => loc == Routes.splash ? null : Routes.splash,
-        // Other systems work without a Komodo server.
-        SignedOut() => atLogin || Routes.worksSignedOut(loc) ? null : Routes.login,
-        SignedIn() =>
-          (loc == Routes.splash || (atLogin && state.uri.queryParameters['add'] != '1')) ? Routes.overview : null,
-      };
+      if (session is SessionLoading || !systems.loaded) return loc == Routes.splash ? null : Routes.splash;
+      final home = _home(session, systems);
+      if (loc == Routes.splash) return home;
+      // The last connection was removed.
+      if (loc == Routes.control && home == Routes.welcome) return home;
+      // Other systems work without a Komodo server.
+      if (session is SignedOut && !Routes.worksSignedOut(loc)) {
+        return session.request != null ? Routes.signInAgain : home;
+      }
+      return null;
     },
     routes: [
       GoRoute(path: Routes.splash, builder: (_, _) => const SplashScreen()),
-      GoRoute(
-        path: Routes.login,
-        builder: (_, s) => LoginScreen(
-          addMode: s.uri.queryParameters['add'] == '1',
-          request: s.extra is SignInRequest ? s.extra! as SignInRequest : null,
-        ),
-      ),
+      GoRoute(path: Routes.welcome, builder: (_, _) => const WelcomeScreen()),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => HomeShell(shell: shell),
         branches: [
@@ -204,17 +236,38 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(parentNavigatorKey: _rootKey, path: Routes.alerts, builder: (_, _) => const AlertsScreen()),
       GoRoute(parentNavigatorKey: _rootKey, path: Routes.search, builder: (_, _) => const SearchScreen()),
       GoRoute(parentNavigatorKey: _rootKey, path: Routes.settings, builder: (_, _) => const SettingsScreen()),
-      GoRoute(parentNavigatorKey: _rootKey, path: Routes.control, builder: (_, _) => const ControlCenterScreen()),
-      GoRoute(parentNavigatorKey: _rootKey, path: Routes.addSystem, builder: (_, _) => const AddConnectionScreen()),
+      // Nested, so that back from any of them leads to the connections.
       GoRoute(
         parentNavigatorKey: _rootKey,
-        path: '/control/add/:type',
-        builder: (_, s) => SystemEditorScreen(typeId: s.pathParameters['type']),
-      ),
-      GoRoute(
-        parentNavigatorKey: _rootKey,
-        path: '/control/komodo/:id',
-        builder: (_, s) => EditKomodoScreen(id: s.pathParameters['id']!),
+        path: Routes.control,
+        builder: (_, _) => const ControlCenterScreen(),
+        routes: [
+          GoRoute(
+            parentNavigatorKey: _rootKey,
+            path: 'sign-in',
+            builder: (_, s) =>
+                LoginScreen(again: true, request: s.extra is SignInRequest ? s.extra! as SignInRequest : null),
+          ),
+          GoRoute(
+            parentNavigatorKey: _rootKey,
+            path: 'komodo/:id',
+            builder: (_, s) => EditKomodoScreen(id: s.pathParameters['id']!),
+          ),
+          GoRoute(
+            parentNavigatorKey: _rootKey,
+            path: 'add',
+            builder: (_, _) => const ChooseSystemScreen(),
+            routes: [
+              // Before :type, so "komodo" isn't read as one.
+              GoRoute(parentNavigatorKey: _rootKey, path: 'komodo', builder: (_, _) => const LoginScreen()),
+              GoRoute(
+                parentNavigatorKey: _rootKey,
+                path: ':type',
+                builder: (_, s) => SystemEditorScreen(typeId: s.pathParameters['type']),
+              ),
+            ],
+          ),
+        ],
       ),
       GoRoute(
         parentNavigatorKey: _rootKey,

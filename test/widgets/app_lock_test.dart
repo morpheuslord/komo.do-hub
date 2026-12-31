@@ -60,6 +60,10 @@ void main() {
   testWidgets('nothing typed or read reaches the screen under the lock', (tester) async {
     final semantics = tester.ensureSemantics();
     await pumpApp(tester);
+    for (final step in ['Get started', 'Komodo']) {
+      await tester.tap(find.text(step));
+      await settle(tester);
+    }
     final address = find.byType(EditableText).first;
     await tester.tap(address);
     await settle(tester);

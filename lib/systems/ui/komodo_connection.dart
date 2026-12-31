@@ -20,7 +20,34 @@ import '../../ui/widgets/surfaces.dart';
 import '../state/komodo_health.dart';
 import 'connection_tile.dart';
 
-const _addServer = '/login?add=1';
+/// Opens a saved Komodo server with its saved sign-in, and asks the person
+/// only for what is missing.
+Future<void> openKomodo(BuildContext context, ServerProfile profile) async {
+  final container = ProviderScope.containerOf(context, listen: false);
+  if (container.read(activeProfileProvider)?.id == profile.id) return context.go(Routes.overview);
+  try {
+    final request = await container.read(sessionProvider.notifier).switchTo(profile);
+    if (!context.mounted) return;
+    if (request != null) {
+      unawaited(context.push(Routes.signInAgain, extra: request));
+    } else {
+      context.go(Routes.overview);
+    }
+  } catch (e) {
+    if (!context.mounted) return;
+    final (title, message) = describeError(e);
+    showMessage(
+      context,
+      '$title. $message',
+      action: SnackBarAction(
+        label: 'Retry',
+        onPressed: () {
+          if (context.mounted) unawaited(openKomodo(context, profile));
+        },
+      ),
+    );
+  }
+}
 
 /// One saved Komodo Core in the control center: opens it, and edits, backs
 /// up or removes it.
@@ -42,35 +69,10 @@ class _KomodoConnectionState extends ConsumerState<KomodoConnection> {
   SessionController get _session => ref.read(sessionProvider.notifier);
 
   Future<void> _open() async {
-    final profile = widget.profile;
     if (_switching) return;
-    if (ref.read(activeProfileProvider)?.id == profile.id) {
-      context.go(Routes.overview);
-      return;
-    }
     setState(() => _switching = true);
     try {
-      final request = await _session.switchTo(profile);
-      if (!mounted) return;
-      if (request != null) {
-        unawaited(context.push(_addServer, extra: request));
-      } else {
-        showMessage(context, 'Opened ${profile.name}');
-        context.go(Routes.overview);
-      }
-    } catch (e) {
-      if (!mounted) return;
-      final (title, message) = describeError(e);
-      showMessage(
-        context,
-        '$title. $message',
-        action: SnackBarAction(
-          label: 'Retry',
-          onPressed: () {
-            if (mounted) unawaited(_open());
-          },
-        ),
-      );
+      await openKomodo(context, widget.profile);
     } finally {
       if (mounted) setState(() => _switching = false);
     }
@@ -136,7 +138,7 @@ class _KomodoConnectionState extends ConsumerState<KomodoConnection> {
     return ConnectionTile(
       name: profile.name,
       kind: 'Komodo',
-      icon: Ic.boxes,
+      icon: Ic.layers,
       address: profile.displayAddress,
       facts: [
         profile.method.label,

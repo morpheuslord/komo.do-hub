@@ -75,7 +75,12 @@ class SystemsController extends Notifier<SystemsState> implements SystemKeeper {
   }
 
   Future<void> _load() async {
-    final systems = await ref.read(vaultProvider).systems();
+    var systems = const <SystemProfile>[];
+    try {
+      systems = await ref.read(vaultProvider).systems();
+    } catch (_) {
+      // Komodo opens all the same, and nothing is written over what is saved.
+    }
     if (!ref.mounted) return;
     // A kind this version doesn't know stays saved and isn't shown.
     state = state.copyWith(

@@ -51,7 +51,7 @@
 
 Komodo, Proxmox and Portainer run your servers, virtual machines and containers, and their web interfaces work best at a desk. When a deploy fails or a server fills its disk, you want to see it and act on it from wherever you are. Rack Hub puts it all in your pocket: what needs attention, the logs behind it, and the steps to fix it, with credentials kept encrypted on the phone and nothing sent anywhere but your own servers.
 
-Rack Hub started as Komodo Hub, an app for Komodo alone, and Komodo is still the system it opens with. Version 2 is a rewrite in Flutter, built for Android only, for Komodo Core v2 (tested against the v2.4 API). Full guides are on the [documentation site](https://morpheuslord.github.io/komo.do-hub/).
+Rack Hub started as Komodo Hub, an app for Komodo alone. It now treats every system alike. Version 2 is a rewrite in Flutter, built for Android only, for Komodo Core v2 (tested against the v2.4 API). Full guides are on the [documentation site](https://morpheuslord.github.io/komo.do-hub/).
 
 ## Screenshots
 
@@ -128,7 +128,7 @@ The web interfaces of [Proxmox VE, Backup Server and Datacenter Manager](docs/pr
 
 ## Sign in
 
-For Komodo, pick one of three ways on the connect screen:
+Choose the system first; each has a sign-in page of its own. Komodo offers three ways:
 
 | Method | What is stored on the phone | Notes |
 | --- | --- | --- |

@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../../core/util/json.dart';
+import '../../ui/drawings/systems.dart';
 import '../../ui/icons.dart';
 import '../core/system_client.dart';
 import '../core/system_type.dart';
@@ -16,7 +17,10 @@ class PveType extends ProxmoxType {
   ProxmoxProduct get product => ProxmoxProduct.pve;
 
   @override
-  String get summary => 'Virtual machines and containers on one node or a cluster';
+  String get summary => 'Virtual machines and containers';
+
+  @override
+  MarkShape get mark => MarkShape.machine;
 
   @override
   IconData get icon => Ic.boxes;

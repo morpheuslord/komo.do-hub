@@ -13,6 +13,7 @@ import '../../router.dart';
 import '../../state/conditions.dart';
 import '../../state/data.dart';
 import '../../state/session.dart';
+import '../../systems/state/komodo_health.dart' show manyConnectionsProvider;
 import '../../ui/drawings/drawing.dart';
 import '../../ui/drawings/looks.dart';
 import '../../ui/drawings/servers.dart';
@@ -55,6 +56,7 @@ class OverviewScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
+        leading: ref.watch(manyConnectionsProvider) ? BackButton(onPressed: () => openConnections(context)) : null,
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

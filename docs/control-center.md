@@ -1,6 +1,6 @@
 # Control center
 
-The control center lists every server and system the app knows: your Komodo Cores first, then Proxmox and Portainer. Each one has its state, its figures and its own steps, and they stay connected side by side.
+The control center lists every server and system the app knows: Komodo, Proxmox and Portainer. Each one has its state, its figures and its own steps, and they stay connected side by side.
 
 <div class="screens" markdown>
 <figure markdown>
@@ -9,7 +9,7 @@ The control center lists every server and system the app knows: your Komodo Core
 </figure>
 </div>
 
-Open it from **More**, then **Control center**, from **Settings**, or from the connect screen with **Portainer, Proxmox and other systems**.
+The app opens on it. Back leads to it from every system, and so do **More** in a Komodo server and **Settings**. If Komodo servers are all you have, the app opens the last one straight away instead.
 
 ## What you see
 
@@ -25,7 +25,7 @@ Open it from **More**, then **Control center**, from **Settings**, or from the c
 
 ## Add a connection
 
-Tap **Add a connection** and pick the kind. You can add several of each kind, for example two Portainers and three Proxmox clusters. See [Connect to Komodo](connect.md) and [Connect to Proxmox and Portainer](connect-systems.md).
+Tap **Add a connection** and choose the system. You can add several of each kind, for example two Portainers and three Proxmox clusters. See [Connect to Komodo](connect.md) and [Connect to Proxmox and Portainer](connect-systems.md).
 
 ## Change a connection
 

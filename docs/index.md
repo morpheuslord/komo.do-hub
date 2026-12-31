@@ -2,12 +2,12 @@
 
 Rack Hub is an Android app for [Komodo](https://komo.do), [Proxmox](https://www.proxmox.com) and [Portainer](https://www.portainer.io). It lets you watch and control your servers, virtual machines and containers from your phone.
 
-It was called Komodo Hub up to version 2.1.0. Komodo is still the system it opens with. Rack Hub installs as a new app, so [add your servers again](install.md#moving-from-komodo-hub-or-komodo-manager) when you move to it.
+It was called Komodo Hub up to version 2.1.0. Rack Hub installs as a new app, so [add your servers again](install.md#moving-from-komodo-hub-or-komodo-manager) when you move to it.
 
 <div class="screens only-light" markdown>
 <figure markdown>
-![Connect screen](screenshots/login_light.png)
-<figcaption>Connect</figcaption>
+![Choose a system](screenshots/choose_system_light.png)
+<figcaption>Choose a system</figcaption>
 </figure>
 <figure markdown>
 ![Overview](screenshots/overview_light.png)
@@ -65,8 +65,8 @@ It was called Komodo Hub up to version 2.1.0. Komodo is still the system it open
 
 <div class="screens only-dark" markdown>
 <figure markdown>
-![Connect screen, dark](screenshots/login_dark.png)
-<figcaption>Connect</figcaption>
+![Choose a system, dark](screenshots/choose_system_dark.png)
+<figcaption>Choose a system</figcaption>
 </figure>
 <figure markdown>
 ![Overview, dark](screenshots/overview_dark.png)

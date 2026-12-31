@@ -1,6 +1,17 @@
 # Connect to Proxmox and Portainer
 
-Open the [control center](control-center.md), tap **Add a connection** and pick the system. The app asks for its address first, reads which ways to sign in that server offers, and shows only those.
+Tap **Get started** on the welcome screen, or **Add a connection** in the [control center](control-center.md), and choose the system. Its page asks for the address first, reads which ways to sign in that server offers, and shows only those.
+
+<div class="screens" markdown>
+<figure markdown>
+![Choose a system](screenshots/choose_system_light.png){ .only-light }
+![Choose a system, dark](screenshots/choose_system_dark.png){ .only-dark }
+</figure>
+<figure markdown>
+![Connect to Proxmox VE](screenshots/connect_pve_light.png){ .only-light }
+![Connect to Proxmox VE, dark](screenshots/connect_pve_dark.png){ .only-dark }
+</figure>
+</div>
 
 | System | Usual address |
 | --- | --- |

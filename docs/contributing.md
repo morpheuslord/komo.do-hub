@@ -46,7 +46,7 @@ The docs are Markdown files under `docs/`, with the navigation in `mkdocs.yml`. 
 
 ## Adding another system
 
-Everything but Komodo lives in `lib/systems/`. A system is one class that extends `SystemType` and one line in `lib/systems/registry.dart`. The control center, the editor, encrypted storage, certificate pinning, token handling and app lock then work for it by themselves.
+Everything but Komodo lives in `lib/systems/`. A system is one class that extends `SystemType` and one line in `lib/systems/registry.dart`. It also picks a mark from `lib/ui/drawings/systems.dart`, so that it looks like the others where people choose a system. Draw an object of your own there, not the maker's logo. The control center, the editor, encrypted storage, certificate pinning, token handling and app lock then work for it by themselves.
 
 | Part | What it gives |
 | --- | --- |

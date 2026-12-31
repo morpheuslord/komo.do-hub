@@ -20,6 +20,7 @@ import '../state/systems.dart';
 import 'browser_sign_in.dart';
 import 'code_sheet.dart';
 import 'connection_tile.dart' show confirmNewAddress;
+import 'system_choices.dart';
 import 'token_sheet.dart';
 
 /// Adds a connection to a system, or changes any detail of a saved one: its
@@ -356,7 +357,7 @@ class _SystemEditorScreenState extends ConsumerState<SystemEditorScreen> {
     final request = ref.watch(systemsProvider.select((s) => s.requests[_id]));
     final options = _options;
     return Scaffold(
-      appBar: AppBar(title: Text(_saved == null ? 'Add ${_type.name}' : 'Edit ${_saved.name}')),
+      appBar: AppBar(title: Text(_saved == null ? 'Connect to ${_type.name}' : 'Edit ${_saved.name}')),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -366,6 +367,7 @@ class _SystemEditorScreenState extends ConsumerState<SystemEditorScreen> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(Space.x5, Space.x4, Space.x5, Space.x10),
                 children: [
+                  if (_saved == null) SystemHeader(mark: _type.mark, summary: _type.summary),
                   if (request != null) ...[
                     InlineNotice(request.message, tone: NoticeTone.info, margin: EdgeInsets.zero),
                     const SizedBox(height: Space.x4),
@@ -427,8 +429,10 @@ class _SystemEditorScreenState extends ConsumerState<SystemEditorScreen> {
                           )
                         : Text(options == null ? 'Continue' : (_saved == null ? 'Connect' : 'Save')),
                   ),
-                  if (_saved != null) ...[
-                    const SizedBox(height: Space.x3),
+                  const SizedBox(height: Space.x4),
+                  if (_saved == null)
+                    const SignInPromise()
+                  else ...[
                     Text(
                       'A new address or sign-in is tried first. Until it works, what is saved stays as it is',
                       style: context.text.bodySmall,

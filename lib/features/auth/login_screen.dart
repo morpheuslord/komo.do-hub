@@ -16,12 +16,12 @@ import '../../router.dart';
 import '../../state/session.dart';
 import '../../state/settings.dart';
 import '../../systems/ui/connection_tile.dart' show confirmNewAddress;
+import '../../systems/ui/system_choices.dart';
 import '../../ui/icons.dart';
 import '../../ui/theme/theme.dart';
 import '../../ui/theme/tokens.dart';
 import '../../ui/widgets/feedback.dart';
 import '../../ui/widgets/forms.dart';
-import '../../ui/widgets/privacy_link.dart';
 import '../../ui/widgets/surfaces.dart';
 import 'certificate_sheet.dart';
 
@@ -31,13 +31,12 @@ import 'certificate_sheet.dart';
 /// For a saved server that needs the person again, only what is missing is
 /// asked: the rest is filled in from the [SignInRequest].
 class LoginScreen extends ConsumerStatefulWidget {
-  const LoginScreen({super.key, this.addMode = false, this.request, this.edit});
+  const LoginScreen({super.key, this.again = false, this.request, this.edit});
 
-  /// Adding another server while signed in to one.
-  final bool addMode;
+  /// Signs in again to a saved server that needs the person: [request], or
+  /// the one the last session ended on.
+  final bool again;
 
-  /// The saved server to sign in to. Without it, the one the last session
-  /// ended on, if it needs the person.
   final SignInRequest? request;
 
   /// The saved server to change. Its new details are tried on Komodo Core
@@ -226,7 +225,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       _password.clear();
       unawaited(HapticFeedback.lightImpact());
       showMessage(context, 'Connected to Komodo $version');
-      if (widget.addMode) context.go('/overview');
+      context.go(Routes.overview);
     } on UntrustedCertificateException catch (e) {
       await _offerPin(e.host, e.port, null);
     } on PinMismatchException catch (e) {
@@ -348,26 +347,22 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final session = ref.watch(sessionProvider);
-    final saved = session is SignedOut ? session.profiles : const <ServerProfile>[];
     final request = _request;
     ref.listen(sessionProvider, (previous, next) {
-      if (widget.addMode || next is! SignedOut) return;
+      if (!widget.again || next is! SignedOut) return;
       final ended = next.request;
       final known = previous is SignedOut ? previous.request : null;
       if (ended != null && !identical(ended, known)) setState(() => _fill(ended));
     });
 
     return Scaffold(
-      appBar: widget.addMode
-          ? AppBar(
-              title: Text(
-                widget.edit != null
-                    ? 'Edit ${widget.edit!.name}'
-                    : (request == null ? 'Add a Komodo server' : 'Sign in again'),
-              ),
-            )
-          : null,
+      appBar: AppBar(
+        title: Text(
+          widget.edit != null
+              ? 'Edit ${widget.edit!.name}'
+              : (request == null ? 'Connect to Komodo' : 'Sign in to ${request.profile.name}'),
+        ),
+      ),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -375,39 +370,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             child: Form(
               key: _form,
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(Space.x5, Space.x6, Space.x5, Space.x10),
+                padding: const EdgeInsets.fromLTRB(Space.x5, Space.x4, Space.x5, Space.x10),
                 children: [
-                  if (!widget.addMode) ...[
-                    const Align(alignment: Alignment.centerLeft, child: AppMark(size: 44)),
-                    const SizedBox(height: Space.x5),
-                  ],
                   if (request != null)
                     ..._requestHeader(context, request)
-                  else if (!widget.addMode) ...[
-                    Text('Connect to Komodo', style: context.text.headlineMedium),
-                    const SizedBox(height: Space.x2),
-                    Text(
-                      'Manage the servers, stacks and containers of your Komodo Core from your phone',
-                      style: context.text.bodyMedium!.copyWith(color: p.textSecondary),
-                    ),
-                    const SizedBox(height: Space.x6),
-                  ],
-                  if (request == null && saved.isNotEmpty && !widget.addMode) ...[
-                    Text('Saved servers', style: context.text.titleSmall!.copyWith(color: p.textSecondary)),
-                    const SizedBox(height: Space.x2),
-                    for (final s in saved) ...[
-                      _SavedServer(
-                        profile: s,
-                        onNeedsPerson: (r) {
-                          if (mounted) setState(() => _fill(r));
-                        },
-                      ),
-                      const SizedBox(height: Space.x2),
-                    ],
-                    const SizedBox(height: Space.x4),
-                    Text('Or connect another', style: context.text.titleSmall!.copyWith(color: p.textSecondary)),
-                    const SizedBox(height: Space.x3),
-                  ],
+                  else if (widget.edit == null)
+                    SystemHeader(mark: komodoChoice.mark, summary: komodoChoice.summary),
                   if (request == null) ...[
                     _field(
                       controller: _address,
@@ -437,9 +405,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     SegmentedButton<AuthMethod>(
                       showSelectedIcon: false,
                       segments: const [
-                        ButtonSegment(value: AuthMethod.apiKey, label: Text('API key')),
-                        ButtonSegment(value: AuthMethod.password, label: Text('Password')),
-                        ButtonSegment(value: AuthMethod.signingKey, label: Text('Signing key')),
+                        ButtonSegment(value: AuthMethod.apiKey, label: _Fitted('API key')),
+                        ButtonSegment(value: AuthMethod.password, label: _Fitted('Password')),
+                        ButtonSegment(value: AuthMethod.signingKey, label: _Fitted('Signing key')),
                       ],
                       selected: {_method},
                       onSelectionChanged: _busy
@@ -477,37 +445,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     const SizedBox(height: Space.x2),
                     TextButton(
                       onPressed: _busy ? null : () => setState(() => _request = null),
-                      child: Text(widget.addMode ? 'Change server details' : 'Change details or pick another server'),
+                      child: const Text('Change server details'),
                     ),
                   ],
                   const SizedBox(height: Space.x4),
-                  Row(
-                    children: [
-                      Icon(Ic.lock, size: 14, color: p.textMuted),
-                      const SizedBox(width: Space.x2),
-                      Expanded(
-                        child: Text(
-                          'Your sign-in is saved encrypted on this phone and sent only to the server you add',
-                          style: context.text.bodySmall!.copyWith(color: p.textMuted),
-                        ),
-                      ),
-                    ],
-                  ),
-                  if (!widget.addMode) ...[
-                    const SizedBox(height: Space.x5),
-                    OutlinedButton.icon(
-                      onPressed: () => context.push(Routes.control),
-                      icon: const Icon(Ic.layoutGrid, size: 18),
-                      label: const Text('Portainer, Proxmox and other systems'),
-                    ),
-                  ],
-                  const SizedBox(height: Space.x8),
-                  Text(
-                    'App by Morpheuslord',
-                    textAlign: TextAlign.center,
-                    style: monoStyle(context, size: 11, color: p.textMuted),
-                  ),
-                  TextButton(onPressed: () => openPrivacyPolicy(context), child: const Text('Privacy policy')),
+                  const SignInPromise(),
                 ],
               ),
             ),
@@ -518,8 +460,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   List<Widget> _requestHeader(BuildContext context, SignInRequest r) => [
-    Text('Sign in to ${r.profile.name}', style: context.text.headlineMedium),
-    const SizedBox(height: Space.x2),
     Text(
       '${r.profile.displayAddress} · ${r.profile.method.label}',
       style: context.text.bodyMedium!.copyWith(color: context.palette.textSecondary),
@@ -704,70 +644,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 }
 
-class _SavedServer extends ConsumerStatefulWidget {
-  const _SavedServer({required this.profile, required this.onNeedsPerson});
-  final ServerProfile profile;
-
-  /// Called when the saved credentials alone don't open the server.
-  final ValueChanged<SignInRequest> onNeedsPerson;
+/// One word of a row of choices, smaller rather than broken in two.
+class _Fitted extends StatelessWidget {
+  const _Fitted(this.text);
+  final String text;
 
   @override
-  ConsumerState<_SavedServer> createState() => _SavedServerState();
-}
-
-class _SavedServerState extends ConsumerState<_SavedServer> {
-  bool _busy = false;
-
-  Future<void> _open() async {
-    if (!mounted || _busy) return;
-    setState(() => _busy = true);
-    try {
-      final request = await ref.read(sessionProvider.notifier).switchTo(widget.profile);
-      if (request != null) widget.onNeedsPerson(request);
-    } on KomodoException catch (e) {
-      if (mounted) {
-        showMessage(
-          context,
-          '${e.title}. ${e.message}',
-          action: SnackBarAction(label: 'Retry', onPressed: _open),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    final s = widget.profile;
-    return Panel(
-      onTap: _busy ? null : _open,
-      padding: const EdgeInsets.symmetric(horizontal: Space.x4, vertical: Space.x3),
-      child: Row(
-        children: [
-          Icon(Ic.server, size: 18, color: p.textSecondary),
-          const SizedBox(width: Space.x3),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(s.name, style: context.text.titleSmall),
-                Text(
-                  '${s.displayAddress} · ${s.method.label}',
-                  style: context.text.bodySmall,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
-          ),
-          if (_busy)
-            const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 1.5))
-          else
-            Icon(Ic.chevronRight, size: 18, color: p.textMuted),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => FittedBox(fit: BoxFit.scaleDown, child: Text(text, maxLines: 1));
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../../core/util/json.dart';
+import '../../ui/drawings/systems.dart';
 import '../../ui/icons.dart';
 import '../core/system_client.dart';
 import '../core/system_type.dart';
@@ -15,7 +16,13 @@ class PdmType extends ProxmoxType {
   ProxmoxProduct get product => ProxmoxProduct.pdm;
 
   @override
-  String get summary => 'Many Proxmox servers and clusters in one place';
+  String get shortName => 'Datacenter';
+
+  @override
+  String get summary => 'Many Proxmox servers and clusters';
+
+  @override
+  MarkShape get mark => MarkShape.sites;
 
   @override
   IconData get icon => Ic.building2;

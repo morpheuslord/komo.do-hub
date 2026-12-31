@@ -35,7 +35,10 @@ All notable changes to Rack Hub, called Komodo Hub up to version 2.1.0, are in t
 
 ### Changed
 
-- The saved servers screen is now part of the control center, under **More**.
+- The app starts with a welcome and a page to choose from, where Komodo, Proxmox
+  and Portainer look alike. Each system has a sign-in page of its own.
+- The control center takes the place of the saved servers screen, and the app
+  opens on it. With Komodo servers alone, it opens the last one as before.
 - The app is now called Rack Hub, with a new logo and icon, because it manages
   more than Komodo.
 - The app ID is `com.morpheuslord.rackhub`, so Rack Hub installs beside Komodo
@@ -46,9 +49,9 @@ All notable changes to Rack Hub, called Komodo Hub up to version 2.1.0, are in t
   `komodo-hub-<version>-<cpu>.apk`.
 - Downloads are about 1.7 MB smaller: icon weights the app never draws are left
   out.
-- The connect screen says where a sign-in goes: saved encrypted on the phone
-  and sent only to the server you add. It used to say that secrets never leave
-  the phone, which is true only of signing keys.
+- The sign-in pages say where a sign-in goes: saved encrypted on the phone and
+  sent only to the server you add. The app used to say that secrets never
+  leave the phone, which is true only of signing keys.
 - The credits name the makers of Komodo, Proxmox and Portainer, and say that
   the app is not affiliated with them.
 

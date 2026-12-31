@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:komodo_hub/core/models/resources.dart';
 import 'package:komodo_hub/features/alerts/alerts_screen.dart';
-import 'package:komodo_hub/features/auth/login_screen.dart';
 import 'package:komodo_hub/features/containers/container_detail_screen.dart';
 import 'package:komodo_hub/features/containers/containers_screen.dart';
 import 'package:komodo_hub/features/deployments/deployment_detail_screen.dart';
@@ -36,7 +35,6 @@ void main() {
   setUpAll(loadFonts);
 
   final screens = <String, Widget Function()>{
-    'login': () => const LoginScreen(),
     'overview': () => const OverviewScreen(),
     'servers': () => const ServersScreen(),
     'server_detail': () => const ServerDetailScreen(id: 's1'),

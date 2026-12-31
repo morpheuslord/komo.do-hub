@@ -1,6 +1,21 @@
 # Connect to Komodo
 
-The connect screen asks for three things: the address of Komodo Core, an optional name, and how to sign in.
+Tap **Get started** on the welcome screen, or **Add a connection** in the [control center](control-center.md), and choose **Komodo**. The page asks for three things: the address of Komodo Core, an optional name, and how to sign in.
+
+<div class="screens" markdown>
+<figure markdown>
+![Welcome](screenshots/welcome_light.png){ .only-light }
+![Welcome, dark](screenshots/welcome_dark.png){ .only-dark }
+</figure>
+<figure markdown>
+![Choose a system](screenshots/choose_system_light.png){ .only-light }
+![Choose a system, dark](screenshots/choose_system_dark.png){ .only-dark }
+</figure>
+<figure markdown>
+![Connect to Komodo](screenshots/login_light.png){ .only-light }
+![Connect to Komodo, dark](screenshots/login_dark.png){ .only-dark }
+</figure>
+</div>
 
 ## The address
 
@@ -134,7 +149,7 @@ Certificate authorities you install on the phone yourself, or that a device mana
 
 ## Several servers
 
-You can add more than one Komodo Core, and Proxmox and Portainer beside them. Open **More**, then **Control center**, and tap **Add a connection**. Saved Komodo servers also appear on the connect screen, so you can pick one again after signing out.
+You can add more than one Komodo Core, and Proxmox and Portainer beside them. Open the [control center](control-center.md) and tap **Add a connection**. A server you signed out of stays in that list, so one tap opens it again.
 
 ## Staying signed in
 

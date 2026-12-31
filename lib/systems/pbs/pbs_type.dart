@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../../core/util/json.dart';
+import '../../ui/drawings/systems.dart';
 import '../../ui/icons.dart';
 import '../core/system_client.dart';
 import '../core/system_type.dart';
@@ -16,7 +17,13 @@ class PbsType extends ProxmoxType {
   ProxmoxProduct get product => ProxmoxProduct.pbs;
 
   @override
-  String get summary => 'Backups of guests and hosts, checked and kept by rules';
+  String get shortName => 'Backup';
+
+  @override
+  String get summary => 'Backups, datastores and tape';
+
+  @override
+  MarkShape get mark => MarkShape.store;
 
   @override
   IconData get icon => Ic.archive;

@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../core/api/credentials.dart';
@@ -11,6 +10,7 @@ import '../../core/security/app_lock.dart';
 import '../../router.dart';
 import '../../state/session.dart';
 import '../../state/settings.dart';
+import '../../systems/state/komodo_health.dart' show komodoProfilesProvider;
 import '../../systems/state/systems.dart';
 import '../../ui/icons.dart';
 import '../../ui/theme/theme.dart';
@@ -92,14 +92,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     await _settings.update((s) => s.copyWith(screenPrivacy: on));
   }
 
-  Future<void> _signOut(ServerProfile? profile) async {
-    final name = profile?.name ?? 'this server';
+  Future<void> _signOut(ServerProfile profile) async {
+    final name = profile.name;
     final ok = await confirmAction(
       context,
       title: 'Sign out of $name?',
       message:
           'The app disconnects. Your sign-in stays saved on this device, encrypted, so you can pick $name again '
-          'without entering it. To delete it, remove the server under Servers',
+          'without entering it. To delete it, remove the server in the control center',
       confirmLabel: 'Sign out',
     );
     if (!ok) return;
@@ -144,14 +144,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final s = ref.watch(settingsProvider);
-    final session = ref.watch(sessionProvider);
     final profile = ref.watch(activeProfileProvider);
     final p = context.palette;
-    final saved = switch (session) {
-      SignedIn(:final profiles) => profiles.length,
-      SignedOut(:final profiles) => profiles.length,
-      SessionLoading() => 0,
-    };
+    final komodos = ref.watch(komodoProfilesProvider).length;
+    final saved = komodos + ref.watch(systemsProvider).systems.length;
     final signingKey = profile?.method == AuthMethod.signingKey;
 
     return Scaffold(
@@ -176,16 +172,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               value: _nearest(s.refreshSeconds, const [0, 5, 10, 30, 60]),
               options: const {0: 'Off', 5: '5 s', 10: '10 s', 30: '30 s', 60: '60 s'},
               onChanged: (v) => _settings.update((x) => x.copyWith(refreshSeconds: v)),
-            ),
-          ),
-          SwitchListTile(
-            value: s.liveUpdates,
-            onChanged: (v) => _settings.update((x) => x.copyWith(liveUpdates: v)),
-            title: const Text('Live updates'),
-            subtitle: Text(
-              signingKey
-                  ? 'This server uses a signing key, which can’t keep a live connection, so it follows the timer above'
-                  : 'Keep a connection open so builds and deploys show as they happen. Signing keys use the timer',
             ),
           ),
           const SectionHeader('Security'),
@@ -218,19 +204,32 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           const SectionHeader('Control center'),
           ListTile(
             leading: Icon(Ic.layoutGrid, size: 20, color: p.textSecondary),
-            title: Text(profile?.name ?? 'No server connected'),
-            subtitle: Text(saved == 1 ? '1 connection' : '$saved connections'),
+            title: Text(saved == 1 ? '1 connection' : '$saved connections'),
+            subtitle: const Text('Open, add, change and remove them'),
             trailing: Icon(Ic.chevronRight, size: 18, color: p.textMuted),
-            onTap: () => context.push(Routes.control),
+            onTap: () => openConnections(context),
           ),
+          if (komodos > 0) ...[
+            const SectionHeader('Komodo'),
+            SwitchListTile(
+              value: s.liveUpdates,
+              onChanged: (v) => _settings.update((x) => x.copyWith(liveUpdates: v)),
+              title: const Text('Live updates'),
+              subtitle: Text(
+                signingKey
+                    ? 'This server uses a signing key, which can’t keep a live connection, so it follows the timer above'
+                    : 'Keep a connection open so builds and deploys show as they happen. Signing keys use the timer',
+              ),
+            ),
+            if (profile != null)
+              ListTile(
+                leading: Icon(Ic.logOut, size: 20, color: p.textSecondary),
+                title: Text('Sign out of ${profile.name}'),
+                subtitle: Text(profile.lastVersion == null ? 'Komodo' : 'Komodo ${profile.lastVersion}'),
+                onTap: () => _signOut(profile),
+              ),
+          ],
           const SectionHeader('Danger zone'),
-          ListTile(
-            leading: Icon(Ic.logOut, size: 20, color: p.textSecondary),
-            title: const Text('Sign out'),
-            subtitle: profile == null ? null : Text('Disconnect from ${profile.name}'),
-            enabled: profile != null,
-            onTap: () => _signOut(profile),
-          ),
           ListTile(
             leading: Icon(Ic.eraser, size: 20, color: p.tones.danger),
             title: Text('Erase everything on this device', style: TextStyle(color: p.tones.danger)),
@@ -239,7 +238,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
           const SectionHeader('About'),
           KeyValueRow('App', _package == null ? '' : '${_package!.version} (${_package!.buildNumber})', mono: true),
-          KeyValueRow('Komodo Core', profile?.lastVersion == null ? '' : 'v${profile!.lastVersion}', mono: true),
           Padding(
             padding: const EdgeInsets.fromLTRB(Space.x4, Space.x3, Space.x4, 0),
             child: Column(

@@ -221,7 +221,7 @@ You can save more than one Komodo Core and switch between them in the [control c
 | App lock | Ask for your fingerprint, face or device PIN to open the app. Off by default. Needs a screen lock on the phone. |
 | Lock after | How long the app can be in the background before it asks again: 0 seconds, 30 seconds, 1 minute or 5 minutes. |
 | Screen privacy | Hide the app in recent apps and block screenshots and screen recording. On by default. |
-| Sign out | Disconnect from the current server. Its sign-in stays saved, encrypted, so you can pick the server again without entering it. To delete it, remove the server in the [control center](control-center.md). |
+| Sign out | Disconnect from the open Komodo server. Its sign-in stays saved, encrypted, so you can pick the server again without entering it. To delete it, remove the server in the [control center](control-center.md). |
 | Erase everything on this device | Remove every server, password, key, session and setting. You type `erase` to confirm. |
 
 The **About** section shows the app version and the version of the Komodo Core you are connected to, and lists the open source licences.

@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 
 import '../../core/api/api_exception.dart';
 import '../../core/util/json.dart';
+import '../../ui/drawings/systems.dart';
 import '../../ui/icons.dart';
 import '../core/system_client.dart';
 import '../core/system_profile.dart';
@@ -24,7 +25,10 @@ class PortainerType extends SystemType {
   @override
   String get name => 'Portainer';
   @override
-  String get summary => 'Docker, Swarm, Podman and Kubernetes environments';
+  String get summary => 'Docker, Swarm, Podman and Kubernetes';
+
+  @override
+  MarkShape get mark => MarkShape.containers;
   @override
   IconData get icon => Ic.container;
   @override

@@ -13,6 +13,7 @@ import '../../state/session.dart';
 import '../../state/settings.dart';
 import '../../ui/drawings/looks.dart';
 import '../../ui/drawings/servers.dart';
+import 'systems.dart';
 
 /// How one saved Komodo Core is doing, for the control center.
 class KomodoHealth {
@@ -36,6 +37,12 @@ final komodoProfilesProvider = Provider<List<ServerProfile>>((ref) {
     SessionLoading() => const <ServerProfile>[],
   };
 });
+
+/// Whether there is anything beside one Komodo server, so that the list of
+/// connections is the way between them.
+final manyConnectionsProvider = Provider<bool>(
+  (ref) => ref.watch(systemsProvider).systems.isNotEmpty || ref.watch(komodoProfilesProvider).length > 1,
+);
 
 class KomodoHealthNotifier extends AsyncNotifier<KomodoHealth> {
   KomodoHealthNotifier(this.id);

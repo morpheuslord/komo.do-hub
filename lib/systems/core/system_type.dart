@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../../core/api/api_exception.dart';
 import '../../ui/drawings/servers.dart';
+import '../../ui/drawings/systems.dart';
 import '../forms/api_schema.dart';
 import '../forms/field_spec.dart';
 import '../forms/form_model.dart';
@@ -23,8 +24,14 @@ abstract class SystemType {
   /// The product's own name, like "Proxmox VE".
   String get name;
 
-  /// What it is, in a few words, for the list to pick from.
+  /// The name where there is room for one word.
+  String get shortName => name;
+
+  /// What it looks after, in a few words, for the list to pick from.
   String get summary;
+
+  /// Its mark in that list and on its sign-in page.
+  MarkShape get mark;
 
   IconData get icon;
 

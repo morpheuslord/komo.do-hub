@@ -24,9 +24,8 @@ import 'connection_tile.dart';
 import 'komodo_connection.dart';
 import 'system_connection.dart';
 
-/// Every connection of the app in one place: the Komodo servers first, then
-/// Portainer and Proxmox, any number of each, with their state. Opens, adds,
-/// edits and removes them.
+/// Every connection of the app in one place, any number of each kind, with
+/// their state. Opens, adds, edits and removes them.
 class ControlCenterScreen extends ConsumerStatefulWidget {
   const ControlCenterScreen({super.key});
 
@@ -79,7 +78,17 @@ class _ControlCenterScreenState extends ConsumerState<ControlCenterScreen> {
     final needs = sleds.where((s) => s.status.needsSignIn).length;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Control center')),
+      appBar: AppBar(
+        title: const Text('Control center'),
+        actions: [
+          IconButton(
+            tooltip: 'Settings',
+            icon: const Icon(Ic.settings, size: 20),
+            onPressed: () => context.push(Routes.settings),
+          ),
+          const SizedBox(width: Space.x1),
+        ],
+      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => context.push(Routes.addSystem),
         elevation: 0,
@@ -93,7 +102,7 @@ class _ControlCenterScreenState extends ConsumerState<ControlCenterScreen> {
           ? const EmptyState(
               icon: Ic.layoutGrid,
               title: 'Nothing connected yet',
-              message: 'Add a Komodo server, a Portainer or a Proxmox system to manage it from here',
+              message: 'Add a Komodo, Proxmox or Portainer server to manage it from here',
             )
           : RefreshIndicator(
               onRefresh: _refresh,
@@ -151,56 +160,13 @@ class _ControlCenterScreenState extends ConsumerState<ControlCenterScreen> {
             // The first tap pulls it out, the second opens it.
             if (sled.id == _pickedId) {
               final system = ref.read(systemsProvider).byId(sled.id);
+              final komodo = ref.read(komodoProfilesProvider).where((k) => k.id == sled.id).firstOrNull;
               if (system != null && !system.paused) unawaited(context.push(Routes.system(sled.id)));
+              if (komodo != null) unawaited(openKomodo(context, komodo));
             }
             setState(() => _pickedId = sled.id);
           },
         ),
-      ),
-    );
-  }
-}
-
-/// Picks what to add: Komodo first, then every other kind the app knows.
-class AddConnectionScreen extends StatelessWidget {
-  const AddConnectionScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    Widget entry(IconData icon, String name, String summary, String route) => Padding(
-      padding: const EdgeInsets.only(bottom: Space.x2),
-      child: Panel(
-        onTap: () => context.push(route),
-        child: Row(
-          children: [
-            Icon(icon, size: 22, color: p.textPrimary),
-            const SizedBox(width: Space.x4),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(name, style: context.text.titleSmall),
-                  const SizedBox(height: 2),
-                  Text(summary, style: context.text.bodySmall),
-                ],
-              ),
-            ),
-            Icon(Ic.chevronRight, size: 18, color: p.textMuted),
-          ],
-        ),
-      ),
-    );
-    return Scaffold(
-      appBar: AppBar(title: const Text('Add a connection')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(Space.x4, Space.x2, Space.x4, Space.x8),
-        children: [
-          entry(Ic.boxes, 'Komodo', 'Servers, stacks, deployments and builds', '/login?add=1'),
-          for (final t in systemTypes) entry(t.icon, t.name, t.summary, Routes.newSystem(t.id)),
-          const SizedBox(height: Space.x2),
-          Text('You can add several of each. They stay connected side by side', style: context.text.bodySmall),
-        ],
       ),
     );
   }
@@ -220,6 +186,6 @@ class EditKomodoScreen extends ConsumerWidget {
         body: const EmptyState(icon: Ic.server, title: 'This server was removed'),
       );
     }
-    return LoginScreen(addMode: true, edit: profile);
+    return LoginScreen(edit: profile);
   }
 }

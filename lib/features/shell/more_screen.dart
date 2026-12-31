@@ -5,6 +5,9 @@ import 'package:go_router/go_router.dart';
 import '../../core/models/resources.dart';
 import '../../router.dart';
 import '../../state/session.dart';
+import '../../systems/ui/system_choices.dart';
+import '../../ui/drawings/drawing.dart';
+import '../../ui/drawings/systems.dart';
 import '../../ui/icons.dart';
 import '../../ui/theme/theme.dart';
 import '../../ui/theme/tokens.dart';
@@ -35,10 +38,10 @@ class MoreScreen extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(Space.x4, Space.x2, Space.x4, 0),
               child: Panel(
-                onTap: () => context.push(Routes.control),
+                onTap: () => openConnections(context),
                 child: Row(
                   children: [
-                    const AppMark(size: 28),
+                    ExcludeSemantics(child: SizedBox(width: 40, child: DrawingView(SystemMark(komodoChoice.mark)))),
                     const SizedBox(width: Space.x3),
                     Expanded(
                       child: Column(
@@ -63,7 +66,6 @@ class MoreScreen extends ConsumerWidget {
                 ),
               ),
             ),
-          entry(Ic.layoutGrid, 'Control center', Routes.control, detail: 'Komodo, Portainer and Proxmox side by side'),
           const SectionHeader('Resources'),
           entry(Ic.rocket, 'Deployments', Routes.deployments),
           entry(Ic.hammer, 'Builds', Routes.resources(ResourceKind.build)),
@@ -78,6 +80,13 @@ class MoreScreen extends ConsumerWidget {
           entry(Ic.history, 'Updates', Routes.updates, detail: 'Everything that ran, with its logs'),
           entry(Ic.bell, 'Alerts', Routes.alerts),
           const SectionHeader('App'),
+          ListTile(
+            leading: Icon(Ic.layoutGrid, size: 20, color: p.textSecondary),
+            title: const Text('Control center'),
+            subtitle: const Text('Every connection side by side, and new ones'),
+            trailing: Icon(Ic.chevronRight, size: 18, color: p.textMuted),
+            onTap: () => openConnections(context),
+          ),
           entry(Ic.search, 'Search', Routes.search),
           entry(Ic.settings, 'Settings', Routes.settings),
         ],

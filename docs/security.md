@@ -70,7 +70,7 @@ Android's network config permits cleartext traffic, because these systems often 
 
 - **Screen privacy** is on by default. The app sets Android's `FLAG_SECURE` before its first frame, which blocks screenshots and screen recording and hides the app's content in recent apps. On Android 13 and later it also turns off the recent apps screenshot. You can turn it off in **Settings**, after a warning.
 - **App lock** asks for your fingerprint, face or device PIN, pattern or password when the app opens, and again after it was in the background for the time you choose. It is off by default and needs a screen lock on the phone. While locked, nothing typed on a connected keyboard and no screen reader reaches the screen underneath. Setting the phone's clock back does not put off the lock.
-- On the connect screen, text fields turn off autocorrect and keyboard learning, and the fields for keys, secrets and passwords also turn off suggestions.
+- On the sign-in pages, text fields turn off autocorrect and keyboard learning, and the fields for keys, secrets and passwords also turn off suggestions.
 - Detail screens show values that usually hold secrets as `hidden`: environment variables, build arguments, file contents, webhook URLs, and fields whose names contain `secret`, `token`, `password`, `key` or `credential`.
 - A container's inspect output hides the same values until you tap **Show secrets**. So do environment values, Cloud-Init passwords, registry logins, kubeconfigs, Kubernetes secrets, encryption keys and join tokens of Proxmox and Portainer, and passwords inside a command line or an address.
 - Text that a server sends is shown as plain text, never as a web page. Links in it open only after you have seen the address.

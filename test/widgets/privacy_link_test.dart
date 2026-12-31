@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:komodo_hub/core/links.dart';
-import 'package:komodo_hub/features/auth/login_screen.dart';
 import 'package:komodo_hub/features/settings/settings_screen.dart';
+import 'package:komodo_hub/features/shell/welcome_screen.dart';
 
 import '../support/harness.dart';
 
@@ -10,7 +10,7 @@ void main() {
   setUpAll(loadFonts);
 
   // Google Play asks for the policy inside the app, also before signing in.
-  final screens = <String, Widget>{'connect screen': const LoginScreen(), 'settings': const SettingsScreen()};
+  final screens = <String, Widget>{'welcome screen': const WelcomeScreen(), 'settings': const SettingsScreen()};
   for (final entry in screens.entries) {
     testWidgets('the ${entry.key} opens the privacy policy', (tester) async {
       final opened = <Object?>[];
