@@ -95,6 +95,11 @@ Future<bool> runSystemAction(BuildContext context, SystemAction a) async {
     showAppMessage('${a.label} failed: ${e.message}');
     unawaited(HapticFeedback.heavyImpact());
     return false;
+  } catch (e) {
+    // The step may be done on the server, so it can't just stay silent.
+    showAppMessage('${a.label}: ${describeError(e).$2}');
+    unawaited(HapticFeedback.heavyImpact());
+    return false;
   } finally {
     early.cancel();
     running.remove(a.key);

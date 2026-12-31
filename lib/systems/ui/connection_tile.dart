@@ -51,7 +51,7 @@ class ConnectionStatus {
         ),
         NetworkException() => ConnectionStatus(Tone.danger, 'Unreachable', detail: error.message, link: Link.lost),
         SystemException() => ConnectionStatus(Tone.danger, error.title, detail: error.message, link: Link.lost),
-        _ => ConnectionStatus(Tone.danger, 'Something went wrong', detail: '$error', link: Link.lost),
+        _ => ConnectionStatus(Tone.danger, describeError(error).$1, detail: describeError(error).$2, link: Link.lost),
       };
     }
     if (!look.hasValue) return const ConnectionStatus(Tone.busy, 'Connecting');

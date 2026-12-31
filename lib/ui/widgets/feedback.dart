@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/api/api_exception.dart';
+import '../../core/files/text_file.dart';
 import '../icons.dart';
 import '../theme/theme.dart';
 import '../theme/tokens.dart';
@@ -12,7 +14,11 @@ import '../theme/tokens.dart';
 (String, String) describeError(Object error) {
   if (error is KomodoException) return (error.title, error.message);
   if (error is FormatException) return ('Not valid', error.message);
-  return ('Something went wrong', '$error');
+  if (error is TextFileException) return ('File trouble', error.message);
+  if (error is IOException) return ('Connection lost', 'The connection broke off. Try again');
+  // Never the error itself: Dart puts the text it couldn't use in it, and
+  // that can be a password or an address with one.
+  return ('Something went wrong', 'The app couldn’t use what it got. Try again');
 }
 
 /// A full-area error with a way to try again.

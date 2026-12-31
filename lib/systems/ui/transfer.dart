@@ -59,10 +59,9 @@ class _TransferDialogState extends State<_TransferDialog> {
         });
       });
       if (mounted) Navigator.of(context).pop(true);
-    } on TextFileException catch (e) {
-      if (mounted) setState(() => _error = e.message);
-    } on SystemException catch (e) {
-      if (mounted) setState(() => _error = e.message);
+    } catch (e) {
+      // Whatever it is: without a word here nobody could close the dialog.
+      if (mounted) setState(() => _error = describeError(e).$2);
     }
   }
 

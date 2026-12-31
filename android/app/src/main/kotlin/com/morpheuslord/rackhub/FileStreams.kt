@@ -82,11 +82,9 @@ class FileStreams(private val activity: ComponentActivity) {
         val outcome = runCatching(job)
         main.post {
             outcome.fold(result::success) {
-                if (it is IOException || it is SecurityException || it is IllegalArgumentException) {
-                    result.error("failed", it.message, null)
-                } else {
-                    throw it
-                }
+                // Another app serves the file, and its mistakes come up here as any
+                // kind of exception. Only errors of the system itself go on.
+                if (it is Exception) result.error("failed", null, null) else throw it
             }
         }
     }
