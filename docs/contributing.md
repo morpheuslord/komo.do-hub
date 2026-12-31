@@ -1,3 +1,8 @@
+---
+title: Contributing
+description: "How to report a problem, suggest a change or send code for the Rack Hub Android app."
+---
+
 # Contributing
 
 Contributions are welcome: bug fixes, code improvements and refactors, interface improvements, documentation, and feature ideas or small features. The full guide is [CONTRIBUTING.md](https://github.com/morpheuslord/komo.do-hub/blob/main/CONTRIBUTING.md) in the repository, and the project follows its [Code of Conduct](https://github.com/morpheuslord/komo.do-hub/blob/main/CODE_OF_CONDUCT.md).

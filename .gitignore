@@ -67,3 +67,6 @@ DESIGN.md
 .impeccable/
 migrate_working_dir/
 /test/goldens/
+
+# Python
+__pycache__/

@@ -1,3 +1,8 @@
+---
+title: Releasing
+description: "How a Rack Hub release is versioned, built, signed and published on GitHub."
+---
+
 # Releasing
 
 Releases are built by GitHub Actions, not on a maintainer's computer. Publishing a GitHub release runs `.github/workflows/release.yml`, which builds the signed, obfuscated APKs and the app bundle from the release's tag and attaches them to the release.

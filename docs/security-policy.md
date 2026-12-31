@@ -1,3 +1,8 @@
+---
+title: Security policy
+description: "Which versions of Rack Hub get security fixes, and how to report a vulnerability in private."
+---
+
 # Security policy
 
 The project is developed and maintained on a best-effort basis. Only the latest code on the `main` branch is supported. The policy is also in [SECURITY.md](https://github.com/morpheuslord/komo.do-hub/blob/main/SECURITY.md).

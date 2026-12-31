@@ -1,3 +1,8 @@
+---
+title: Connect the app to Komodo Core
+description: "Sign in to Komodo from Android with an API key, a password or a signing key, and trust a self-signed certificate by its fingerprint."
+---
+
 # Connect to Komodo
 
 Tap **Get started** on the welcome screen, or **Add a connection** in the [control center](control-center.md), and choose **Komodo**. The page asks for three things: the address of Komodo Core, an optional name, and how to sign in.

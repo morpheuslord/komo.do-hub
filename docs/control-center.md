@@ -1,3 +1,8 @@
+---
+title: All your servers in one control center
+description: "See every Proxmox, Portainer and Komodo server side by side on your Android phone, with its state and figures, and change how each one connects."
+---
+
 # Control center
 
 The control center lists every server and system the app knows: Komodo, Proxmox and Portainer. Each one has its state, its figures and its own steps, and they stay connected side by side.

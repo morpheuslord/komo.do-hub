@@ -1,3 +1,8 @@
+---
+title: Connect to Proxmox and Portainer
+description: "Addresses, API tokens, access tokens, two-factor codes and OpenID: how to sign in to Proxmox VE, Backup Server and Portainer from Android."
+---
+
 # Connect to Proxmox and Portainer
 
 Tap **Get started** on the welcome screen, or **Add a connection** in the [control center](control-center.md), and choose the system. Its page asks for the address first, reads which ways to sign in that server offers, and shows only those.

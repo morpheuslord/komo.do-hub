@@ -1,3 +1,8 @@
+---
+title: Install Rack Hub on Android (APK download)
+description: "Download the Rack Hub APK from GitHub, pick the file for your phone, check it, and install it on Android 8.0 or later. Updates keep your servers."
+---
+
 # Install
 
 Rack Hub is not on Google Play. You install the APK from the project's GitHub Releases.

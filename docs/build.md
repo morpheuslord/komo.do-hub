@@ -1,3 +1,8 @@
+---
+title: Build from source
+description: "Build the Rack Hub Android app yourself with Flutter: requirements, tests, signed release APKs and the documentation site."
+---
+
 # Build from source
 
 ## Requirements

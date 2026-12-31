@@ -1,3 +1,8 @@
+---
+title: Privacy policy
+description: "Rack Hub has no account, no server of its own, no ads and no analytics. What the app handles, where it goes and how to delete it."
+---
+
 # Privacy policy
 
 This policy is for the Android app **Rack Hub** (called Komodo Hub up to version 2.1.0), by Chiranjeevi G (Morpheuslord), referred to here as "the developer".

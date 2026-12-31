@@ -1,3 +1,8 @@
+---
+title: Security model
+description: "How Rack Hub protects the keys to your servers: Android Keystore encryption, certificate pinning, app lock and no analytics."
+---
+
 # Security model
 
 Rack Hub holds credentials that can deploy, stop and delete things on your servers, and open shells on them. This page describes what the app does to protect them. It describes the code as it is; where something is outside the app's control, it says so.

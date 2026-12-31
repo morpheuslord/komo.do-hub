@@ -1,5 +1,5 @@
 site_name: Rack Hub
-site_description: An Android app for managing Komodo, Proxmox and Portainer from your phone.
+site_description: Rack Hub is a free, open source Android app that manages Proxmox VE, Proxmox Backup Server, Portainer and Komodo from your phone.
 site_author: Chiranjeevi G (Morpheuslord)
 site_url: https://morpheuslord.github.io/komo.do-hub/
 repo_url: https://github.com/morpheuslord/komo.do-hub
@@ -9,10 +9,15 @@ copyright: Apache License 2.0. App by Chiranjeevi G (Morpheuslord). APIs by the 
 
 docs_dir: docs
 exclude_docs: |
+  requirements.in
   requirements.txt
+
+hooks:
+  - tool/docs_hooks.py
 
 theme:
   name: material
+  custom_dir: overrides
   language: en
   font: false
   logo: assets/logo.svg
@@ -42,6 +47,10 @@ theme:
     - search.highlight
     - search.suggest
     - toc.follow
+
+extra:
+  # The code from Google Search Console's "HTML tag" check goes here. Without one, no tag is written.
+  google_site_verification: ""
 
 extra_css:
   - stylesheets/extra.css
