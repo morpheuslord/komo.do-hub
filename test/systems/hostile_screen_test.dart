@@ -87,10 +87,23 @@ void main() {
       onResume: () => held.add('goes on'),
     );
     final c = RfbClient(input.stream, (_) {}, password: 'x');
+    addTearDown(input.close);
     addTearDown(c.close);
     const flood = 9 * 1024 * 1024;
     input
-      ..add([...ascii.encode('RFB 003.008\n'), 1, 1, 0, 0, 0, 0, ...u16(1), ...u16(1), ...List.filled(16, 0), ...u32(0)])
+      ..add([
+        ...ascii.encode('RFB 003.008\n'),
+        1,
+        1,
+        0,
+        0,
+        0,
+        0,
+        ...u16(1),
+        ...u16(1),
+        ...List.filled(16, 0),
+        ...u32(0),
+      ])
       ..add([3, 0, 0, 0, ...u32(flood)])
       ..add(Uint8List(flood));
     expect(held, ['waits']);
@@ -103,13 +116,26 @@ void main() {
     final input = StreamController<List<int>>();
     final c = RfbClient(input.stream, (_) {}, password: 'x');
     input
-      ..add([...ascii.encode('RFB 003.008\n'), 1, 1, 0, 0, 0, 0, ...u16(1), ...u16(1), ...List.filled(16, 0), ...u32(0)])
+      ..add([
+        ...ascii.encode('RFB 003.008\n'),
+        1,
+        1,
+        0,
+        0,
+        0,
+        0,
+        ...u16(1),
+        ...u16(1),
+        ...List.filled(16, 0),
+        ...u32(0),
+      ])
       // Updates with nothing in them, far more than were asked for.
       ..add(Uint8List(8 * 1024 * 1024));
     final clock = Stopwatch()..start();
     await Future<void>.delayed(const Duration(milliseconds: 100));
     expect(clock.elapsedMilliseconds, lessThan(2000));
     c.close();
+    await input.close();
   });
 
   test('a terminal that refuses with a flood shows a line of it', () async {

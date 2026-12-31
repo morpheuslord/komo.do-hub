@@ -321,7 +321,7 @@ class GitStackScreen extends ConsumerWidget {
         const FieldSpec('RepositoryReferenceName', label: 'Branch or tag', hint: 'refs/heads/main'),
         const FieldSpec('ComposeFile', label: 'Compose file', fallback: 'docker-compose.yml'),
         const FieldSpec('AdditionalFiles', label: 'More files', kind: FieldKind.list),
-        const FieldSpec('Env', label: 'Variables', multiline: true, hint: 'KEY=value'),
+        const FieldSpec('Env', label: 'Variables', multiline: true, secret: true, hint: 'KEY=value'),
         const FieldSpec(
           'webhook',
           label: 'Redeploy by webhook',
@@ -436,7 +436,7 @@ class GitSettingsScreen extends StatelessWidget {
         FieldSpec('RepositoryReferenceName', label: 'Branch or tag', hint: 'refs/heads/main'),
         FieldSpec('ConfigFilePath', label: 'Compose file'),
         FieldSpec('AdditionalFiles', label: 'More files', kind: FieldKind.list),
-        FieldSpec('Env', label: 'Variables', multiline: true, hint: 'KEY=value'),
+        FieldSpec('Env', label: 'Variables', multiline: true, secret: true, hint: 'KEY=value'),
         FieldSpec('webhook', label: 'Redeploy by webhook', kind: FieldKind.boolean),
       ],
       preset: {

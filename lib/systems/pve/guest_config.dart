@@ -399,7 +399,8 @@ class GuestEditor {
       case 'sshkeys':
         return _keysText(value);
       case 'env':
-        return value.replaceAll('\u0000', '\n');
+        // Only the names: a value can be a password.
+        return value.split('\u0000').map((l) => l.split('=').first).where((n) => n.isNotEmpty).join(', ');
       case 'boot':
         final order = parseProps(value, const [])['order'];
         if (order != null) return order.isEmpty ? 'Nothing' : order.replaceAll(';', ', then ');
@@ -615,7 +616,7 @@ class GuestEditor {
           groups: [FormGroup('', names)],
           tweaks: {
             'sshkeys': (f) => f.copyWith(multiline: true, help: 'One key on each line'),
-            'env': (f) => f.copyWith(multiline: true, help: 'One NAME=value on each line'),
+            'env': (f) => f.copyWith(multiline: true, secret: true, help: 'One NAME=value on each line'),
             'cipassword': (f) => f.copyWith(secret: true),
           },
         ),

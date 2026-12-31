@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/api_exception.dart';
 import '../../core/util/json.dart';
+import '../../core/util/redact.dart';
 import '../../ui/drawings/containers.dart';
 import '../../ui/drawings/drawing.dart';
 import '../../ui/drawings/looks.dart';
@@ -446,7 +447,7 @@ class StackScreen extends ConsumerWidget {
                   const PageHeader('Git'),
                   FactsPanel(
                     [
-                      ('Repository', git.str('URL')),
+                      ('Repository', redactText(git.str('URL'))),
                       ('Branch', git.str('ReferenceName')),
                       ('File', git.str('ConfigFilePath')),
                       ('Commit', shortId(git.str('ConfigHash'))),

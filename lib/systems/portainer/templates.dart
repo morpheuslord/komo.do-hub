@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/api_exception.dart';
 import '../../core/util/json.dart';
+import '../../core/util/redact.dart';
 import '../../ui/icons.dart';
 import '../../ui/theme/theme.dart';
 import '../../ui/theme/tokens.dart';
@@ -568,7 +569,7 @@ class _CustomTemplate extends ConsumerWidget {
             FactsPanel([
               ('Kind', const {1: 'Swarm', 3: 'Kubernetes'}[t.integer('Type')] ?? 'Compose'),
               ('For', t.integer('Platform') == 2 ? 'Windows' : 'Linux'),
-              ('Repository', git.str('URL')),
+              ('Repository', redactText(git.str('URL'))),
             ]),
             const SizedBox(height: Space.x2),
             LinkPanel([

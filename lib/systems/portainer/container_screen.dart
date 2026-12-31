@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/api/api_exception.dart';
 import '../../core/util/format.dart';
 import '../../core/util/json.dart';
+import '../../core/util/redact.dart';
 import '../../features/logs/log_screen.dart';
 import '../../state/data.dart' show foregroundProvider;
 import '../../ui/drawings/containers.dart';
@@ -438,7 +439,7 @@ class _ContainerScreenState extends ConsumerState<ContainerScreen> {
                 const PageHeader('Details'),
                 FactsPanel(
                   [
-                    ('Command', [...config.strs('Entrypoint'), ...config.strs('Cmd')].join(' ')),
+                    ('Command', redactCommand([...config.strs('Entrypoint'), ...config.strs('Cmd')]).join(' ')),
                     ('Works in', config.str('WorkingDir')),
                     ('User', config.str('User')),
                     ('Created', since(inspect.str('Created'))),

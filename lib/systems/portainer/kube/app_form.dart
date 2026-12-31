@@ -438,7 +438,7 @@ class AppFormScreen extends StatelessWidget {
         min: 0,
         types: ['Deployment', 'StatefulSet'],
       ),
-      FieldSpec('env', label: 'Variables', multiline: true, hint: 'KEY=value'),
+      FieldSpec('env', label: 'Variables', multiline: true, secret: true, hint: 'KEY=value'),
       FieldSpec(
         'configMaps',
         label: 'All entries of these config maps',

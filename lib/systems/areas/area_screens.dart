@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/util/json.dart';
+import '../../core/util/redact.dart';
 import '../../ui/icons.dart';
 import '../../ui/theme/theme.dart';
 import '../../ui/theme/tokens.dart';
@@ -587,17 +588,23 @@ class ValuesPanel extends StatelessWidget {
       return null;
     }
 
-    final rows = <(String, String, bool)>[];
+    final rows = <(String, String, bool)>[], secrets = <(String, String)>[];
     for (final e in item.raw.entries) {
       if (e.key == 'digest' || hidden.contains(e.key)) continue;
       final f = spec(e.key);
+      final base = f == null || !f.indexed ? FieldSpec.words(e.key) : '${f.title} ${e.key.substring(f.base.length)}';
+      final label = f?.indexed ?? false ? base : (f?.title ?? base);
+      // A page the app has words of its own for says what it wants to show.
+      if (!shown.containsKey(e.key) && e.value is String && ((f?.secret ?? false) || isSecretSetting(e.key))) {
+        if (e.value != '') secrets.add((label, '${e.value}'.replaceAll('\u0000', '\n')));
+        continue;
+      }
       if (f?.secret ?? false) continue;
       final text = shown[e.key]?.call(e.value, item) ?? showValue(e.key, e.value, f);
       if (text.isEmpty) continue;
-      final base = f == null || !f.indexed ? FieldSpec.words(e.key) : '${f.title} ${e.key.substring(f.base.length)}';
-      rows.add((f?.indexed ?? false ? base : (f?.title ?? base), text, text.length > 90 || text.contains('\n')));
+      rows.add((label, text, text.length > 90 || text.contains('\n')));
     }
-    if (rows.isEmpty) return const EmptyState(icon: Ic.circleDashed, title: 'Nothing set');
+    if (rows.isEmpty && secrets.isEmpty) return const EmptyState(icon: Ic.circleDashed, title: 'Nothing set');
     final p = context.palette;
     return Panel(
       padding: EdgeInsets.zero,
@@ -620,10 +627,67 @@ class ValuesPanel extends StatelessWidget {
             else
               KeyValueRow(label, text, copyable: text.length > 24, mono: text.contains(RegExp('[:/=@]'))),
           ],
+          for (final (i, (label, text)) in secrets.indexed) ...[
+            if (i > 0 || rows.isNotEmpty) const Divider(indent: Space.x4),
+            _HiddenValue(label, text),
+          ],
         ],
       ),
     );
   }
+}
+
+/// A secret of a system: shown and copied only when asked for.
+class _HiddenValue extends StatefulWidget {
+  const _HiddenValue(this.label, this.value);
+
+  final String label;
+  final String value;
+
+  @override
+  State<_HiddenValue> createState() => _HiddenValueState();
+}
+
+class _HiddenValueState extends State<_HiddenValue> {
+  bool _open = false;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(left: Space.x4, right: Space.x1),
+    child: Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(widget.label, style: context.text.bodyMedium!.copyWith(color: context.palette.textSecondary)),
+              Text(
+                _open ? widget.value : '••••••••',
+                semanticsLabel: _open ? null : 'Hidden',
+                style: monoStyle(context, size: 12.5),
+              ),
+            ],
+          ),
+        ),
+        IconButton(
+          tooltip: _open ? 'Hide ${widget.label}' : 'Show ${widget.label}',
+          icon: Icon(_open ? Ic.eyeOff : Ic.eye, size: 18),
+          onPressed: () => setState(() => _open = !_open),
+        ),
+        IconButton(
+          tooltip: 'Copy ${widget.label}',
+          icon: const Icon(Ic.copy, size: 18),
+          onPressed: () => copyToClipboard(
+            context,
+            widget.value,
+            what: widget.label,
+            secret: true,
+            clearAfter: const Duration(minutes: 1),
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 /// Settings there is only one of, like the options of a cluster.

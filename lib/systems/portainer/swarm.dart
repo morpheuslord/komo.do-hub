@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/util/format.dart';
 import '../../core/util/json.dart';
+import '../../core/util/redact.dart';
 import '../../features/logs/log_screen.dart';
 import '../../ui/drawings/containers.dart';
 import '../../ui/drawings/drawing.dart';
@@ -450,7 +451,7 @@ class ServiceScreen extends ConsumerWidget {
               FactsPanel(
                 [
                   ('Image', imageName(box.str('Image'))),
-                  ('Command', [...box.strs('Command'), ...box.strs('Args')].join(' ')),
+                  ('Command', redactCommand([...box.strs('Command'), ...box.strs('Args')]).join(' ')),
                   for (final e in s.obj('Endpoint').objs('Ports'))
                     (
                       'Port',

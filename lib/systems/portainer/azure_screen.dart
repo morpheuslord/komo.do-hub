@@ -200,7 +200,7 @@ class _NewInstance extends StatelessWidget {
       FieldSpec('public', label: 'Give it a public address', kind: FieldKind.boolean, fallback: true),
       FieldSpec('cpu', label: 'CPUs', kind: FieldKind.number, fallback: 1),
       FieldSpec('memory', label: 'Memory in GB', kind: FieldKind.number, fallback: 1),
-      FieldSpec('env', label: 'Variables', multiline: true, hint: 'KEY=value'),
+      FieldSpec('env', label: 'Variables', multiline: true, secret: true, hint: 'KEY=value'),
     ],
     plan: FormPlan(
       note: 'Azure charges for it while it runs',

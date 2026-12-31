@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import '../../core/util/format.dart';
+import '../../core/util/redact.dart';
 import '../forms/field_spec.dart';
 
 /// A value of an API answer in words: sizes, times and yes or no where the
@@ -9,6 +10,7 @@ String showValue(String key, Object? value, [FieldSpec? spec]) {
   if (value == null || value == '') return '';
   if (value is bool) return value ? 'Yes' : 'No';
   if (spec?.kind == FieldKind.boolean) return value == 1 || value == '1' || value == 'true' ? 'Yes' : 'No';
+  if (value is List || value is Map) value = redactInspect(value, secret: isSecretSetting);
   if (value is List) {
     if (value.isEmpty) return '';
     return value.map((v) => v is Map ? _pairs(v) : '$v').join(value.first is Map ? '\n' : ', ');

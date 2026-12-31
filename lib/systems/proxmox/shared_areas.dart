@@ -295,6 +295,7 @@ Area acmePlugins(String base) => Area(
   hidden: const {'data'},
   create: FormPlan(
     note: 'The data is one KEY=value per line, as the provider’s plugin wants them',
+    tweaks: {'data': (f) => f.copyWith(multiline: true, secret: true)},
     pickers: {
       'api': (s) async => [
         for (final d in jList(await s.client.get('$base/challenge-schema')))

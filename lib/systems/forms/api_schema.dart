@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import '../../core/util/redact.dart';
 import 'field_spec.dart';
 
 /// One call of a system's API, as the system describes it.
@@ -301,14 +302,8 @@ class ApiSchema {
       secret:
           raw['sensitive'] == 1 ||
           raw['sensitive'] == true ||
-          const {
-            'password',
-            'secret',
-            'cipassword',
-            'secret-key',
-            'client-key',
-            'confirmation-password',
-          }.contains(name),
+          // Not every server marks them all, and none marks its answers.
+          (options.isEmpty && kind == FieldKind.text && isSecretSetting(name)),
       multiline:
           const {
             'description',

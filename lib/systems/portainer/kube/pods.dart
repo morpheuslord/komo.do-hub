@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/api/api_exception.dart';
 import '../../../core/util/format.dart';
 import '../../../core/util/json.dart';
+import '../../../core/util/redact.dart';
 import '../../../features/logs/log_screen.dart';
 import '../../../state/data.dart' show foregroundProvider;
 import '../../../ui/drawings/containers.dart';
@@ -442,7 +443,7 @@ class _PodScreenState extends ConsumerState<PodScreen> {
           ('Asks for', _resources(c.obj('resources').obj('requests'))),
           ('At most', _resources(c.obj('resources').obj('limits'))),
           ('Ports', c.objs('ports').map((p) => '${p.integer('containerPort')}/${p.str('protocol', 'TCP')}').join(', ')),
-          ('Command', [...c.strs('command'), ...c.strs('args')].join(' ')),
+          ('Command', redactCommand([...c.strs('command'), ...c.strs('args')]).join(' ')),
           ('Kept outside', c.objs('volumeMounts').map((m) => '${m.str('mountPath')} from ${m.str('name')}').join('\n')),
         ]),
         const SizedBox(height: Space.x2),

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/api_exception.dart';
 import '../../core/util/json.dart';
+import '../../core/util/redact.dart';
 import '../../ui/icons.dart';
 import '../../ui/theme/theme.dart';
 import '../../ui/theme/tokens.dart';
@@ -978,7 +979,7 @@ class SourcesScreen extends StatelessWidget {
       Ic.gitBranch,
       j.str('name'),
       () => openPage<void>(context, _SourceScreen(system: system, row: j)),
-      subtitle: dots([_gitState(j.str('status')).$1, j.str('url')]),
+      subtitle: dots([_gitState(j.str('status')).$1, redactText(j.str('url'))]),
       tone: _gitState(j.str('status')).$2 == Tone.danger ? Tone.danger : null,
     ),
   );
@@ -1148,7 +1149,7 @@ class _SourceScreen extends ConsumerWidget {
             const SizedBox(height: Space.x3),
             FactsPanel(
               [
-                ('Address', s.str('url')),
+                ('Address', redactText(s.str('url'))),
                 ('Login', s.obj('connection').obj('authentication').str('username')),
                 ('Looks every', s.str('interval')),
                 ('Last look', when(s, 'lastSync')),
