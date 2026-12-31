@@ -1,5 +1,8 @@
 package com.morpheuslord.rackhub
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.view.WindowManager
 import io.flutter.embedding.android.FlutterFragmentActivity
@@ -44,9 +47,28 @@ class MainActivity : FlutterFragmentActivity() {
                 else -> result.notImplemented()
             }
         }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, LINKS_CHANNEL).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "open" -> result.success(openInBrowser(call.argument<String>("url").orEmpty()))
+                else -> result.notImplemented()
+            }
+        }
+    }
+
+    /** Hands an https address to the browser. False when nothing can open it. */
+    private fun openInBrowser(url: String): Boolean {
+        val uri = Uri.parse(url)
+        if (uri.scheme != "https") return false
+        return try {
+            startActivity(Intent(Intent.ACTION_VIEW, uri))
+            true
+        } catch (_: ActivityNotFoundException) {
+            false
+        }
     }
 
     private companion object {
         const val CHANNEL = "rack_hub/privacy"
+        const val LINKS_CHANNEL = "rack_hub/links"
     }
 }

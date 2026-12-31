@@ -17,6 +17,7 @@ import '../../ui/icons.dart';
 import '../../ui/theme/theme.dart';
 import '../../ui/theme/tokens.dart';
 import '../../ui/widgets/feedback.dart';
+import '../../ui/widgets/privacy_link.dart';
 import '../../ui/widgets/surfaces.dart';
 import 'certificate_sheet.dart';
 
@@ -398,7 +399,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       const SizedBox(width: Space.x2),
                       Expanded(
                         child: Text(
-                          'Secrets are encrypted with a key in the Android Keystore and never leave this phone',
+                          'Your sign-in is saved encrypted on this phone and sent only to the server you add',
                           style: context.text.bodySmall!.copyWith(color: p.textMuted),
                         ),
                       ),
@@ -410,6 +411,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     textAlign: TextAlign.center,
                     style: monoStyle(context, size: 11, color: p.textMuted),
                   ),
+                  TextButton(onPressed: () => openPrivacyPolicy(context), child: const Text('Privacy policy')),
                 ],
               ),
             ),

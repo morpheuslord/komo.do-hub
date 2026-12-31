@@ -6,6 +6,14 @@ All notable changes to Rack Hub, called Komodo Hub up to version 2.1.0, are in t
 
 ## [Unreleased]
 
+### Added
+
+- A privacy policy, on the documentation site and linked from the connect
+  screen and from Settings. It opens in the phone's browser.
+- CI checks the app bundle against Google Play's requirements: at least 25% of
+  the code shrunk, optimised and obfuscated, 16 KB memory pages and 64-bit
+  libraries.
+
 ### Changed
 
 - The app is now called Rack Hub, with a new logo and icon, because it manages
@@ -16,6 +24,9 @@ All notable changes to Rack Hub, called Komodo Hub up to version 2.1.0, are in t
   in Komodo Hub first.
 - Release files are named `rack-hub-<version>-<cpu>.apk` instead of
   `komodo-hub-<version>-<cpu>.apk`.
+- The connect screen says where a sign-in goes: saved encrypted on the phone
+  and sent only to the server you add. It used to say that secrets never leave
+  the phone, which is true only of signing keys.
 - The credits name the makers of Komodo, Proxmox and Portainer, and say that
   the app is not affiliated with them.
 

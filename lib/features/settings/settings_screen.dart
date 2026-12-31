@@ -15,6 +15,7 @@ import '../../ui/icons.dart';
 import '../../ui/theme/theme.dart';
 import '../../ui/theme/tokens.dart';
 import '../../ui/widgets/feedback.dart';
+import '../../ui/widgets/privacy_link.dart';
 import '../../ui/widgets/surfaces.dart';
 
 /// How the app looks, refreshes and protects itself, and the way out.
@@ -243,6 +244,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ),
           ),
           const SizedBox(height: Space.x2),
+          ListTile(
+            leading: Icon(Ic.shieldCheck, size: 20, color: p.textSecondary),
+            title: const Text('Privacy policy'),
+            subtitle: const Text('Opens in your browser'),
+            onTap: () => openPrivacyPolicy(context),
+          ),
           ListTile(
             leading: Icon(Ic.scrollText, size: 20, color: p.textSecondary),
             title: const Text('Open source licences'),
