@@ -8,7 +8,7 @@ description: "Free, open source Android app to manage Proxmox VE, Proxmox Backup
 Rack Hub is a free, open source Android app for the servers you run yourself. It manages [Proxmox VE](proxmox.md), [Proxmox Backup Server](proxmox-backup-server.md), [Portainer](portainer.md) and [Komodo](komodo.md) from your phone, all in one place.
 
 [Install the app](install.md){ .md-button .md-button--primary }
-[See the source](https://github.com/morpheuslord/komo.do-hub){ .md-button }
+[See the source](https://github.com/morpheuslord/rack-hub){ .md-button }
 
 <div class="screens" markdown>
 <figure markdown>

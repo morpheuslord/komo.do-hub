@@ -28,7 +28,7 @@ If you are not sure which CPU your phone has, try `arm64-v8a` first. Android ref
 
 ## Download and install
 
-1. Open the [Releases page](https://github.com/morpheuslord/komo.do-hub/releases) and pick a release. Pre-releases are marked as such; take the latest full release unless you want to test.
+1. Open the [Releases page](https://github.com/morpheuslord/rack-hub/releases) and pick a release. Pre-releases are marked as such; take the latest full release unless you want to test.
 2. Download the APK for your phone, and `SHA256SUMS`.
 3. Check the file (see below).
 4. Open the APK on the phone. Android asks you to allow installs from the app you opened it with, such as your browser or file manager. Allow it, install, and turn the permission off again if you like.

@@ -12,27 +12,27 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/morpheuslord/komo.do-hub/actions/workflows/android.yml"><img src="https://img.shields.io/github/actions/workflow/status/morpheuslord/komo.do-hub/android.yml?branch=main&amp;style=flat-square&amp;label=Android%20CI&amp;labelColor=000&amp;logo=github" alt="Android CI"></a>
-  <a href="https://github.com/morpheuslord/komo.do-hub/actions/workflows/codeql.yml"><img src="https://img.shields.io/github/actions/workflow/status/morpheuslord/komo.do-hub/codeql.yml?branch=main&amp;style=flat-square&amp;label=CodeQL&amp;labelColor=000&amp;logo=github" alt="CodeQL"></a>
-  <a href="https://github.com/morpheuslord/komo.do-hub/actions/workflows/codacy.yml"><img src="https://img.shields.io/github/actions/workflow/status/morpheuslord/komo.do-hub/codacy.yml?branch=main&amp;style=flat-square&amp;label=Codacy%20scan&amp;labelColor=000&amp;logo=codacy" alt="Codacy scan"></a>
-  <a href="https://github.com/morpheuslord/komo.do-hub/actions/workflows/docs.yml"><img src="https://img.shields.io/github/actions/workflow/status/morpheuslord/komo.do-hub/docs.yml?branch=main&amp;style=flat-square&amp;label=Docs&amp;labelColor=000&amp;logo=materialformkdocs" alt="Docs build"></a>
-  <a href="https://github.com/morpheuslord/komo.do-hub/actions/workflows/fuzz.yml"><img src="https://img.shields.io/github/actions/workflow/status/morpheuslord/komo.do-hub/fuzz.yml?branch=main&amp;style=flat-square&amp;label=Fuzz&amp;labelColor=000&amp;logo=github" alt="Fuzz tests"></a>
-  <a href="https://scorecard.dev/viewer/?uri=github.com/morpheuslord/komo.do-hub"><img src="https://img.shields.io/ossf-scorecard/github.com/morpheuslord/komo.do-hub?style=flat-square&amp;label=OpenSSF%20Scorecard&amp;labelColor=000" alt="OpenSSF Scorecard"></a>
+  <a href="https://github.com/morpheuslord/rack-hub/actions/workflows/android.yml"><img src="https://img.shields.io/github/actions/workflow/status/morpheuslord/rack-hub/android.yml?branch=main&amp;style=flat-square&amp;label=Android%20CI&amp;labelColor=000&amp;logo=github" alt="Android CI"></a>
+  <a href="https://github.com/morpheuslord/rack-hub/actions/workflows/codeql.yml"><img src="https://img.shields.io/github/actions/workflow/status/morpheuslord/rack-hub/codeql.yml?branch=main&amp;style=flat-square&amp;label=CodeQL&amp;labelColor=000&amp;logo=github" alt="CodeQL"></a>
+  <a href="https://github.com/morpheuslord/rack-hub/actions/workflows/codacy.yml"><img src="https://img.shields.io/github/actions/workflow/status/morpheuslord/rack-hub/codacy.yml?branch=main&amp;style=flat-square&amp;label=Codacy%20scan&amp;labelColor=000&amp;logo=codacy" alt="Codacy scan"></a>
+  <a href="https://github.com/morpheuslord/rack-hub/actions/workflows/docs.yml"><img src="https://img.shields.io/github/actions/workflow/status/morpheuslord/rack-hub/docs.yml?branch=main&amp;style=flat-square&amp;label=Docs&amp;labelColor=000&amp;logo=materialformkdocs" alt="Docs build"></a>
+  <a href="https://github.com/morpheuslord/rack-hub/actions/workflows/fuzz.yml"><img src="https://img.shields.io/github/actions/workflow/status/morpheuslord/rack-hub/fuzz.yml?branch=main&amp;style=flat-square&amp;label=Fuzz&amp;labelColor=000&amp;logo=github" alt="Fuzz tests"></a>
+  <a href="https://scorecard.dev/viewer/?uri=github.com/morpheuslord/rack-hub"><img src="https://img.shields.io/ossf-scorecard/github.com/morpheuslord/rack-hub?style=flat-square&amp;label=OpenSSF%20Scorecard&amp;labelColor=000" alt="OpenSSF Scorecard"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/morpheuslord/komo.do-hub/releases"><img src="https://img.shields.io/github/v/release/morpheuslord/komo.do-hub?include_prereleases&amp;sort=semver&amp;style=flat-square&amp;label=release&amp;labelColor=000&amp;color=333" alt="Latest release"></a>
+  <a href="https://github.com/morpheuslord/rack-hub/releases"><img src="https://img.shields.io/github/v/release/morpheuslord/rack-hub?include_prereleases&amp;sort=semver&amp;style=flat-square&amp;label=release&amp;labelColor=000&amp;color=333" alt="Latest release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-333?style=flat-square&amp;labelColor=000" alt="License: Apache-2.0"></a>
   <a href="https://flutter.dev"><img src="https://img.shields.io/badge/Flutter-3.50-333?style=flat-square&amp;labelColor=000&amp;logo=flutter&amp;logoColor=fff" alt="Flutter 3.50"></a>
   <a href="docs/install.md"><img src="https://img.shields.io/badge/Android-8.0%2B%20(API%2026)-333?style=flat-square&amp;labelColor=000&amp;logo=android&amp;logoColor=fff" alt="Android 8.0+ (API 26)"></a>
   <img src="https://img.shields.io/badge/platform-Android-333?style=flat-square&amp;labelColor=000" alt="Platform: Android">
-  <a href="https://morpheuslord.github.io/komo.do-hub/"><img src="https://img.shields.io/badge/docs-online-333?style=flat-square&amp;labelColor=000&amp;logo=materialformkdocs&amp;logoColor=fff" alt="Documentation"></a>
+  <a href="https://morpheuslord.github.io/rack-hub/"><img src="https://img.shields.io/badge/docs-online-333?style=flat-square&amp;labelColor=000&amp;logo=materialformkdocs&amp;logoColor=fff" alt="Documentation"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/morpheuslord/komo.do-hub/releases/latest"><strong>Download</strong></a>
+  <a href="https://github.com/morpheuslord/rack-hub/releases/latest"><strong>Download</strong></a>
   &nbsp;·&nbsp;
-  <a href="https://morpheuslord.github.io/komo.do-hub/"><strong>Documentation</strong></a>
+  <a href="https://morpheuslord.github.io/rack-hub/"><strong>Documentation</strong></a>
   &nbsp;·&nbsp;
   <a href="CHANGELOG.md"><strong>Changelog</strong></a>
   &nbsp;·&nbsp;
@@ -62,7 +62,7 @@ Rack Hub is an Android app that manages the servers you run yourself. It connect
 
 Komodo, Proxmox and Portainer run your servers, virtual machines and containers, and their web interfaces work best at a desk. When a deploy fails or a server fills its disk, you want to see it and act on it from wherever you are. Rack Hub puts it all in your pocket: what needs attention, the logs behind it, and the steps to fix it, with credentials kept encrypted on the phone and nothing sent anywhere but your own servers.
 
-Rack Hub started as Komodo Hub, an app for Komodo alone. It now treats every system alike. Version 2 is a rewrite in Flutter, built for Android only, for Komodo Core v2 (tested against the v2.4 API). Full guides are on the [documentation site](https://morpheuslord.github.io/komo.do-hub/).
+Rack Hub started as Komodo Hub, an app for Komodo alone. It now treats every system alike. Version 2 is a rewrite in Flutter, built for Android only, for Komodo Core v2 (tested against the v2.4 API). Full guides are on the [documentation site](https://morpheuslord.github.io/rack-hub/).
 
 ## Screenshots
 
@@ -242,7 +242,7 @@ Rack Hub has its own app ID, `com.morpheuslord.rackhub`, so it installs next to 
 
 ## Documentation
 
-The [documentation site](https://morpheuslord.github.io/komo.do-hub/) covers installing the APK, connecting to each system, every feature, the security model, building from source and releasing. Its source is in [`docs/`](docs/) and it is built with MkDocs.
+The [documentation site](https://morpheuslord.github.io/rack-hub/) covers installing the APK, connecting to each system, every feature, the security model, building from source and releasing. Its source is in [`docs/`](docs/) and it is built with MkDocs.
 
 ## License
 

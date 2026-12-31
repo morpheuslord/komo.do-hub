@@ -5,7 +5,7 @@ description: "How to report a problem, suggest a change or send code for the Rac
 
 # Contributing
 
-Contributions are welcome: bug fixes, code improvements and refactors, interface improvements, documentation, and feature ideas or small features. The full guide is [CONTRIBUTING.md](https://github.com/morpheuslord/komo.do-hub/blob/main/CONTRIBUTING.md) in the repository, and the project follows its [Code of Conduct](https://github.com/morpheuslord/komo.do-hub/blob/main/CODE_OF_CONDUCT.md).
+Contributions are welcome: bug fixes, code improvements and refactors, interface improvements, documentation, and feature ideas or small features. The full guide is [CONTRIBUTING.md](https://github.com/morpheuslord/rack-hub/blob/main/CONTRIBUTING.md) in the repository, and the project follows its [Code of Conduct](https://github.com/morpheuslord/rack-hub/blob/main/CODE_OF_CONDUCT.md).
 
 ## Getting started
 
@@ -67,7 +67,7 @@ Send everything through `SystemClient`: a request made any other way skips the c
 
 ## Issues
 
-Found a bug or have an idea? Open an [issue](https://github.com/morpheuslord/komo.do-hub/issues) with a clear title and description. Questions and suggestions are welcome there too. Security problems are the exception: report those privately, as the [Security policy](security-policy.md) says.
+Found a bug or have an idea? Open an [issue](https://github.com/morpheuslord/rack-hub/issues) with a clear title and description. Questions and suggestions are welcome there too. Security problems are the exception: report those privately, as the [Security policy](security-policy.md) says.
 
 ## Thanks
 

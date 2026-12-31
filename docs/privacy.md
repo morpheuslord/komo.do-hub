@@ -69,7 +69,7 @@ The app is a tool for people who run servers. It isn't meant for children.
 
 ## Changes
 
-A change to this policy is published on this page, with a new date at the top. Earlier versions are in the [project's history](https://github.com/morpheuslord/komo.do-hub/commits/main/docs/privacy.md).
+A change to this policy is published on this page, with a new date at the top. Earlier versions are in the [project's history](https://github.com/morpheuslord/rack-hub/commits/main/docs/privacy.md).
 
 ## Contact
 

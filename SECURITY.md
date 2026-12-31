@@ -9,7 +9,7 @@ If you think you’ve found a security problem, please **don’t open a public i
 
 Instead, report the vulnerability privately:
 
-* Through GitHub's private vulnerability reporting: <https://github.com/morpheuslord/komo.do-hub/security/advisories/new>
+* Through GitHub's private vulnerability reporting: <https://github.com/morpheuslord/rack-hub/security/advisories/new>
 * Or by email to <chiranjeevi.naidu@protonmail.com>
 
 A short explanation of what’s wrong and how you found it is more than enough.

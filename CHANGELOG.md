@@ -49,6 +49,8 @@ Nothing yet.
   Hub instead of updating it, and can't read its data. Add your servers again
   in Rack Hub, then uninstall Komodo Hub. Export a signing key that exists only
   in Komodo Hub first.
+- The GitHub repository is now `morpheuslord/rack-hub`, and the documentation is at
+  <https://morpheuslord.github.io/rack-hub/>.
 - Release files are named `rack-hub-<version>-<cpu>.apk` instead of
   `komodo-hub-<version>-<cpu>.apk`.
 - Downloads are about 1.7 MB smaller: icon weights the app never draws are left
@@ -247,10 +249,10 @@ First stable release of the React, TypeScript and Capacitor app.
 
 First alpha pre-release.
 
-[Unreleased]: https://github.com/morpheuslord/komo.do-hub/compare/v3.0.0...HEAD
-[3.0.0]: https://github.com/morpheuslord/komo.do-hub/releases/tag/v3.0.0
-[2.1.0]: https://github.com/morpheuslord/komo.do-hub/releases/tag/v2.1.0
-[2.0.1]: https://github.com/morpheuslord/komo.do-hub/releases/tag/v2.0.1
-[2.0.0]: https://github.com/morpheuslord/komo.do-hub/releases/tag/v2.0.0
-[1.0.0]: https://github.com/morpheuslord/komo.do-hub/releases/tag/1.0.0
-[0.1.0]: https://github.com/morpheuslord/komo.do-hub/releases/tag/0.1.0
+[Unreleased]: https://github.com/morpheuslord/rack-hub/compare/v3.0.0...HEAD
+[3.0.0]: https://github.com/morpheuslord/rack-hub/releases/tag/v3.0.0
+[2.1.0]: https://github.com/morpheuslord/rack-hub/releases/tag/v2.1.0
+[2.0.1]: https://github.com/morpheuslord/rack-hub/releases/tag/v2.0.1
+[2.0.0]: https://github.com/morpheuslord/rack-hub/releases/tag/v2.0.0
+[1.0.0]: https://github.com/morpheuslord/rack-hub/releases/tag/1.0.0
+[0.1.0]: https://github.com/morpheuslord/rack-hub/releases/tag/0.1.0

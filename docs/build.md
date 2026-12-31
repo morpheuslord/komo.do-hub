@@ -16,8 +16,8 @@ The app supports Android 8.0 (API 26) and later.
 ## Get the code
 
 ```bash
-git clone https://github.com/morpheuslord/komo.do-hub.git
-cd komo.do-hub
+git clone https://github.com/morpheuslord/rack-hub.git
+cd rack-hub
 flutter pub get
 ```
 

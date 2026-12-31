@@ -67,11 +67,13 @@ Anyone can check that an APK came from this repository's Release workflow, with 
 ```bash
 cosign verify-blob rack-hub-3.0.0-arm64-v8a.apk \
   --bundle rack-hub-3.0.0-arm64-v8a.apk.sigstore.json \
-  --certificate-identity-regexp '^https://github\.com/morpheuslord/komo\.do-hub/\.github/workflows/release\.yml@refs/' \
+  --certificate-identity-regexp '^https://github\.com/morpheuslord/(komo\.do-hub|rack-hub)/\.github/workflows/release\.yml@refs/' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 
-gh attestation verify rack-hub-3.0.0-arm64-v8a.apk --repo morpheuslord/komo.do-hub
+gh attestation verify rack-hub-3.0.0-arm64-v8a.apk --repo morpheuslord/rack-hub
 ```
+
+The repository was called `komo.do-hub` up to version 2.1.0, and the signatures of those releases keep that name. The `cosign` command accepts both names.
 
 ## Build an existing release again
 

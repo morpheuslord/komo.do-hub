@@ -252,7 +252,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
                 const SizedBox(height: Space.x2),
                 SelectableText(
-                  'github.com/moghtech/komodo\ngithub.com/morpheuslord/komo.do-hub',
+                  'github.com/moghtech/komodo\ngithub.com/morpheuslord/rack-hub',
                   style: monoStyle(context, size: 12, color: p.textSecondary),
                 ),
               ],

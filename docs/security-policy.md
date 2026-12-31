@@ -5,7 +5,7 @@ description: "Which versions of Rack Hub get security fixes, and how to report a
 
 # Security policy
 
-The project is developed and maintained on a best-effort basis. Only the latest code on the `main` branch is supported. The policy is also in [SECURITY.md](https://github.com/morpheuslord/komo.do-hub/blob/main/SECURITY.md).
+The project is developed and maintained on a best-effort basis. Only the latest code on the `main` branch is supported. The policy is also in [SECURITY.md](https://github.com/morpheuslord/rack-hub/blob/main/SECURITY.md).
 
 For how the app protects your credentials, see [Security model](security.md).
 
@@ -13,7 +13,7 @@ For how the app protects your credentials, see [Security model](security.md).
 
 Please don't open a public issue for a security problem. Report it privately instead:
 
-- Through GitHub's [private vulnerability reporting](https://github.com/morpheuslord/komo.do-hub/security/advisories/new), or
+- Through GitHub's [private vulnerability reporting](https://github.com/morpheuslord/rack-hub/security/advisories/new), or
 - By email to <chiranjeevi.naidu@protonmail.com>.
 
 A short explanation of what is wrong and how you found it is enough.
