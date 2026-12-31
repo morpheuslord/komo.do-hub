@@ -7,22 +7,17 @@ import 'package:flutter/foundation.dart';
 import '../../core/api/api_exception.dart';
 import '../../core/util/json.dart';
 import '../../state/actions.dart';
+import '../core/schema_cache.dart';
 import '../core/system_client.dart';
 import '../forms/api_schema.dart';
 import '../ui/pages.dart';
 import 'proxmox_client.dart';
 import 'tasks/task_screen.dart';
 
-/// Where API descriptions are kept between starts. They say nothing about
-/// a server but its version.
-Directory schemaCache = Directory.systemTemp;
-
 /// The API of a Proxmox product as its own server describes it, kept in the
 /// app's cache because it is large.
 Future<ApiSchema> loadProxmoxSchema(ProxmoxClient client) async {
-  final version = (await client.version()).replaceAll(RegExp('[^0-9A-Za-z.-]'), '_');
-  final prefix = 'api-${client.kind.name}-';
-  final file = File('${schemaCache.path}/$prefix$version.json');
+  final file = SchemaCache.file(client.profile.id, await client.version());
   try {
     if (file.existsSync()) return await compute(_fromCache, await file.readAsString());
   } catch (_) {
@@ -31,13 +26,11 @@ Future<ApiSchema> loadProxmoxSchema(ProxmoxClient client) async {
   final path = client.kind == ProxmoxProduct.pve ? '/pve-docs/api-viewer/apidoc.js' : '/docs/api-viewer/apidoc.js';
   final (schema, cache) = await compute(_fromSource, await client.getPlain(path));
   try {
-    final old = DateTime.now().subtract(const Duration(days: 60));
-    for (final f in schemaCache.listSync().whereType<File>()) {
-      if (f.uri.pathSegments.last.startsWith(prefix) && f.lastModifiedSync().isBefore(old)) f.deleteSync();
-    }
     final part = File('${file.path}.part');
     await part.writeAsString(cache);
     await part.rename(file.path);
+    // The one of the version before.
+    SchemaCache.forget(system: client.profile.id, keep: file);
   } on FileSystemException {
     // Without room for it, it is read again next time.
   }

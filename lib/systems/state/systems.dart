@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/api_exception.dart';
 import '../../state/settings.dart';
+import '../core/schema_cache.dart';
 import '../core/system_client.dart';
 import '../core/system_profile.dart';
 import '../core/system_type.dart';
@@ -108,6 +109,8 @@ class SystemsController extends Notifier<SystemsState> implements SystemKeeper {
       lastVersion: version,
       username: credentials.username.isEmpty ? null : credentials.username,
     );
+    // Another address can be another server, which describes itself.
+    if (state.byId(saved.id)?.address != saved.address) SchemaCache.forget(system: saved.id);
     await ref.read(vaultProvider).saveSystemCredentials(saved.id, credentials);
     await _store(saved, renewClient: true);
     return saved;
@@ -132,6 +135,7 @@ class SystemsController extends Notifier<SystemsState> implements SystemKeeper {
 
   Future<void> remove(String id) async {
     await ref.read(vaultProvider).removeSystem(id);
+    SchemaCache.forget(system: id);
     state = state.copyWith(
       systems: [...state.systems]..removeWhere((s) => s.id == id),
       requests: {...state.requests}..remove(id),
@@ -147,7 +151,10 @@ class SystemsController extends Notifier<SystemsState> implements SystemKeeper {
   }
 
   /// Forgets everything in memory, after the vault was wiped.
-  void clear() => state = const SystemsState(loaded: true);
+  void clear() {
+    SchemaCache.forget();
+    state = const SystemsState(loaded: true);
+  }
 
   Future<SystemCredentials?> credentials(String id) => ref.read(vaultProvider).systemCredentials(id);
 
