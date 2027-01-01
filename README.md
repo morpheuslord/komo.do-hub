@@ -216,7 +216,7 @@ The GitHub workflow (`.github/workflows/android.yml`) analyzes, tests and builds
 
 ### Releases
 
-Publishing a GitHub release or pre-release runs `.github/workflows/release.yml`. It builds the signed, obfuscated APKs (one per CPU type) and the app bundle from the release's tag, and attaches them to the release with a `SHA256SUMS` file. The tag must match the version in `pubspec.yaml`: tag `v2.0.0` for `version: 2.0.0+20`, or `v3.1.0-beta.1` for `version: 3.1.0-beta.1+25`. It needs the four signing secrets above and stops without them, because a debug-signed APK can't be updated by the next release. To build a release that already exists, run the **Release** workflow from the Actions tab and enter its tag.
+Publishing a GitHub release or pre-release runs `.github/workflows/release.yml`. It builds the signed, obfuscated APKs (one per CPU type) and the app bundle from the release's tag, and attaches them to the release with a `SHA256SUMS` file. The tag must match the version in `pubspec.yaml`: tag `v2.0.0` for `version: 2.0.0+20`, or `v3.1.0-beta.1` for `version: 3.1.0-beta.1+26`. It needs the four signing secrets above and stops without them, because a debug-signed APK can't be updated by the next release. To build a release that already exists, run the **Release** workflow from the Actions tab and enter its tag.
 
 ## Project structure
 

@@ -4,7 +4,11 @@ All notable changes to Rack Hub, called Komodo Hub up to version 2.1.0, are in t
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [3.0.1] - Unreleased
+## [Unreleased]
+
+Nothing yet.
+
+## [3.0.1] - 2027-01-01
 
 ### Added
 
@@ -265,7 +269,8 @@ First stable release of the React, TypeScript and Capacitor app.
 
 First alpha pre-release.
 
-[3.0.1]: https://github.com/morpheuslord/rack-hub/compare/v3.0.0...HEAD
+[Unreleased]: https://github.com/morpheuslord/rack-hub/compare/v3.0.1...HEAD
+[3.0.1]: https://github.com/morpheuslord/rack-hub/releases/tag/v3.0.1
 [3.0.0]: https://github.com/morpheuslord/rack-hub/releases/tag/v3.0.0
 [2.1.0]: https://github.com/morpheuslord/rack-hub/releases/tag/v2.1.0
 [2.0.1]: https://github.com/morpheuslord/rack-hub/releases/tag/v2.0.1
